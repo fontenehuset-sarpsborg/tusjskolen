@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Dice5, Download, Layers3, Lightbulb, Lock, Palette, RotateCcw, SlidersHorizontal, Sparkles, Unlock, WandSparkles, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type PointerEvent } from 'react';
+import { ArrowLeft, ArrowRight, Dice5, Download, Layers3, Lightbulb, Lock, Upload, Palette, RotateCcw, SlidersHorizontal, Sparkles, Unlock, WandSparkles, X } from 'lucide-react';
 import type { ObjectSettings, SceneObjectId, SceneSettings } from './scene/types';
 import { allMaterials } from './engine/materials/library';
 import { loadScene, saveScene } from './state/storage';
+import ThreeScene, { type BlenderMeshSelection } from './components/ThreeScene';
+import { readLocalModel, saveLocalModel, forgetLocalModel } from './scene/modelStore';
 
 type Tab = 'Farge' | 'Materiale' | 'Teknikk';
 const colorOptions = ['#ad7ca6','#d7a99f','#6d91a4','#8d9b79','#c79d68','#ccc3b3','#698e7a','#9e7e9c','#f0d6a5','#7a748e'];
@@ -16,6 +18,22 @@ function App() {
   const [v6Index,setV6Index] = useState(0);
   const [v6Lineart,setV6Lineart] = useState(0);
   const v6Input = useRef<HTMLInputElement>(null);
+  const glbInput = useRef<HTMLInputElement>(null);
+  const [modelBlob,setModelBlob] = useState<Blob | null>(null);
+  const [modelUrl,setModelUrl] = useState<string | null>(null);
+  const [meshSelection,setMeshSelection] = useState<BlenderMeshSelection | null>(null);
+  const [modelMessage,setModelMessage] = useState('');
+  useEffect(() => {
+    let mounted=true;
+    readLocalModel().then(blob=>{if(mounted && blob)setModelBlob(blob);}).catch(()=>{});
+    return ()=>{mounted=false;};
+  },[]);
+  useEffect(() => {
+    if (!modelBlob){setModelUrl(null);return;}
+    const url=URL.createObjectURL(modelBlob);
+    setModelUrl(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[modelBlob]);
   const [inspector, setInspector] = useState(true);
   const [advanced, setAdvanced] = useState(false);
   const [history, setHistory] = useState<SceneSettings[]>([]);
@@ -23,11 +41,81 @@ function App() {
   const drag = useRef<{x:number;y:number;ox:number;oy:number}|null>(null);
   useEffect(() => saveScene(scene), [scene]);
   const selected = useMemo(() => scene.objects.find((item) => item.id === scene.selected)!, [scene]);
+  const modelActive=Boolean(modelUrl && !v6Images.length);
+  const meshActive=modelActive ? meshSelection : null;
+  const meshOverride=meshActive ? scene.meshOverrides?.[meshActive.name] : undefined;
+  const pickedColor=meshActive ? (meshOverride?.color || meshActive.originalColor) : selected.color;
+  const pickedLocked=meshActive ? Boolean(meshOverride?.locked) : selected.locked.color;
   const update = (change: (prev: SceneSettings) => SceneSettings) => setScene((prev) => { const next = change(prev); if(next !== prev) setHistory((h)=>[...h.slice(-19), prev]); return next; });
-  function updateObject(id: SceneObjectId, patch: Partial<ObjectSettings>) { update(s => ({...s, objects:s.objects.map(o=>o.id===id?{...o,...patch}:o)})); }
+  function updateObject(id: SceneObjectId, patch: Partial<ObjectSettings>) {
+    update(s => ({...s,
+      objects:s.objects.map(o=>o.id===id?{...o,...patch}:o),
+      colorOverrides:patch.color ? {...s.colorOverrides,[id]:patch.color} : s.colorOverrides
+    }));
+  }
+  function changePickedColor(color:string) {
+    if(meshActive)update(s=>({...s,meshOverrides:{...s.meshOverrides,[meshActive.name]:{...s.meshOverrides?.[meshActive.name],color}}}));
+    else updateObject(selected.id,{color});
+  }
+  function lockPickedColor() {
+    if(meshActive)update(s=>({...s,meshOverrides:{...s.meshOverrides,[meshActive.name]:{...s.meshOverrides?.[meshActive.name],locked:!s.meshOverrides?.[meshActive.name]?.locked}}}));
+    else lock('color');
+  }
+  function selectBlenderMesh(selection:BlenderMeshSelection) {
+    setMeshSelection(selection);
+    if(selection.category)setScene(s=>({...s,selected:selection.category!}));
+    setInspector(true);
+    setTab('Farge');
+  }
+  async function openGlbFile(file:File) {
+    if(!file.name.toLowerCase().endsWith('.glb') || file.size>100_000_000) {
+      setModelMessage('Velg en .glb-fil under 100 MB.');return;
+    }
+    if((await file.slice(0,4).text())!=='glTF') {
+      setModelMessage('Filen ser ikke ut til å være en gyldig GLB. Eksporter som glTF Binary i Blender.');return;
+    }
+    setModelBlob(file);setMeshSelection(null);setV6Images([]);
+    setModelMessage('Blender-filen er åpnet.');
+    try {
+      await saveLocalModel(file);
+      setModelMessage('Modellen er lagret lokalt i denne nettleseren.');
+    } catch {
+      setModelMessage('Modellen vises nå, men nettleseren kunne ikke lagre den for neste besøk.');
+    }
+  }
+  async function chooseGlb(e:ChangeEvent<HTMLInputElement>) {
+    const file=e.target.files?.[0];
+    if(file)await openGlbFile(file);
+    e.target.value='';
+  }
+  function dropGlb(e:DragEvent<HTMLElement>){
+    e.preventDefault();
+    const file=e.dataTransfer.files[0];
+    if(file)void openGlbFile(file);
+  }
+  async function removeGlb(){
+    setModelBlob(null);setMeshSelection(null);setModelMessage('Lokal modell fjernet.');
+    try{await forgetLocalModel();}catch{setModelMessage('Modellen er lukket, men kunne ikke fjernes fra lokal lagring.');}
+  }
   function lock(key: keyof ObjectSettings['locked']) { updateObject(selected.id, {locked:{...selected.locked,[key]:!selected.locked[key]}}); }
-  function rollObject() { update(s=>({...s,objects:s.objects.map(o=>o.id !== s.selected || o.locked.all?o:{...o,color:o.locked.color?o.color:random(colorOptions),material:o.locked.material?o.material:random(allMaterials),difficulty:o.locked.difficulty?o.difficulty:random(['Enkel','Klassisk','Avansert'] as const)})})); }
-  function rollScene() { update(s=>({...s,mood:random(moods),objects:s.objects.map(o=>o.locked.all?o:{...o,color:o.locked.color?o.color:random(colorOptions),material:o.locked.material?o.material:random(allMaterials)})})); }
+  function rollObject() {
+    if(meshActive){
+      if(meshOverride?.locked)return;
+      changePickedColor(random(colorOptions));
+      return;
+    }
+    update(s=>({...s,objects:s.objects.map(o=>o.id !== s.selected || o.locked.all?o:{...o,color:o.locked.color?o.color:random(colorOptions),material:o.locked.material?o.material:random(allMaterials),difficulty:o.locked.difficulty?o.difficulty:random(['Enkel','Klassisk','Avansert'] as const)}),
+      colorOverrides:{...s.colorOverrides,[s.selected]:s.objects.find(o=>o.id===s.selected)?.locked.color ? s.colorOverrides?.[s.selected] : random(colorOptions)}
+    }));
+  }
+  function rollScene() {
+    update(s=>{
+      const objects=s.objects.map(o=>o.locked.all?o:{...o,color:o.locked.color?o.color:random(colorOptions),material:o.locked.material?o.material:random(allMaterials)});
+      const colorOverrides={...s.colorOverrides};
+      objects.forEach(o=>{if(!o.locked.all && !o.locked.color)colorOverrides[o.id]=o.color;});
+      return {...s,mood:random(moods),objects,colorOverrides};
+    });
+  }
   function undo() { const previous=history.at(-1); if(previous){setHistory(h=>h.slice(0,-1));setScene(previous);} }
   function startDrag(e: PointerEvent) { if((e.target as HTMLElement).closest('button'))return; drag.current={x:e.clientX,y:e.clientY,ox:position.x,oy:position.y};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }
   function moveDrag(e: PointerEvent) {if(drag.current)setPosition({x:drag.current.ox+e.clientX-drag.current.x,y:drag.current.oy+e.clientY-drag.current.y});}
@@ -37,20 +125,22 @@ function App() {
     const text=await file.text();
     const matches=[...text.matchAll(/data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+/g)].map(m=>m[0]);
     if(matches.length!==14){window.alert('Fant ikke de 14 bildefilene fra Sovekrok V6. Velg originalfilen Sovekrok_v6.html.');return;}
-    setV6Images(matches);setV6Index(0);setV6Lineart(0);
+    setV6Images(matches);setV6Index(0);setV6Lineart(0);setMeshSelection(null);
     e.target.value='';
   }
   function exportState(){const content=JSON.stringify(scene,null,2);const blob=new Blob([content],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='tusjskolen-scene.json';anchor.click();URL.revokeObjectURL(url);}
   return <div className="app">
-    <header className="topbar"><div className="brand"><span className="brandMark">✳</span><div><b>Tusjskolen</b><small>Kaninens soverom · Atelier</small></div></div><span className="prototype">V0.1 · VISUELL PROTOTYPE</span><div className="headerActions"><input ref={v6Input} type="file" accept=".html,text/html" hidden onChange={importV6}/><button onClick={()=>v6Input.current?.click()} title="Åpne originalfilen Sovekrok_v6.html">Åpne V6</button><button onClick={undo} disabled={!history.length} title="Angre"><RotateCcw size={17}/></button><button onClick={exportState} title="Last ned sceneinnstillinger"><Download size={17}/><span>Eksporter JSON</span></button></div></header>
+    <header className="topbar"><div className="brand"><span className="brandMark">✳</span><div><b>Tusjskolen</b><small>Kaninens soverom · Atelier</small></div></div><span className="prototype">V0.2 · BLENDER ARBEIDSMODELL</span><div className="headerActions"><input ref={v6Input} type="file" accept=".html,text/html" hidden onChange={importV6}/><input ref={glbInput} type="file" accept=".glb,model/gltf-binary" hidden onChange={chooseGlb}/><button className="modelImportButton" onClick={()=>glbInput.current?.click()} title="Åpne eller oppdater arbeidsmodellen fra Blender"><Upload size={16}/><span>Åpne GLB</span></button><button onClick={()=>v6Input.current?.click()} title="Åpne eldre V6-bilder fra HTML">V6-bilder</button><button onClick={undo} disabled={!history.length} title="Angre"><RotateCcw size={17}/></button><button onClick={exportState} title="Last ned sceneinnstillinger"><Download size={17}/><span>Eksporter JSON</span></button></div></header>
     <main className="workspace">
       <aside className="sidebar"><div className="sectionHead">ARBEIDSROM</div><h2>Finn din stemning</h2><p>Bygg en fargeverden. Klikk et objekt i tegningen for å tilpasse det.</p><div className="sidebarGroup"><label>Stemning</label><div className="moods">{moods.map(m=><button key={m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m}))}>{m}</button>)}</div></div><div className="sidebarGroup"><label>Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label>Kunstnerisk tolkning <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label>Tusjgrense <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div><button className="fullButton" onClick={rollScene}><Dice5 size={18}/> Kast terningen for hele scenen</button><div className="sideNote"><Sparkles size={16}/> <span>En foreløpig skisse: lys, tusjblanding og teksturer er ennå ikke fysikksimulert.</span></div></aside>
-      <section className="stage"><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · ekte Blender-referanse (statisk)':'Illustrativ skisse – last inn V6-HTML for ekte referanse'}</div><button onClick={()=>setAdvanced(v=>!v)}><SlidersHorizontal size={16}/> {advanced?'Skjul valg':'Vis objektliste'}</button></div>{advanced&&<div className="objectChips">{scene.objects.map(o=><button key={o.id} className={o.id===scene.selected?'selected':''} onClick={()=>{setScene(s=>({...s,selected:o.id}));setInspector(true)}}>{o.name}</button>)}</div>}
-      <div className="artWrap"><div className="paper">{v6Images.length?<div className="v6Preview"><img src={v6Images[v6Index]} alt={'Sovekrok V6: '+v6Names[v6Index]}/>{v6Index<6&&<img className="v6Overlay" src={v6Images[13]} alt="" aria-hidden="true" style={{opacity:v6Lineart/100}}/>}</div>:<SceneIllustration scene={scene} onSelect={id=>{setScene(s=>({...s,selected:id}));setInspector(true);}} />}</div></div>
-      {v6Images.length>0&&<div className="v6Controls"><label>V6-visning <select value={v6Index} onChange={e=>setV6Index(Number(e.target.value))}>{v6Names.map((name,index)=><option value={index} key={name}>{name}</option>)}</select></label>{v6Index<6&&<label>Strektegning {v6Lineart}% <input type="range" min="0" max="100" value={v6Lineart} onChange={e=>setV6Lineart(Number(e.target.value))}/></label>}<button onClick={()=>setV6Images([])}>Tilbake til skisse</button></div>}
+      <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':modelActive?'Levende 3D · Blender-modell med originalkamera':'Illustrativ skisse – åpne GLB fra Blender'}</div><button onClick={()=>setAdvanced(v=>!v)}><SlidersHorizontal size={16}/> {advanced?'Skjul valg':'Vis objektliste'}</button></div>{advanced&&<div className="objectChips">{scene.objects.map(o=><button key={o.id} className={o.id===scene.selected?'selected':''} onClick={()=>{setMeshSelection(null);setScene(s=>({...s,selected:o.id}));setInspector(true)}}>{o.name}</button>)}</div>}
+      <div className="artWrap"><div className={modelActive?'paper modelPaper':'paper'}>{v6Images.length?<div className="v6Preview"><img src={v6Images[v6Index]} alt={'Sovekrok V6: '+v6Names[v6Index]}/>{v6Index<6&&<img className="v6Overlay" src={v6Images[13]} alt="" aria-hidden="true" style={{opacity:v6Lineart/100}}/>}</div>:modelUrl?<ThreeScene modelUrl={modelUrl} settings={scene} onSelect={selectBlenderMesh}/>:<SceneIllustration scene={scene} onSelect={id=>{setMeshSelection(null);setScene(s=>({...s,selected:id}));setInspector(true);}} />}</div></div>
+      {modelUrl&&!v6Images.length&&<div className="v6Controls"><span>Modellen er under arbeid · Klikk et objekt eller dra inn en ny GLB-fil.</span><button onClick={()=>glbInput.current?.click()}>Oppdater GLB</button><button onClick={()=>void removeGlb()}>Fjern lokal modell</button></div>}
+      {modelMessage&&<div className="modelMessage" role="status">{modelMessage}</div>}
+      {v6Images.length>0&&<div className="v6Controls"><label>V6-visning <select value={v6Index} onChange={e=>setV6Index(Number(e.target.value))}>{v6Names.map((name,index)=><option value={index} key={name}>{name}</option>)}</select></label>{v6Index<6&&<label>Strektegning {v6Lineart}% <input type="range" min="0" max="100" value={v6Lineart} onChange={e=>setV6Lineart(Number(e.target.value))}/></label>}<button onClick={()=>setV6Images([])}>Tilbake til {modelUrl?'3D':'skisse'}</button></div>}
       <div className="bottomTools"><button onClick={()=>setAdvanced(v=>!v)}><Layers3 size={18}/><span>Objekter</span></button><button onClick={()=>setInspector(true)}><Palette size={18}/><span>Farger</span></button><button onClick={()=>setInspector(true)}><WandSparkles size={18}/><span>Materialer</span></button><button onClick={()=>update(s=>({...s,light:Math.min(100,s.light+10)}))}><Lightbulb size={18}/><span>Lys +</span></button><button onClick={rollScene}><Dice5 size={18}/><span>Terning</span></button></div></section>
-      {inspector&&<div className="inspector" style={{transform:`translate(${position.x}px,${position.y}px)`}}><div className="inspectorHead" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}><div><span className="eyebrow">VALGT OBJEKT · FLYTT MEG</span><h3>{selected.name}</h3></div><div className="headBtns"><button title={selected.locked.all?'Lås opp objekt':'Lås objekt'} onClick={()=>lock('all')}>{selected.locked.all?<Lock size={16}/>:<Unlock size={16}/>}</button><button onClick={()=>setInspector(false)} title="Lukk"><X size={18}/></button></div></div><div className="inspectorTabs">{(['Farge','Materiale','Teknikk'] as Tab[]).map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="inspectorBody">{tab==='Farge'&&<div className="property"><div className="propLabel"><b>Grunnfarge</b><button onClick={()=>lock('color')} title="Lås denne egenskapen">{selected.locked.color?<Lock size={15}/>:<Unlock size={15}/>}</button></div><div className="colorRow"><input aria-label="Velg farge" type="color" value={selected.color} onChange={e=>updateObject(selected.id,{color:e.target.value})}/><code>{selected.color.toUpperCase()}</code></div><div className="swatches">{colorOptions.map(c=><button key={c} style={{background:c}} title={c} className={selected.color===c?'chosen':''} onClick={()=>updateObject(selected.id,{color:c})}/>)}</div></div>}{tab==='Materiale'&&<div className="property"><div className="propLabel"><b>Materialtype</b><button onClick={()=>lock('material')}>{selected.locked.material?<Lock size={15}/>:<Unlock size={15}/>}</button></div><select value={selected.material} onChange={e=>updateObject(selected.id,{material:e.target.value})}>{allMaterials.map(m=><option key={m}>{m}</option>)}</select><p className="helper">Materialvalg er lagret, men fysiske materialeffekter kommer i neste motorversjon.</p></div>}{tab==='Teknikk'&&<div className="property"><div className="propLabel"><b>Vanskelighetsgrad</b><button onClick={()=>lock('difficulty')}>{selected.locked.difficulty?<Lock size={15}/>:<Unlock size={15}/>}</button></div><div className="difficulty">{(['Enkel','Klassisk','Avansert'] as const).map(d=><button key={d} className={selected.difficulty===d?'active':''} onClick={()=>updateObject(selected.id,{difficulty:d})}>{d}</button>)}</div><p className="helper">Tusjoppskrifter blir beregnet når den kalibrerte motoren er klar.</p></div>}</div><div className="inspectorFoot"><button onClick={rollObject}><Dice5 size={16}/> Randomiser ulåste valg</button><span>{selected.locked.all?'Objekt låst':'Lås per kategori'}</span></div></div>}
-    </main><footer><span>Beslutning C: originaltegningen beholdes · {v6Images.length?'Originale V6-rendere vises som statiske referanser. Objektredigering påvirker kun skissen.':'Dette er en demonstrasjon av grensesnittet, ikke V6-rendering.'}</span><span><ArrowLeft size={14}/> Arbeidsversjon <ArrowRight size={14}/></span></footer>
+      {inspector&&<div className="inspector" style={{transform:`translate(${position.x}px,${position.y}px)`}}><div className="inspectorHead" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}><div><span className="eyebrow">VALGT OBJEKT · FLYTT MEG</span><h3>{meshActive ? meshActive.name : selected.name}</h3>{meshActive&&<small className="meshCategory">Blender-objekt{meshActive.category?' · '+selected.name:''}</small>}</div><div className="headBtns"><button title={meshActive?'Lås/fjern lås for dette Blender-objektet':selected.locked.all?'Lås opp objekt':'Lås objekt'} onClick={()=>meshActive?lockPickedColor():lock('all')}>{(meshActive?pickedLocked:selected.locked.all)?<Lock size={16}/>:<Unlock size={16}/>}</button><button onClick={()=>setInspector(false)} title="Lukk"><X size={18}/></button></div></div><div className="inspectorTabs">{(['Farge','Materiale','Teknikk'] as Tab[]).map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="inspectorBody">{tab==='Farge'&&<div className="property"><div className="propLabel"><b>Grunnfarge</b><button onClick={lockPickedColor} title="Lås denne egenskapen">{pickedLocked?<Lock size={15}/>:<Unlock size={15}/>}</button></div><div className="colorRow"><input aria-label="Velg farge" type="color" value={pickedColor} onChange={e=>changePickedColor(e.target.value)}/><code>{pickedColor.toUpperCase()}</code></div><div className="swatches">{colorOptions.map(c=><button key={c} style={{background:c}} title={c} className={pickedColor===c?'chosen':''} onClick={()=>changePickedColor(c)}/>)}</div></div>}{tab==='Materiale'&&<div className="property"><div className="propLabel"><b>Materialtype</b><button onClick={()=>lock('material')}>{selected.locked.material?<Lock size={15}/>:<Unlock size={15}/>}</button></div><select value={selected.material} onChange={e=>updateObject(selected.id,{material:e.target.value})}>{allMaterials.map(m=><option key={m}>{m}</option>)}</select><p className="helper">{meshActive?'GLB har ekte Blender-materialer som grunnlag. Dette bibliotekvalget er foreløpig en oppskriftsinnstilling; det bytter ikke shaderen automatisk.':'Materialvalg er lagret, men avanserte materialeffekter kommer i neste motorversjon.'}</p></div>}{tab==='Teknikk'&&<div className="property"><div className="propLabel"><b>Vanskelighetsgrad</b><button onClick={()=>lock('difficulty')}>{selected.locked.difficulty?<Lock size={15}/>:<Unlock size={15}/>}</button></div><div className="difficulty">{(['Enkel','Klassisk','Avansert'] as const).map(d=><button key={d} className={selected.difficulty===d?'active':''} onClick={()=>updateObject(selected.id,{difficulty:d})}>{d}</button>)}</div><p className="helper">Tusjoppskrifter blir beregnet når den kalibrerte motoren er klar.</p></div>}</div><div className="inspectorFoot"><button onClick={rollObject}><Dice5 size={16}/> Randomiser ulåste valg</button><span>{meshActive?(pickedLocked?'Dette mesh er låst':'Farge på valgt mesh'):(selected.locked.all?'Objekt låst':'Lås per kategori')}</span></div></div>}
+    </main><footer><span>Beslutning C: originaltegningen beholdes · {v6Images.length?'Originale V6-bilder er statiske referanser.':modelActive?'Ekte Blender-geometri · rask Three.js-forhåndsvisning, ennå ikke marker- eller lyskalibrert.':'Dette er en illustrativ startskisse. Åpne en GLB for ekte 3D.'}</span><span><ArrowLeft size={14}/> Arbeidsversjon <ArrowRight size={14}/></span></footer>
   </div>;
 }
 function SceneIllustration({scene,onSelect}:{scene:SceneSettings;onSelect:(id:SceneObjectId)=>void}) {
