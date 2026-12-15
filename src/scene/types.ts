@@ -8,7 +8,12 @@ export interface ObjectSettings {
   difficulty: Difficulty;
   locked: { color: boolean; material: boolean; difficulty: boolean; all: boolean };
 }
+export interface MeshOverride { color?: string; locked?: boolean; }
 export interface SceneSettings {
+  /** Overrides for exact Blender mesh names, independent of shared glTF material. */
+  meshOverrides?: Record<string, MeshOverride>;
+  /** Explicit category edits; unedited regions keep the original Blender PBR color. */
+  colorOverrides?: Partial<Record<SceneObjectId, string>>;
   objects: ObjectSettings[];
   selected: SceneObjectId;
   mood: string;
