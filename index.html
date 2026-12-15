@@ -21,7 +21,7 @@
     };
     window.addEventListener('error',function(event){
       if(event.target && event.target!==window && event.target.tagName==='SCRIPT'){
-        window.__tusjskolenStartupError('Nettleseren fikk ikke lastet appens JavaScript-filer. Prøv hard oppdatering (Ctrl/Cmd + Shift + R).');
+        window.__tusjskolenStartupError('En JavaScript-fil lot seg ikke laste ('+ ((event.target.src || '').split('/').pop() || 'ukjent fil') +'). Prøv hard oppdatering (Cmd+Shift+R).');
       } else if(event.error){
         window.__tusjskolenStartupError(event.error.message||'Ukjent JavaScript-feil.');
       }
@@ -41,7 +41,7 @@
     <section id="startup">
       <h1>Tusjskolen</h1>
       <p id="startup-status">Starter atelieret …</p>
-      <p class="help">V0.1. Hvis denne meldingen blir stående, prøv hard oppdatering. Del gjerne feilmeldingen med oss.</p>
+      <p class="help">V0.2. Hvis denne meldingen blir stående, oppdater hardt med Cmd+Shift+R. Skriv gjerne ned filnavnet eller HTTP-statusen som vises.</p>
     </section>
   </div>
   <script type="module" src="/src/main.tsx"></script>

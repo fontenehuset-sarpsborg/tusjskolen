@@ -1,3 +1,21 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-export default defineConfig({ plugins: [react()], base: process.env.GITHUB_ACTIONS ? '/tusjskolen/' : '/' });
+
+/**
+ * Stable asset filenames prevent a stale, cached GitHub Pages index.html
+ * from pointing to deleted hash-named bundles during rapid deployments.
+ */
+export default defineConfig(({ command }) => ({
+  plugins: [react()],
+  base: command === 'build' ? '/tusjskolen/' : '/',
+  build: {
+    cssCodeSplit: false,
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/app.js',
+        chunkFileNames: 'assets/[name].js',
+        assetFileNames: 'assets/[name][extname]',
+      },
+    },
+  },
+}));

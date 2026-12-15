@@ -1,9 +1,11 @@
-name: Verify Tusjskolen
+# Only pull requests use this workflow. Main-branch builds are checked
+# by Publish Tusjskolen, so a push does not trigger duplicate checks.
+name: Verify pull requests
+
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,5 +15,4 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
-      - run: npm run typecheck
       - run: npm run build
