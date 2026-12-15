@@ -1,1 +1,49 @@
-<!doctype html><html lang="no"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#13151d"/><title>Tusjskolen – atelier</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#13151d"/>
+  <title>Tusjskolen – atelier</title>
+  <style>
+    html,body{margin:0;min-height:100%;background:#13151d;color:#f3edf3;font:16px system-ui,sans-serif}
+    #startup{padding:8vh 24px;max-width:600px;margin:auto;line-height:1.6}
+    #startup h1{font-size:32px;margin:0 0 10px}
+    #startup p{color:#c2b4c5}
+    #startup .help{font-size:13px;color:#d9a5b9}
+  </style>
+  <script>
+    window.__tusjskolenStartupError = function(message) {
+      var root=document.getElementById('root');
+      if(!root||root.dataset.mounted==='true')return;
+      var msg=document.getElementById('startup-status');
+      if(msg)msg.textContent='Kunne ikke starte appen: '+String(message);
+    };
+    window.addEventListener('error',function(event){
+      if(event.target && event.target!==window && event.target.tagName==='SCRIPT'){
+        window.__tusjskolenStartupError('Nettleseren fikk ikke lastet appens JavaScript-filer. Prøv hard oppdatering (Ctrl/Cmd + Shift + R).');
+      } else if(event.error){
+        window.__tusjskolenStartupError(event.error.message||'Ukjent JavaScript-feil.');
+      }
+    },true);
+    window.addEventListener('unhandledrejection',function(event){
+      window.__tusjskolenStartupError(event.reason?.message || 'Ukjent feil ved oppstart.');
+    });
+    window.setTimeout(function(){
+      if(document.getElementById('startup-status')){
+        window.__tusjskolenStartupError('Appen svarte ikke. Oppdater siden med Ctrl/Cmd + Shift + R.');
+      }
+    },5000);
+  </script>
+</head>
+<body>
+  <div id="root">
+    <section id="startup">
+      <h1>Tusjskolen</h1>
+      <p id="startup-status">Starter atelieret …</p>
+      <p class="help">V0.1. Hvis denne meldingen blir stående, prøv hard oppdatering. Del gjerne feilmeldingen med oss.</p>
+    </section>
+  </div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
