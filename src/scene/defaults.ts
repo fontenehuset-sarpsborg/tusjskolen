@@ -12,5 +12,6 @@ export const objectDefaults: ObjectSettings[] = [
 ];
 export const defaultScene: SceneSettings = {
   objects: objectDefaults,
+  meshOverrides: {}, colorOverrides: {},
   selected: 'blanket', mood: 'Skumring', light: 65, artistic: 50, markerLimit: 18, detail: 50,
 };
