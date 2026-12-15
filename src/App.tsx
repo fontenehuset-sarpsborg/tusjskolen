@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Dice5, Download, Layers3, Lightbulb, Lock, Moon, Palette, RotateCcw, SlidersHorizontal, Sparkles, Unlock, WandSparkles, X } from 'lucide-react';
-import { defaultScene } from './scene/defaults';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { ArrowLeft, ArrowRight, Dice5, Download, Layers3, Lightbulb, Lock, Palette, RotateCcw, SlidersHorizontal, Sparkles, Unlock, WandSparkles, X } from 'lucide-react';
 import type { ObjectSettings, SceneObjectId, SceneSettings } from './scene/types';
 import { allMaterials } from './engine/materials/library';
 import { loadScene, saveScene } from './state/storage';
@@ -25,8 +24,8 @@ function App() {
   function rollObject() { update(s=>({...s,objects:s.objects.map(o=>o.id !== s.selected || o.locked.all?o:{...o,color:o.locked.color?o.color:random(colorOptions),material:o.locked.material?o.material:random(allMaterials),difficulty:o.locked.difficulty?o.difficulty:random(['Enkel','Klassisk','Avansert'] as const)})})); }
   function rollScene() { update(s=>({...s,mood:random(moods),objects:s.objects.map(o=>o.locked.all?o:{...o,color:o.locked.color?o.color:random(colorOptions),material:o.locked.material?o.material:random(allMaterials)})})); }
   function undo() { const previous=history.at(-1); if(previous){setHistory(h=>h.slice(0,-1));setScene(previous);} }
-  function startDrag(e: React.PointerEvent) { if((e.target as HTMLElement).closest('button'))return; drag.current={x:e.clientX,y:e.clientY,ox:position.x,oy:position.y};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }
-  function moveDrag(e: React.PointerEvent) {if(drag.current)setPosition({x:drag.current.ox+e.clientX-drag.current.x,y:drag.current.oy+e.clientY-drag.current.y});}
+  function startDrag(e: PointerEvent) { if((e.target as HTMLElement).closest('button'))return; drag.current={x:e.clientX,y:e.clientY,ox:position.x,oy:position.y};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }
+  function moveDrag(e: PointerEvent) {if(drag.current)setPosition({x:drag.current.ox+e.clientX-drag.current.x,y:drag.current.oy+e.clientY-drag.current.y});}
   function exportState(){const content=JSON.stringify(scene,null,2);const blob=new Blob([content],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='tusjskolen-scene.json';anchor.click();URL.revokeObjectURL(url);}
   return <div className="app">
     <header className="topbar"><div className="brand"><span className="brandMark">✳</span><div><b>Tusjskolen</b><small>Kaninens soverom · Atelier</small></div></div><span className="prototype">V0.1 · VISUELL PROTOTYPE</span><div className="headerActions"><button onClick={undo} disabled={!history.length} title="Angre"><RotateCcw size={17}/></button><button onClick={exportState} title="Last ned sceneinnstillinger"><Download size={17}/><span>Eksporter JSON</span></button></div></header>
