@@ -1,4 +1,4 @@
-# Importere levende Blender-scene i Tusjskolen V0.2
+# Importere levende Blender-scene i Tusjskolen V0.3
 
 ## Hva er undersøkt?
 Brukerens arbeidsfiler: `Sovekrok_v6 (3).glb` (15 767 348 byte) og `Sovekrok_v6 (1).blend` (6,3 MB, Blender intern kompresjon).
@@ -10,7 +10,7 @@ GLB-data verifisert direkte fra JSON-header:
 - Omtrent 2,6 millioner mesh-indekser (ca. 868 000 trekanter). Begrens skyggeoppløsning for svakere enheter.
 - 24 glTF/PBR-materialer med navn som Kalk, Silke, Messing, Fløyel, Bomull, Lin, Eik, Pels og Keramikk.
 - Ingen tekstur- eller bildefiler i denne GLB; materialenes grunnfarger, metallverdi og ruhet er med.
-- Ingen eksporterte lyskilder. Den første nettvisningen bruker midlertidig omgivelseslys + retningslys.
+- Ingen eksporterte lyskilder. Appen plasserer lys ut fra navn og posisjoner i modellen.
 
 ## Bruk
 1. Åpne Tusjskolen i nettleseren.
@@ -21,7 +21,7 @@ GLB-data verifisert direkte fra JSON-header:
 
 ## Avgrensninger
 - Kamera og geometri er ekte GLB; lysberegningen er en rask Three.js-forhåndsvisning og ikke en fysisk Blender-match.
-- Objektmasker, original strektegning og geometrisk korrespondanse er **ikke** ferdige.
+- Streken ligger over geometrien. Se [kalibrering](ILLUSTRASJON.md) ved avvik.
 - Forskjellige Blender-materialer kan ha andre shader-effekter enn glTF-materialene som støttes av GLTFLoader.
 - Ikke bruk dette som bevis på at omfanget/UV, fargekalibreringen eller lysretningene er endelig korrekte.
 - GLB er en arbeidsfil, og skal byttes ut etter neste modelleringsrunde.
