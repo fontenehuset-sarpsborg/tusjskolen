@@ -23,3 +23,7 @@ Klikk i tegningen, velg **Kun dette objektet** eller **Alle** i kategorien. En m
 Materialer bruker glTF som utgangspunkt. Bomull, fløyel, tre, messing, keramikk, pels og tekstilskjerm varierer i glans, ruhet, metallandel eller tekstilrefleksjon. Øvrige valg deler enklere profiler. Det er ingen simulering av fibre eller tusjblanding. GLB-valget på enkeltobjektet gjenoppretter original overflate. Fargen er separat.
 
 Behold objektnavn for å videreføre endringer. Nye navn kan knyttes til kategorier i src/scene/blenderMapping.ts. Lysriggen finner Vindussprosse, Lampeskjerm, Vegglampeskjerm og Hode ved navn. Kontroller lys og kalibrering ved større endringer av modell eller kamera.
+
+## Sovekrok V7
+
+V7-eksporten mangler kamera. Når appen kjenner igjen soverommet uten ortografisk kamera, bruker den posisjonen, rotasjonen og utsnittet fra Illustrasjon i V6. Et importert ortografisk kamera har fremdeles prioritet. Hvis begge dynene finnes, vises Fluffy i illustrasjonsmodus. Hjelpeformen utenfor vinduet skjules også. Trykk på prosenttallet for å gå tilbake til 100 %.

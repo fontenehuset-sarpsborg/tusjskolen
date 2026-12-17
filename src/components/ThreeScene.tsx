@@ -79,6 +79,10 @@ export default function ThreeScene({
         const { model, parts } = asset,
           stage = new T.Scene(),
           camera = illustrationCamera(model);
+        const v7Helpers =
+          model.getObjectByName('Duvet_Group') &&
+          model.getObjectByName('Cube005');
+        const hasFluffy = parts.some((p) => p.name === 'Dyne • Fluffy');
         stage.add(model, camera);
         stage.background = new T.Color('#ede9df');
         const lighting = rig(stage, renderer, parts, camera);
@@ -99,7 +103,11 @@ export default function ThreeScene({
                 ')'
               : 'none';
             parts.forEach((p) => {
-              p.mesh.visible = !s.illustration || !cutaway.test(p.name);
+              p.mesh.visible =
+                !s.illustration ||
+                (!cutaway.test(p.name) &&
+                  !(v7Helpers && p.name === 'Icosphere') &&
+                  !(hasFluffy && p.name === 'Dyne • Klassisk'));
             });
             applyMaterials(parts, s);
             lighting.apply(s);

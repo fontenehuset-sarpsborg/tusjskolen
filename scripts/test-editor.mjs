@@ -42,3 +42,33 @@ test('category lock and inherited color survive randomization', () => {
   assert.equal(d.meshOverrides['Gardin.001'].color, '#123456');
   assert.equal(classifyBlenderObject('Dyne • Fluffy'), 'blanket');
 });
+
+import { Group, OrthographicCamera, Vector3 } from 'three';
+import { illustrationCamera } from '../src/scene/view.ts';
+
+test('V7 without camera uses illustration framing even with distant helper geometry', () => {
+  const model = new Group();
+  for (const name of [
+    'Hode',
+    'Nattbord',
+    'Hodegavl',
+    'Vindussprosse',
+    'Bakvegg',
+    'Cube.005',
+  ]) {
+    const node = new Group();
+    node.name = name;
+    model.add(node);
+  }
+  model.getObjectByName('Cube.005').position.x = -18.43;
+  const camera = illustrationCamera(model);
+  camera.updateMatrixWorld();
+  const head = new Vector3(3.820292, 1.751122, 3.447802).project(camera);
+  assert.ok(Math.abs(head.x) < 0.15 && Math.abs(head.y) < 0.15);
+  assert.ok(Math.abs(camera.right / camera.top - 2048 / 1941) < 0.0001);
+  const imported = new OrthographicCamera(-4, 4, 3, -3);
+  imported.name = 'Illustrasjon';
+  model.add(imported);
+  assert.equal(illustrationCamera(model).right, 4);
+  assert.equal(illustrationCamera(new Group()).name, 'Reservekamera');
+});
