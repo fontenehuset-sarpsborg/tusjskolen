@@ -116,6 +116,44 @@ def review(page):
     shot('Tusjguide-trinn')
     button('Alle tusjer').click()
     shot('Tusjguide-alle')
+
+    def ink_pixels():
+        return loc('.markerMap').evaluate('e=>e.toDataURL()')
+
+    flat = ink_pixels()
+    button('Tusjlag').click()
+    expect(loc('.inkOrder')).to_have_text(' → '.join(initial_codes[:2]))
+    full = ink_pixels()
+    assert full != flat
+    shot('Tusjlag')
+    button('Overlapp').click()
+    assert ink_pixels() != full
+    shot('Overlapp')
+    button('Ferdig').click()
+    button('Til trinn 2').click()
+    assert ink_pixels() != full
+    button('Neste trinn').click()
+    expect(loc('.inkOrder')).to_have_text(' → '.join(initial_codes[1:3]))
+    assert ink_pixels() == full
+    button('Ferdig').click()
+    shot('Skygge')
+    button('Forrige trinn').click()
+    page.set_viewport_size(dict(width=390,height=844))
+    loc('.sidebar').evaluate('e=>e.scrollTop=0')
+    shot('Tusjlag-mobil')
+    page.set_viewport_size(dict(width=1440,height=900))
+    button('3').click()
+    assert ink_pixels() != full
+    button('La tørke').click()
+    dry = ink_pixels()
+    page.get_by_label('Mykhet',exact=True).press('Home')
+    assert ink_pixels() != dry
+    expect(button('Overlapp')).to_have_count(0)
+    for _ in range(3):
+        page.get_by_title('Angre').click()
+    expect(button('Vått i vått')).to_have_attribute('aria-pressed','true')
+    assert ink_pixels() == full
+    print('PASS layer map, overlap, progress, wet and dry strokes, softness and undo')
     button('3D').click()
     expect(loc('.markerMap')).to_have_count(0)
     button('Trinn').click()
@@ -130,6 +168,7 @@ def review(page):
         button('Last ned arbeidsark').click()
     html = download.value.path().read_text()
     assert 'data:image/png' in html and 'Hode' in html and '<script' not in html
+    assert 'Øvelse i tusjlag' in html and ' → '.join(initial_codes[1:3]) in html
     assert all('>'+code+'<' in html for code in initial_codes)
     # Keep the V10 slots separate at the same two screen points as the atelier.
     guide_pick(520/726,520/688,'Skuff · List')
@@ -153,6 +192,7 @@ def review(page):
     button('Dagslys').click()
     button('Tusjguide').click()
     expect(loc('.markerMap')).to_be_visible()
+    expect(current).to_have_text('Skuff · List')
     guide_pick(.15,.35,'Himmel · Bakgrunn')
     expect(codes).to_have_text(['Papir'])
     shot('Himmel-dag')

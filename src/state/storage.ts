@@ -1,3 +1,4 @@
+import { normalizeInk } from '../engine/markers/ink';
 import { preset } from '../engine/lighting/presets';
 import type { SceneSettings } from '../scene/types';
 import { defaultScene } from '../scene/defaults';
@@ -11,6 +12,7 @@ function parseScene(raw: string | null): SceneSettings {
       ...defaultScene,
       lights: preset(parsed.mood ?? defaultScene.mood),
       ...parsed,
+      ink: normalizeInk(parsed.ink),
       objects: defaultScene.objects.map(
         (o) => parsed.objects?.find((old) => old.id === o.id) ?? o,
       ),

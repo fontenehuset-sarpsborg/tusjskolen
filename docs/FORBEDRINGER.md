@@ -105,3 +105,22 @@ Fem agentoppdrag dekket koder, fargevalg og utskrift, 3D, redigering og grensesn
 | Mobil | Ved 390 × 844 kunne dialogen skjule gulvet i et speilvendt rektangel. Dialogen tegnes separat, og listen skjules under redigering. Test flytting og Esc ved 320, 390, 844 og 1440 px. Etter rulling til arbeidsarket skal retur gi fokus på Tusjguide øverst i sidepanelet. |
 
 Neste kontroll bør sammenligne en fysisk prøve av grunnfarge og skygge på dyna mot forslaget ved to lysstemninger. Sjekk spesielt mørke blåtoner, tørketid og papirtype. Kontroller også gjentatt åpning, minnebruk og nedlasting i Safari på en fysisk iPhone.
+
+## 19. desember 2026 · tusjlag fra 85baaef
+
+Fem agentoppdrag dekket lagberegning, 3D, redigering, grensesnitt og arbeidsark. Test med privat V10, Chromium og programvarerendering. Velg Dyne • Fluffy · Bomull, Klassisk, grense 18, maks to lag, vått i vått og 80 % mykhet.
+
+| Lys og skygger | Nabopar ved trinnskiller | Sprang i lyshet fra Alle tusjer til Tusjlag | Absolutt avvik per RGB-kanal fra 3D |
+|---|---:|---:|---:|
+| Skumring med Normal | 5 781 | 38,56 → 6,12 | 26,33 → 14,36 |
+| Dagslys med Av | 6 099 | 39,52 → 7,22 | 12,95 → 8,62 |
+
+Sammenlign de samme 99 852 pikslene før originalstreken i 1024 × 971. Finn vannrette og loddrette nabopar innenfor bomullsflaten som har ulik kode i det flate kartet. Beregn gjennomsnittlig absolutt forskjell i lyshet ved de samme parene i hvert bilde med vekter 0,2126, 0,7152 og 0,0722 på kanalene fra 0 til 255. RGB-avviket gjelder hele bomullsflaten. Dette måler overgangen på skjermen og likheten med den belyste modellen. Papir og blekk er ikke målt.
+
+- I skumring var skyggen for blå. Økt tusjgrense fra 18 til 36 og 72 endret ingen av dynas koder. Et tynt lag BGY24 under B115 reduserte avviket fra 21,42 i første utkast til 14,36. I dagslys forble alle 40 738 papirpunkter i hele motivet hvite.
+- En brå lyskant kunne gi råd om overlapp uten en eneste blandet piksel. Mykhet kunne påvirke ett lag selv når kontrollen var skjult. Begge tilfeller har egne tester i scripts/test-ink.mjs.
+- Sjekk forrige flate ved bytte av lys og ved nytt objektvalg. Etter rulling til arbeidsarket skal trykk på samme felt vise koden igjen. 15 gjentatte trykk besto. Overlapp skal kunne brukes med 22 px tekst også ved 320 og 844 px bredde.
+- Test trinn 2 og 3 i Overlapp. Kontroller at bytte av lag og angre virker uten ny avlesning fra grafikkortet. Zoom og panorering skal holde visning og treff sammen. På V10 med standardinnstillinger gir eksport fra alle tre lagvisningene samme ferdige bilde, øvelse på side 2, 18 tusjer og 100 oppskrifter på 7 A4-sider.
+- Verktøytesten dekker gjenåpning, erstatning av modell, ugyldig fil, farge, materiale, kategori, lås, terning, angre og endringer fra en annen fane. Den faste nettlesertesten er utvidet i scripts/review.py.
+
+Neste kontroll er å sammenligne B115 alene og over BGY24 på samme papir, både fuktig og tørt, under fast lys. Sjekk også minnebruk og utskrift fra Safari på fysisk iPhone.

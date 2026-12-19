@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { SceneObjectId, SceneSettings } from '../../scene/types';
 import type { MarkerCapture } from './capture';
 import { analyse, planFor, type Recipe } from './markerEngine';
 
-type View = 'Trinn' | 'Alle tusjer' | '3D';
+import { renderInk } from './ink';
+
+type View = 'Tusjlag' | 'Trinn' | 'Alle tusjer' | '3D';
 type Target = { name?: string; material?: string; category?: SceneObjectId | null; id?: number };
 type Result = { key: string; frame: MarkerCapture | null };
 
@@ -22,6 +24,8 @@ export function useMarkerGuide(s: SceneSettings, url: string | null) {
   const [target, setTarget] = useState<Target | null>(null);
   const [index, setIndex] = useState(0);
   const [view, setView] = useState<View>('Trinn');
+  const [mode, setMode] = useState<'full'|'progress'|'overlap'>('full');
+  const last = useRef<{ url:string | null; surface:Target } | null>(null);
   const [result, setResult] = useState<Result>();
   // Neither navigating the recipe nor reducing the palette needs another GPU read.
   const key = active ? JSON.stringify([url, s.lights, s.mood, s.light, s.artistic, s.shadows,
@@ -30,33 +34,47 @@ export function useMarkerGuide(s: SceneSettings, url: string | null) {
   const data = useMemo(() => frame ? analyse(frame, { ...s, illustration:true }) : null,
     [frame, s.objects]);
   const plan = useMemo(() => data && planFor(data, s.markerLimit), [data, s.markerLimit]);
+  const ink = useMemo(() => plan && renderInk(plan, s.ink), [plan, s.ink]);
   const recipe = plan && choose(plan.recipes, target);
   const step = Math.min(index, (recipe?.steps.length ?? 1) - 1);
-  function select(item: Target | null) {
+  function select(item: Target | null, zone = 0) {
     setTarget(item && { id:item.id, name:item.name, material:item.material, category:item.category });
-    setIndex(0);
-    setView('Trinn');
+    setIndex(zone);
+    if (mode === 'overlap') setMode('full');
+    if (view !== 'Tusjlag') setView('Trinn');
+  }
+  function forget() {
+    last.current = null;
   }
   function open(item: Target | null) {
-    select(item);
+    select(last.current?.url === url ? last.current.surface : item);
+    setView('Trinn');
+    setMode('full');
     setActive(true);
   }
   function close() {
+    if (recipe) {
+      const {name, material, category} = recipe;
+      last.current = { url, surface:{name,material,category} };
+    }
     setActive(false);
     setResult(undefined);
   }
   function go(i: number) {
     setIndex(i);
-    setView('Trinn');
+    if (view !== 'Tusjlag') setView('Trinn');
   }
   function pick(x: number, y: number) {
     if (!plan || x < 0 || y < 0 || x >= 1 || y >= 1) return;
-    const id = plan.ids[Math.floor(y * plan.height) * plan.width + Math.floor(x * plan.width)];
+    const pixel = Math.floor(y * plan.height) * plan.width + Math.floor(x * plan.width);
+    const id = plan.ids[pixel];
     const hit = plan.recipes.find(r => r.id === id);
-    if (hit) select(hit);
+    if (hit) select(hit, view === 'Tusjlag' ? plan.zones[pixel] : 0);
   }
+  const overlap = (recipe && ink?.lessons.get(recipe.id)?.[step]?.overlap) || 0;
+  const layerMode = mode === 'overlap' && !overlap ? 'full' : mode;
   return {
-    active, open, close, select, pick, plan, recipe, step, go, view, setView,
+    active, open, close, forget, ink, layerMode, setMode, target, select, pick, plan, recipe, step, go, view, setView,
     failed: frame === null || (plan && !recipe),
     pending: active && frame === undefined,
     receive: (frame: MarkerCapture | null) => setResult({ key, frame }),

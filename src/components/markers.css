@@ -48,3 +48,34 @@
  .app .guideTools button{padding-inline:4px}
  .guideTools{gap:3px}
 }
+.guideTools .shortLabel{display:none}
+.guideTools button[aria-label=Tusjlag]{border-color:#b391a9;color:#ffd8ed}
+.inkControls{margin:12px 0;padding:10px 0;border-block:1px solid #484351;display:grid;gap:9px;min-width:0;font-size:12px}
+.inkControls small{font-size:11px;line-height:1.45}
+.inkChoices{display:flex;min-width:0;gap:4px}
+.inkControls>.inkChoices[aria-label="Vis lag"]{flex-wrap:wrap}
+.inkControls>.inkChoices[aria-label="Vis lag"] button{flex:1 0 auto}
+.inkChoices button{flex:1;padding:8px 4px;min-height:34px;min-width:32px;color:#e7dce6;background:#2c2c38;border:1px solid #514955;border-radius:7px}
+.inkChoices button[aria-pressed=true]{background:#554154;border-color:#dbadc8;color:#fff}
+.inkRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.inkRow b{color:#e6b3cf}
+.inkControls input{margin:0;cursor:pointer}
+.mixSample{margin-top:12px}
+.inkStrip{height:26px;display:flex;border-radius:6px;overflow:hidden;outline:1px solid #ffffff28}
+.inkStrip span{flex:1}
+.inkOrder{margin-top:6px;text-align:center;letter-spacing:.3px;font-variant-numeric:tabular-nums;color:#eccadf;font-weight:650;font-size:12px}
+@media(max-width:760px),(max-height:500px){
+ .guideTools .shortLabel{display:inline}
+ .guideTools .longLabel{display:none}
+ .mixSample{margin-top:8px}
+ .inkStrip{height:18px}
+ .inkControls{margin:8px 0}
+}
+.inkRow .inkChoices{flex:1;max-width:154px;min-width:126px}
+.inkControls .inkChoices button{min-height:38px}
+.inkControls .inkRow button{min-width:38px}
+@media(max-height:500px) and (min-width:500px) and (max-width:710px){
+ .inkControls .inkChoices{flex-wrap:wrap}
+ .inkControls .inkChoices button{flex:1 0 auto}
+ .inkRow .inkChoices{max-width:none}
+}

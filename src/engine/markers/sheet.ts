@@ -1,53 +1,136 @@
 import type { SceneSettings } from '../../scene/types';
 import type { Pen } from './honolulu';
-import type { MarkerPlan } from './markerEngine';
+import type { InkPreview } from './ink';
+import type { MarkerPlan, Recipe } from './markerEngine';
 
 // GLB names and saved settings are user input. Only known hex colours enter CSS.
 function text(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-function swatch(pen: Pen | null) {
-  const color = pen && /^#[0-9a-f]{6}$/i.test(pen.hex) ? pen.hex : '#ffffff';
-  return `<i style="border-color:${color}"></i><b>${pen ? text(pen.code) : 'Papir'}</b>`;
+function hex(value: string | undefined) {
+  return value && /^#[0-9a-f]{6}$/i.test(value) ? value : '#ffffff';
 }
 
-// Reproduce the full-frame projection and ink calibration, independent of pan or zoom.
-function preview({ width, height, ids, zones, recipes }: MarkerPlan, line: SceneSettings['line']) {
+function swatch(pen: Pen | null) {
+  return `<i style="border-color:${hex(pen?.hex)}"></i><b>${pen ? text(pen.code) : 'Papir'}</b>`;
+}
+
+function finish(recipe: Recipe) {
+  return [...new Set([recipe.material, recipe.finish].filter(Boolean))].join(' → ');
+}
+
+// Use the unrestricted, full-frame simulation. The on-screen guide may currently
+// be zoomed, showing only some of its layers, or displaying the raw 3D scene.
+function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPreview, selected: Recipe) {
+  const { width, height, ids, zones } = plan;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
+  if (!ctx) return { overview: '', regions: [] };
   const image = ctx.createImageData(width, height);
-  const colors = new Map(recipes.map(recipe => [
-    recipe.id, recipe.steps.map(step => step.pen ? parseInt(step.pen.hex.slice(1), 16) : 0xffffff),
-  ]));
-  for (let i = 0; i < ids.length; i++) {
-    const rgb = colors.get(ids[i])?.[zones[i]];
-    if (rgb === undefined) continue;
-    image.data[4 * i] = rgb >> 16;
-    image.data[4 * i + 1] = (rgb >> 8) & 255;
-    image.data[4 * i + 2] = rgb & 255;
-    image.data[4 * i + 3] = 255;
-  }
+  image.data.set(ink.rgba);
   ctx.putImageData(image, 0, 0);
-  const ink = document.querySelector<HTMLImageElement>('.inkFrame img');
-  if (ink?.complete && ink.naturalWidth && line.opacity) {
+  const stroke = document.querySelector<HTMLImageElement>('.inkFrame img');
+  const drawStroke = (x = 0, y = 0) => {
+    if (!stroke?.complete || !stroke.naturalWidth || !line.opacity) return;
     const w = width * line.scale / 100;
-    const h = w * ink.naturalHeight / ink.naturalWidth;
+    const h = w * stroke.naturalHeight / stroke.naturalWidth;
     ctx.globalAlpha = line.opacity / 100;
     if (line.dark) ctx.filter = 'brightness(.16)';
-    ctx.drawImage(ink, (width-w)/2 + width*line.x/100, (height-h)/2 + height*line.y/100, w, h);
+    ctx.drawImage(stroke, (width-w)/2 + width*line.x/100 - x, (height-h)/2 + height*line.y/100 - y, w, h);
+  };
+  drawStroke();
+  const overview = canvas.toDataURL();
+
+  // Keep every step at the same scale. Capture the selected material slot,
+  // not the entire Blender mesh (e.g. the binding and fabric have distinct IDs).
+  let x0 = width, x1 = 0, y0 = height, y1 = 0;
+  for (let p = 0; p < ids.length; p++) {
+    if (ids[p] !== selected.id) continue;
+    const x = p % width, y = Math.floor(p / width);
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
   }
-  return `<img alt="Fargekart for motivet" src="${canvas.toDataURL()}">`;
+  const margin = Math.max(8, Math.round(.08 * Math.max(x1-x0, y1-y0)));
+  x0 = Math.max(0, x0 - margin);
+  y0 = Math.max(0, y0 - margin);
+  const w = Math.min(width, x1 + 1 + margin) - x0;
+  const h = Math.min(height, y1 + 1 + margin) - y0;
+  const tile = document.createElement('canvas');
+  const scale = Math.min(360 / w, 260 / h, 1);
+  tile.width = Math.max(1, Math.round(w * scale));
+  tile.height = Math.max(1, Math.round(h * scale));
+  const thumb = tile.getContext('2d');
+  if (!thumb) return { overview, regions: [] };
+  const crop = ctx.createImageData(w, h);
+  const data = crop.data;
+  const regions = selected.steps.map((_, step) => {
+    for (let j = 0; j < w*h; j++) {
+      const p = (Math.floor(j / w) + y0) * width + x0 + j % w;
+      // Reuse each other surface's muted, calibrated context on subsequent passes.
+      const i = j * 4;
+      if (ids[p] === selected.id) {
+        const active = zones[p] === step;
+        data[i] = active ? 151 : 255;
+        data[i+1] = active ? 42 : 255;
+        data[i+2] = active ? 117 : 255;
+        data[i+3] = 255;
+      } else if (step === 0) {
+        const q = 4 * p;
+        const gray = 144 + (ink.rgba[q] + ink.rgba[q+1] + ink.rgba[q+2]) / 7;
+        data[i+3] = ink.rgba[q+3];
+        data[i] = data[i+1] = data[i+2] = gray;
+      }
+    }
+    ctx.putImageData(crop, 0, 0);
+    drawStroke(x0, y0);
+    thumb.drawImage(canvas, 0, 0, w, h, 0, 0, tile.width, tile.height);
+    return tile.toDataURL();
+  });
+  return { overview, regions };
+}
+
+function study(recipe: Recipe, ink: InkPreview, regions: string[]) {
+  const { wet, passes, softness } = ink.settings;
+  const lessons = ink.lessons.get(recipe.id)!;
+  const paperOnly = !recipe.steps.some(s => s.pen);
+  const settings = passes === 1 ? 'Ett lag' :
+    `Inntil ${passes} lag · ${wet ? 'Vått i vått' : 'Tørt mellom lagene'} · Mykhet ${softness} %`;
+  const location = regions.length ? 'Det lilla feltet viser hvor du skal jobbe.' : 'Se feltet i tusjguiden.';
+  const practice = paperOnly ? 'Prøv deg frem på en papirbit. La midten stå hvit og trekk strøk fra kanten og utover.' :
+    'Prøv strøkene på samme papir som motivet. La blekket tørke før du sammenligner prøven med stripen.';
+  const steps = lessons.map(({ strip, text: tip, codes }, i) => {
+    const { label, pen } = recipe.steps[i];
+    const samples = strip.map(c => `<span style="background:${hex(c)}"></span>`).join('');
+    const order = codes.length > 1 ? `<b class="order">${text(codes.join(' → '))}</b>` : '';
+    return `<li>
+      ${regions[i] ? `<img alt="Markert felt i trinn ${i+1}" src="${regions[i]}">` : ''}
+      <div><h3>${i+1}. ${text(label)} · ${swatch(pen)}${pen ? ` <small>eldre ${text(pen.old)}</small>` : ''}</h3>
+      <div class="strip">${samples}</div>${order}
+      <p>${text(tip)}</p></div>
+    </li>`;
+  }).join('');
+  return `<article>
+    <header>Tusjskolen<span>Øvelse i tusjlag</span></header>
+    <h2>${text(recipe.name)} · ${text(finish(recipe) || 'Original')}</h2>
+    <p><b>${text(recipe.difficulty)}</b> · ${paperOnly ? 'Hvitt papir' : text(settings)}</p>
+    <p>${location} ${paperOnly ? 'Spar hele feltet når du fargelegger rundt det.' :
+      'Stripene viser simulerte fargeprøver. Følg pilene når strøkene overlapper.'}</p>
+    <ol class="${lessons.length <= 3 ? 'shortLesson' : ''}">${steps}</ol>
+    <div class="practice"><h3>Prøv selv</h3>
+    <p>${practice}</p></div>
+  </article>`;
 }
 
 const styles = `
 @page{size:A4;margin:13mm}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:860px;padding:20px;font:14px/1.4 system-ui,sans-serif;color:#2d2534}
-h1,h2,h3,p{margin:0 0 .55em}
+h1,h2,h3,p{margin:0 0 .55em;overflow-wrap:anywhere}
 h1{font:700 2.4em Georgia,serif;letter-spacing:-.03em}
 h2{font-size:1.4em}
 h3{font-size:1.1em}
@@ -56,12 +139,23 @@ header{display:flex;justify-content:space-between;gap:1em;align-items:baseline;f
   color:#7e4764;font-size:.85em;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
   border-bottom:2px solid;padding-bottom:.6em;margin-bottom:1em}
 section{display:flex;align-items:center;gap:1em;margin-bottom:1em}
-img{width:56%;max-height:98mm;object-fit:contain}
+section img{width:56%;max-height:98mm;object-fit:contain}
 ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);column-gap:1em}
 label{display:flex;align-items:center;gap:.45em;padding:.42em 0;border-bottom:1px solid #dfdae1;cursor:pointer}
 input{margin:0;width:1em;height:1em;accent-color:#7e4764}
 i{display:inline-block;border:solid .57em;border-radius:50%;vertical-align:middle;outline:1px solid #0002}
 article{margin-top:2em;break-before:page}
+ol{list-style:none;margin:1em 0;padding:0}
+ol li{display:grid;grid-template-columns:26% 1fr;align-items:center;gap:1em;padding:.7em 0;border-top:1px solid #d5cfd8}
+ol li>div:only-child{grid-column:1/-1}
+ol img{width:100%;height:31mm;object-fit:contain}
+ol small{font-weight:400}
+ol h3 i{margin-right:.35em}
+ol p{margin:0}
+.order{display:block;margin-bottom:.3em;color:#7e4764}
+.strip{display:flex;overflow:hidden;height:5mm;border:1px solid #0002;border-radius:4px;margin-bottom:.45em}
+.strip span{flex:1}
+.practice{padding:.85em 1em;border:1px dashed #7e4764;border-radius:6px;min-height:28mm;break-inside:avoid}
 table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
 th,td{padding:.45em 0;border-bottom:1px solid #d5cfd8;overflow-wrap:anywhere}
 th:first-child,td:first-child{width:32%;padding-right:1em}
@@ -72,7 +166,9 @@ tr,li{break-inside:avoid}
 @media screen and (max-width:690px){
   ul{grid-template-columns:repeat(2,1fr)}
   section,table,tbody,td,tr{display:block}
-  img,td:first-child{width:100%}
+  section img,td:first-child{width:100%}
+  ol li{display:block}
+  ol img{height:40mm;margin-bottom:1em}
   thead{display:none}
   td:first-child{border:0;padding-bottom:0}
   .steps{grid-template-columns:repeat(auto-fit,minmax(5em,1fr))}
@@ -81,18 +177,26 @@ tr,li{break-inside:avoid}
   body{font-size:9pt;padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   article{margin-top:0}
   label{padding:.29em 0}
+  ol li{padding:.5em 0}
+  section.shortList img{width:64%;max-height:118mm}
+  .shortLesson li{grid-template-columns:35% 1fr}
+  .shortLesson img{height:46mm}
+  .shortLesson li:only-child{display:block}
+  .shortLesson li:only-child img{height:105mm;margin-bottom:1em}
 }`;
 
-export function saveSheet(plan: MarkerPlan, mood: string, line: SceneSettings['line']): void {
+export function saveSheet(
+  plan: MarkerPlan, mood: string, line: SceneSettings['line'], ink: InkPreview, selected: Recipe,
+): void {
+  const { overview, regions } = illustrations(plan, line, ink, selected);
   const checklist = plan.pens.map(pen =>
     `<li><label><input type="checkbox">${swatch(pen)} <small>${text(pen.old)}</small></label></li>`).join('');
   const recipes = [...plan.recipes].sort((a, b) =>
     a.name.localeCompare(b.name, 'nb', { numeric: true }) || a.material.localeCompare(b.material, 'nb'));
   const rows = recipes.map(recipe => {
-    const material = [...new Set([recipe.material, recipe.finish].filter(Boolean))].join(' → ');
     const steps = recipe.steps.map(step =>
       `<div>${swatch(step.pen)}<small>${text(step.label)}</small></div>`).join('');
-    return `<tr><td><b>${text(recipe.name)}</b><small>${text([material, recipe.difficulty].filter(Boolean).join(' · '))}</small></td>
+    return `<tr><td><b>${text(recipe.name)}</b><small>${text([finish(recipe), recipe.difficulty].filter(Boolean).join(' · '))}</small></td>
       <td><div class="steps">${steps}</div></td></tr>`;
   }).join('');
   const html = `<!doctype html>
@@ -102,16 +206,17 @@ export function saveSheet(plan: MarkerPlan, mood: string, line: SceneSettings['l
 <title>Tusjskolen · Kaninens soverom</title><style>${styles}</style>
 <header>Tusjskolen<span>Ohuhu Honolulu 72</span></header>
 <h1>Kaninens soverom</h1>
-<section>${preview(plan, line)}<div>
+<section class="${plan.pens.length <= 32 ? 'shortList' : ''}">${overview ? `<img alt="Simulerte tusjlag i hele motivet" src="${overview}">` : ''}<div>
 <h3>${text(mood)} · ${recipes.length} flater</h3>
 <p>Les hvert felt fra venstre mot høyre. La markerte høylys stå igjen som hvitt papir.</p>
-<p>Bruk tusjguiden i appen for å se nøyaktig hvor hvert trinn hører hjemme.</p>
+<p>På neste side kan du øve på ${text(selected.name)}. Deretter følger alle oppskriftene.</p>
 <h3>Prøv på et eget ark</h3>
 <p>Fargene er digitale anslag. Test på samme papir først. Blender 0 er fargeløs og kan flytte blekk.</p>
 </div></section>
 <h2>Finn frem ${plan.pens.length} ${plan.pens.length === 1 ? 'tusj' : 'tusjer'}</h2>
 <p>Ny kode står i <b>fet skrift</b>. Den lille koden er for eldre sett.</p>
 <ul>${checklist}</ul>
+${study(selected, ink, regions)}
 <article><h2>Oppskrifter · ${text(mood)}</h2>
 <table><thead><tr><th>Flate og materiale</th><th>Trinn i rekkefølge · nye koder</th></tr></thead>
 <tbody>${rows}</tbody></table></article></html>`;

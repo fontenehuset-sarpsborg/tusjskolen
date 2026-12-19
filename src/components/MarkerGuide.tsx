@@ -2,33 +2,9 @@ import type { SceneSettings } from '../scene/types';
 import { ArrowLeft, ArrowRight, Download, PenTool } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import type { Guide } from '../engine/markers/useMarkerGuide';
-import type { Recipe } from '../engine/markers/markerEngine';
+import { InkControls, MixingStrip } from './InkControls';
 import { saveSheet } from '../engine/markers/sheet';
 import './markers.css';
-
-function advice(r: Recipe, i: number) {
-  const s = r.steps[i];
-  if (!s.pen && r.steps.length === 1) return 'Behold det hvite papiret i hele feltet. Velg neste flate når du er klar.';
-  if (!s.pen) return 'La det markerte feltet stå hvitt. Fargelegg rundt det i de neste trinnene.';
-  const prior = r.steps[i - 1]?.pen;
-  if (r.material === 'Bakgrunn') return 'Legg jevne strøk fra vinduskarmen og inn. La himmelen få samme farge mellom alle sprossene.';
-  if (/pels|tøffel/i.test(r.finish))
-    return prior ? 'Dra korte, spisse strøk fra skyggen ut i den lysere pelsen. La noen lyse hår stå igjen.'
-      : 'Bruk penselspissen. Løft den mot slutten av hvert korte strøk, og følg formen på pelsen.';
-  if (/messing|metall|keramikk|glass|sølv|krom|gull|porselen/i.test(r.finish))
-    return 'Følg buen med et jevnt strøk. Behold en skarp kant der lyset speiler seg i overflaten.';
-  if (/blad/i.test(r.finish)) return 'Dra strøk fra midtnerven mot kanten av bladet. Løft spissen gradvis.';
-  if (/tre|lakk|eik|ask|list|bjørk|valnøtt|furu/i.test(r.finish))
-    return 'Følg treets lengderetning. Bruk smale, parallelle strøk og la litt lys skinne mellom dem.';
-  if (/skjerm|papir/i.test(r.finish)) return 'Følg foldene i skjermen. Løft spissen mot lyset fra pæren.';
-  if (/fløyel|pute/i.test(r.finish)) return 'Dra myke strøk i samme retning langs buen. Stopp før den lyse kanten.';
-  if (prior) return s.label === 'Skygge'
-    ? 'Start i den mørkeste delen. Løft spissen mot den lyse kanten, og myk opp bare overgangen med ' + prior.code + '.'
-    : 'Legg ett tynt lag i feltet. Møt grunnfargen med korte strøk mens kanten fortsatt er fuktig.';
-  return /bomull|kant|lin|quilt|ull/i.test(r.finish)
-    ? 'Følg stoffets buer med lette strøk. Fyll ett markert felt om gangen med litt overlapp.'
-    : 'Dekk det markerte feltet med ett jevnt lag. La strøkene møtes mens kanten er fuktig.';
-}
 
 export function GuideButton({ open }: { open: () => void }) {
   return <button className="guideOpen" onClick={open}><PenTool size={16} />Tusjguide<ArrowRight size={15}/></button>;
@@ -39,32 +15,53 @@ export function GuideToolbar({ guide }: { guide: Guide }) {
   if (!recipe) return <span role="status">{guide.failed ? 'Ingen synlige flater' : 'Leser lys og skygger …'}</span>;
   return <div className="guideTools" role="group" aria-label="Vis tusjguide">
     <button aria-label="Forrige trinn" disabled={!step} onClick={() => go(step-1)}><ArrowLeft size={16}/></button>
-    {(['Trinn','Alle tusjer','3D'] as const).map(v =>
-      <button key={v} aria-pressed={v === view} onClick={() => setView(v)}>{v}</button>)}
+    {(['Trinn','Tusjlag','Alle tusjer','3D'] as const).map(v =>
+      <button key={v} aria-label={v} aria-pressed={v === view} onClick={() => setView(v)}>
+        <span className="longLabel">{v}</span>
+        <span className="shortLabel">{v === 'Tusjlag' ? 'Lag' : v === 'Alle tusjer' ? 'Kart' : v}</span>
+      </button>)}
     <button aria-label="Neste trinn" disabled={step === recipe.steps.length-1} onClick={() => go(step+1)}><ArrowRight size={16}/></button>
   </div>;
 }
 
-export function GuidePanel({ guide, limit, change, mood, line }: {
+export function GuidePanel({ guide, limit, change, changeInk, mood, line }: {
+  changeInk: (v:SceneSettings['ink'])=>void;
   guide: Guide; limit: number; change: (v:number)=>void; mood:string; line:SceneSettings['line'];
 }) {
-  const { recipe:r, plan, step:i, view } = guide;
+  const { recipe:r, plan, ink, step:i, view } = guide;
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const parent = panel.current?.parentElement;
     if (parent) parent.scrollTop = 0;
-  }, [r?.id]);
+  }, [r?.id, guide.target]);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const sidebar = el?.parentElement;
+    if (el && sidebar && document.activeElement?.closest('.guideTools, .guideSteps')) {
+      const code = el.querySelector('.instruction');
+      if (code) {
+        const area = sidebar.getBoundingClientRect(), card = code.getBoundingClientRect();
+        if (card.top < area.top || card.top + 80 > area.bottom)
+          sidebar.scrollTop += card.top - area.top - 7;
+      }
+    }
+  }, [i,view]);
   const ready = Boolean(r);
   useLayoutEffect(() => {
     if (ready && document.activeElement === document.body) {
       panel.current?.querySelector('select')?.focus({preventScroll:true});
     }
   }, [ready]);
-  if (!r || !plan) return <div ref={panel} role="status">
+  if (!r || !plan || !ink) return <div ref={panel} role="status">
     <h2>Tusjguide</h2>{guide.failed ? 'Ingen flater kunne leses. Gå tilbake til atelieret og prøv å åpne modellen igjen.' : 'Beregner tusjforslag for motivet …'}
   </div>;
   const current = r.steps[i];
   const pen = current.pen;
+  const lesson = ink.lessons.get(r.id)![i];
+  const layers = view === 'Tusjlag';
+  const previewHint = guide.layerMode === 'progress' ? 'Valgt flate til og med trinn ' + (i+1) + '.' :
+    guide.layerMode === 'overlap' ? 'Lilla omriss viser hvor fargene overlapper.' :
+    'Simulert på papir. Trykk i bildet for å velge trinn.';
   return <div className="markerGuide" ref={panel}>
     <div className="guideTitle">OHUHU HONOLULU 72</div>
     <select aria-label="Velg flate" value={r.id} onChange={e => guide.select(plan.recipes.find(v => v.id === +e.target.value)!)}>
@@ -79,11 +76,13 @@ export function GuidePanel({ guide, limit, change, mood, line }: {
           <small>{pen ? 'Eldre kode ' + pen.old : 'Uten tusj'}</small>
         </div>
       </div>
-      <p>{advice(r,i)}</p>
-      <small>{view === 'Trinn' ? 'Lilla omriss · ' + (Math.round(100 * current.count / r.count) || '<1') + ' % av flaten.' : view === '3D' ? 'Du ser lyset i 3D. Velg Trinn for å fortsette.' : 'Hele motivet med foreslåtte tusjfarger.'}</small>
+      {layers && <MixingStrip lesson={lesson} />}
+      <p>{lesson.text}</p>
+      <small>{layers ? previewHint : view === 'Trinn' ? 'Lilla omriss · ' + (Math.round(100 * current.count / r.count) || '<1') + ' % av flaten.' : view === '3D' ? 'Du ser lyset i 3D. Velg Trinn for å fortsette.' : 'Hele motivet med foreslåtte tusjfarger.'}</small>
     </div>
+    {layers && <InkControls guide={guide} change={changeInk}/>}
     <div role="group" aria-label="Oppskrift" className="guideSteps">
-      {r.steps.map((s,j) => <button key={j} aria-pressed={view === 'Trinn' && i === j} onClick={()=>guide.go(j)}>
+      {r.steps.map((s,j) => <button key={j} aria-pressed={(view === 'Trinn' || layers) && i === j} onClick={()=>guide.go(j)}>
         <i style={{background:s.pen?.hex || '#fff'}}/><span>{j+1}. {s.label}</span>
         <b>{s.pen?.code ?? 'Papir'}</b>
       </button>)}
@@ -96,7 +95,7 @@ export function GuidePanel({ guide, limit, change, mood, line }: {
         <div className="penList">{plan.pens.map(p => <div key={p.code}><i style={{background:p.hex}}/><b>{p.code}</b><span>eldre {p.old}</span></div>)}</div>
       </details>
     </div>
-    <button className="guideSave" onClick={()=>saveSheet(plan,mood,line)}><Download size={15}/> Last ned arbeidsark</button>
+    <button className="guideSave" onClick={()=>saveSheet(plan,mood,line,ink,r)}><Download size={15}/> Last ned arbeidsark</button>
     <p className="caution">Prøv fargene på samme papir først. Skjermfargene er anslag. Blender 0 er fargeløs og kan flytte blekk. Spar hvitt papir til høylys.</p>
   </div>;
 }

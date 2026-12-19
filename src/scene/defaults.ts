@@ -146,5 +146,6 @@ export const defaultScene: SceneSettings = {
   light: 65,
   artistic: 50,
   markerLimit: 18,
+  ink: { passes: 2, wet: true, softness: 80 },
   detail: 50,
 };

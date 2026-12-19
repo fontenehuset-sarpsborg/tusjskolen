@@ -54,5 +54,6 @@ export interface SceneSettings {
   light: number;
   artistic: number;
   markerLimit: number;
+  ink: import('../engine/markers/ink').InkSettings;
   detail: number;
 }

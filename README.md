@@ -3,7 +3,8 @@
 Interaktiv fargeleggingsskole for alkoholbaserte tusjer, med original strektegning, Blender-basert geometri, materialbibliotek, dynamisk lys og reproducerbare tusjoppskrifter.
 
 ## Status
-V0.5 lager en tusjguide fra den belyste, lokale Blender-modellen. Velg **Åpne GLB** og deretter **Tusjguide**. Fargekartet bruker Ohuhu Honolulu 72 Basic med nye og eldre koder. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for kalibrering og begrensninger.
+
+V0.6 har Tusjmotor 2.0 for Ohuhu Honolulu 72 Basic med nye og eldre koder. Velg **Åpne GLB → Tusjguide → Tusjlag**. Trykk på en farge i motivet for å se hvilke tusjer du kan prøve og hvor de møtes. Last ned et arbeidsark med en øvelse for valgt flate. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
 
 ## Lokal utvikling
 ```bash

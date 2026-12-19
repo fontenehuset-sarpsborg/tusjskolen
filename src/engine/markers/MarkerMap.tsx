@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Guide } from './useMarkerGuide';
+import { throughStep, type InkPreview } from './ink';
 import type { MarkerPlan } from './markerEngine';
 
-function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number, step: number, all: boolean) {
-  const { width, height, ids, zones, recipes } = plan;
+function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number, step: number, all: boolean, overlap?: InkPreview) {
+  const { width, height, ids, recipes } = plan;
+  const zones = overlap ? overlap.joins : plan.zones;
   const colors: number[][] = [];
   for (const r of recipes)
     colors[r.id] = r.steps.map(s => s.pen ? parseInt(s.pen.hex.slice(1), 16) : 0xfffdfa);
@@ -27,7 +29,14 @@ function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number
   for (let i = 0, p = 0; i < ids.length; i++, p += 4) {
     const id = ids[i];
     if (!id) continue;
-    let rgb = colors[id][zones[i]], alpha = 255;
+    if (overlap && mask[i] === 2) {
+      dst[p] = overlap.rgba[p];
+      dst[p+1] = overlap.rgba[p+1];
+      dst[p+2] = overlap.rgba[p+2];
+      dst[p+3] = 255;
+      continue;
+    }
+    let rgb = colors[id][plan.zones[i]], alpha = 255;
     if (!all && mask[i] !== 2) {
       if (mask[i] === 1) {
         rgb = 0x92237a;
@@ -49,11 +58,18 @@ function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number
 
 export function MarkerMap({ guide }: { guide: Guide }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { plan, recipe, view, step } = guide;
+  const { plan, ink, recipe, view, step, layerMode } = guide;
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx || !plan || !recipe) return;
-    const draw = () => paint(ctx, plan, recipe.id, step, view === 'Alle tusjer');
+    if (view === 'Tusjlag' && ink && layerMode !== 'overlap') {
+      const pixels = ctx.createImageData(plan.width, plan.height);
+      pixels.data.set(layerMode === 'progress' ? throughStep(plan, ink, recipe, step) : ink.rgba);
+      ctx.putImageData(pixels, 0, 0);
+      return;
+    }
+    const draw = () => paint(ctx, plan, recipe.id, step, view === 'Alle tusjer',
+      view === 'Tusjlag' && ink ? ink : undefined);
     draw();
     let small = ctx.canvas.clientWidth < 500;
     const observer = new ResizeObserver(() => {
@@ -64,7 +80,7 @@ export function MarkerMap({ guide }: { guide: Guide }) {
     });
     observer.observe(ctx.canvas);
     return () => observer.disconnect();
-  }, [plan, recipe, step, view]);
+  }, [plan, ink, recipe, step, view, layerMode]);
   if (!plan || !recipe || view === '3D') return null;
   return <canvas className="markerMap" aria-hidden="true" ref={canvas}
     width={plan.width} height={plan.height}

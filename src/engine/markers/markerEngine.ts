@@ -3,7 +3,10 @@ import type { MarkerCapture, MarkerSurface } from './capture';
 import type { Pen } from './honolulu';
 import { match } from './match.ts';
 
-type Step = { pen: Pen | null; count: number; label: string };
+type Step = {
+  pen: Pen | null; count: number; label: string;
+  target?: [number, number, number];
+};
 export type Recipe = MarkerSurface & {
   steps: Step[];
   difficulty: Difficulty;
@@ -15,6 +18,8 @@ export type MarkerPlan = {
   height: number;
   ids: Uint32Array;
   zones: Uint8Array;
+  /** Original softened brightness, before quantization into marker bands. */
+  tones: Uint8Array;
   recipes: Recipe[];
   pens: Pen[];
 };
@@ -126,7 +131,7 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
       s.b /= s.count;
     }
   }
-  return { width, height, ids, bands, groups };
+  return { width, height, ids, bands, groups, tones: values };
 }
 
 // Changing the budget reuses all GLB samples, even at a different zoom.
@@ -144,12 +149,19 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number): Marker
       used.add(pen);
       count += s.count;
       if (steps.at(-1)?.pen !== pen) steps.push({ pen, label: '', count: 0 });
-      steps.at(-1)!.count += s.count;
+      const step = steps.at(-1)!;
+      // Adjacent bands assigned the same pen share a weighted colour reference.
+      step.target ??= [0,0,0];
+      step.target[0] += s.r*s.count;
+      step.target[1] += s.g*s.count;
+      step.target[2] += s.b*s.count;
+      step.count += s.count;
       return steps.length - 1;
     });
     if (count) {
       const inks = steps.filter(s => s.pen);
       inks.forEach((s, j) => {
+        if (s.target) for (let c = 0; c < 3; c++) s.target[c] /= s.count;
         s.label = j === 0 ? 'Grunnfarge' : j === inks.length - 1 ? 'Skygge' : j === 1 ? 'Mellomtone' : 'Halvskygge';
       });
       recipes.push({ ...surface, steps, count, difficulty, finish });
@@ -161,5 +173,5 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number): Marker
     if (ids[i] && bands[i] !== 255) zones[i] = indices[ids[i] - 1][bands[i]];
   }
   recipes.sort((a, b) => a.name.localeCompare(b.name, 'nb', {numeric:true}) || b.count - a.count);
-  return { width, height, ids, zones, recipes, pens: [...used].sort((a, b) => a.code.localeCompare(b.code)) };
+  return { width, height, ids, zones, tones: data.tones, recipes, pens: [...used].sort((a, b) => a.code.localeCompare(b.code)) };
 }
