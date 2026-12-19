@@ -95,3 +95,11 @@ export function rollScene(s: SceneSettings) {
   );
   return { ...next, mood, lights: preset(mood) };
 }
+
+export function rollMesh(s: SceneSettings, name: string) {
+  const category = classifyBlenderObject(name);
+  const locks = s.objects.find(o => o.id === category)?.locked;
+  if (s.meshOverrides?.[name]?.locked || locks?.all) return s;
+  const patch = roll(locks ?? {all:false, color:false, material:false, difficulty:false});
+  return Object.keys(patch).length ? editMesh(s, name, patch) : s;
+}

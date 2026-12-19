@@ -72,3 +72,40 @@ test('V7 without camera uses illustration framing even with distant helper geome
   assert.equal(illustrationCamera(model).right, 4);
   assert.equal(illustrationCamera(new Group()).name, 'Reservekamera');
 });
+
+import { rollMesh } from '../src/state/edit.ts';
+test('individual roll respects group locks and still permits manual edits', () => {
+  const locked = {all:true, color:true, material:false, difficulty:true};
+  const a = editGroup(defaultScene,'rabbit',{locked});
+  assert.equal(rollMesh(a,'Hode'),a);
+  const b = editMesh(a,'Hode',{color:'#112233',difficulty:'Avansert'});
+  const c = rollMesh(editGroup(b,'rabbit',{locked:{...locked,all:false}}),'Hode');
+  assert.equal(c.meshOverrides.Hode.color,'#112233');
+  assert.equal(c.meshOverrides.Hode.difficulty,'Avansert');
+  assert.ok(c.meshOverrides.Hode.material);
+});
+
+test('renamed window and uniform export scale leave V7 head projection intact', () => {
+  const room = new Group();
+  for (const [name,xyz] of Object.entries({
+    Hode:[3.8202925,1.7511222,3.4478023],
+    Nattbord:[7.2217484,1.0535,3.5223882],
+    Hodegavl:[3.5594072,1.6631076,2.7624998],
+    'Vindussprosse.001':[1.2385,2.5877,4.5621],
+  })) {
+    const node = new Group();
+    node.name = name;
+    node.position.fromArray(xyz);
+    room.add(node);
+  }
+  function projected() {
+    const camera = illustrationCamera(room);
+    assert.equal(camera.name,'Illustrasjon');
+    camera.updateMatrixWorld();
+    return room.getObjectByName('Hode').getWorldPosition(new Vector3()).project(camera);
+  }
+  const before = projected();
+  room.scale.setScalar(0.01);
+  room.position.set(3,0,4);
+  assert.ok(before.distanceTo(projected())<1e-5);
+});

@@ -25,7 +25,7 @@ export async function loadModel(url: string) {
     const materials = originals.map(editable);
     mesh.material = Array.isArray(mesh.material) ? materials : materials[0];
     mesh.receiveShadow = true;
-    mesh.castShadow = !/^(Bakvegg|Vindusvegg|Gulv$)/.test(name);
+    mesh.castShadow = !/^(Bakvegg|Gulv$)/.test(name);
     parts.push({
       name,
       mesh,

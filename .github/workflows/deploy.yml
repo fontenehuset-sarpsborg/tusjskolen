@@ -28,11 +28,11 @@ jobs:
         with:
           node-version: '22'
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Type-check and build
-        run: npm run build
-      - name: Verify deploy asset paths
-        run: node scripts/verify-dist.mjs
+        run: npm ci --no-audit --no-fund
+      - name: Run regression tests, type-check and verify build
+        run: npm run check
+      - name: Check browser interactions
+        run: bash scripts/check-browser.sh
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site
@@ -48,3 +48,5 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Compare live assets with this build
+        run: bash scripts/verify-pages.sh

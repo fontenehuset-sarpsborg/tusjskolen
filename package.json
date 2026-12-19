@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test scripts/test-editor.mjs",
+    "check": "npm test && npm run build && node scripts/verify-dist.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

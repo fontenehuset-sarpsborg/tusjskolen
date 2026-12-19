@@ -5,7 +5,7 @@ import * as T from 'three';
 import type { SceneSettings } from '../scene/types';
 import { loadModel } from '../scene/model';
 import { pick } from '../scene/pick';
-import { cutaway, illustrationCamera, layout } from '../scene/view';
+import { bedroomAnchors, cutaway, illustrationCamera, layout } from '../scene/view';
 import { Overlay } from '../engine/lineart/Overlay';
 
 export type BlenderMeshSelection = NonNullable<ReturnType<typeof pick>>;
@@ -13,12 +13,14 @@ interface Props {
   modelUrl: string;
   settings: SceneSettings;
   onSelect: (mesh: BlenderMeshSelection) => void;
+  onResult: (ok:boolean)=>void;
   calibrate?: boolean;
 }
 export default function ThreeScene({
   modelUrl,
   settings,
   onSelect,
+  onResult,
   calibrate = false,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -63,6 +65,7 @@ export default function ThreeScene({
       renderer = new T.WebGLRenderer({ antialias: true });
     } catch {
       setStatus('WebGL er ikke tilgjengelig.');
+      onResult(false);
       return;
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
@@ -76,12 +79,14 @@ export default function ThreeScene({
           asset.dispose();
           return;
         }
+        if(!asset.parts.length){
+          asset.dispose();
+          throw Error('Modellen har ingen flater.');
+        }
         const { model, parts } = asset,
           stage = new T.Scene(),
           camera = illustrationCamera(model);
-        const v7Helpers =
-          model.getObjectByName('Duvet_Group') &&
-          model.getObjectByName('Cube005');
+        const v7Helpers = bedroomAnchors(model).size >= 4 && model.getObjectByName('Duvet_Group');
         const hasFluffy = parts.some((p) => p.name === 'Dyne • Fluffy');
         stage.add(model, camera);
         stage.background = new T.Color('#ede9df');
@@ -134,11 +139,12 @@ export default function ThreeScene({
           asset.dispose();
         };
         setStatus('');
+        onResult(true);
         el.dataset.camera = camera.name;
         render();
       })
       .catch((e) => {
-        if (!stopped) setStatus('Kunne ikke åpne GLB. ' + e.message);
+        if (!stopped) { setStatus('Kunne ikke åpne GLB. ' + e.message); onResult(false); }
       });
     return () => {
       stopped = true;

@@ -1,0 +1,145 @@
+"""Browser checks. Use a local V7 export for private 3D coverage."""
+import argparse
+import os
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright, expect
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--glb', type=Path)
+parser.add_argument('--live', action='store_true')
+parser.add_argument('--shots', type=Path)
+args = parser.parse_args()
+if args.shots:
+    args.shots.mkdir(parents=True, exist_ok=True)
+
+
+class Preview(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if not self.path.startswith('/tusjskolen/'):
+            return self.send_error(404)
+        self.path = self.path[len('/tusjskolen'):]
+        super().do_GET()
+
+
+def review(page):
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('response', lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
+    page.set_default_timeout(45000)
+    page.goto(url)
+    loc = page.locator
+    button = lambda name: page.get_by_role('button', name=name, exact=True)
+    expect(button('Åpne GLB')).to_be_visible()
+    for width in [320, 390, 844, 1440]:
+        page.set_viewport_size(dict(width=width, height=900))
+        assert page.evaluate('document.documentElement.scrollWidth') <= width, width
+    slider = loc('.sidebarGroup input[type=range]').first
+    initial = slider.input_value()
+    box = slider.bounding_box()
+    y = box['y'] + box['height']/2
+    page.mouse.move(box['x'] + box['width']*0.65, y)
+    page.mouse.down()
+    page.mouse.move(box['x'] + box['width']*.23, y, steps=8)
+    page.mouse.up()
+    assert slider.input_value() != initial
+    page.get_by_title('Angre').click()
+    expect(slider).to_have_value(initial)
+    print('PASS startup, widths, one drag = one undo')
+    assert not errors, errors
+    if not args.glb:
+        print('SKIP private V7 checks (pass --glb)')
+        return
+
+    def shot(name):
+        page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+        if args.shots:
+            page.screenshot(path=args.shots / (name+'.png'))
+
+    def pick(x, y, name):
+        r = loc('canvas').bounding_box()
+        page.mouse.click(r['x']+r['width']*x, r['y']+r['height']*y)
+        expect(loc('h3')).to_have_text(name)
+
+    load = loc('input[accept^=".glb"]')
+    load.set_input_files(args.glb)
+    expect(loc('.modelMessage')).to_contain_text('lagret lokalt')
+    expect(loc('.threeRoot')).to_have_attribute('data-camera','Illustrasjon')
+    loc('.inkFrame img').evaluate('img=>img.decode()')
+    assert loc('.inkFrame img').evaluate('img=>img.naturalWidth') == 2048
+    for mood in ['Dagslys','Natt','Skumring']:
+        button(mood).click()
+        shot(mood)
+    page.get_by_title('Zoom ut').click()
+    shot('Zoom')
+    page.get_by_title('Tilpass').click()
+    shot('Tilpass')
+    pick(.3,.65,'Dyne • Fluffy')
+    page.get_by_title('Lukk').click()
+    pick(.45,.45,'Hode')
+    button('Alle · Kanin').click()
+    page.get_by_title('Lås objekt',exact=True).click()
+    button('Kun dette objektet').click()
+    expect(button('Randomiser ulåste valg')).to_be_disabled()
+    page.get_by_title('#6d91a4').click()
+    expect(loc('input[type=color]')).to_have_value('#6d91a4')
+    page.get_by_title('Lukk').click()
+    button('Kast terningen for hele scenen').click()
+    pick(.45,.45,'Hode')
+    expect(loc('input[type=color]')).to_have_value('#6d91a4')
+    page.get_by_title('Lukk').click()
+    page.get_by_title('Angre').click()
+    print('PASS V7 camera, original line art, selection, locks and manual edits')
+
+    load.set_input_files(dict(name='broken.glb',buffer=b'glTF',mimeType='model/gltf-binary'))
+    expect(loc('.modelMessage')).to_contain_text('Ingen lagret modell ble erstattet')
+    expect(loc('.zoom')).to_be_visible()
+    page.reload()
+    expect(loc('.zoom')).to_be_visible()
+    pick(.45,.45,'Hode')
+    expect(loc('input[type=color]')).to_have_value('#6d91a4')
+    page.get_by_title('Lukk').click()
+    print('PASS previous model and settings survive broken import and reload')
+
+    for width,height in [(844,390),(390,844)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        shot('screen-'+str(width))
+        pick(.45,.45,'Hode')
+        h = loc('.inspectorHead').bounding_box()
+        page.mouse.move(h['x']+30,h['y']+12)
+        page.mouse.down()
+        page.mouse.move(h['x']+30,height-5,steps=4)
+        page.mouse.up()
+        r = loc('.inspector').bounding_box()
+        assert r['y'] >= -1 and r['y']+r['height'] <= height+1, r
+        page.get_by_title('Lukk').click()
+    button('Kalibrer strek').click()
+    loc('[aria-label=Skala]').scroll_into_view_if_needed()
+    expect(loc('.threeRoot')).to_be_in_viewport(ratio=.99)
+    shot('Kalibrering')
+    button('Ferdig med kalibrering').click()
+    loc('summary').click()
+    page.get_by_label('Ekstralys', exact=True).check()
+    loc('[aria-label=Dybde]').scroll_into_view_if_needed()
+    expect(loc('.threeRoot')).to_be_in_viewport(ratio=.99)
+    shot('Ekstralys')
+    assert not errors, errors
+    print('PASS mobile inspector, preview during calibration and lighting')
+
+
+url = 'https://fontenehuset-sarpsborg.github.io/tusjskolen/'
+if not args.live:
+    server = ThreadingHTTPServer(('127.0.0.1',0),partial(Preview,directory='dist'))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}/tusjskolen/'
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+        proxy={'server':os.environ['HTTPS_PROXY']} if args.live and os.getenv('HTTPS_PROXY') else None,
+        args=['--enable-unsafe-swiftshader'])
+    try:
+        review(browser.new_page())
+    finally:
+        browser.close()
