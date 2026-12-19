@@ -1,4 +1,4 @@
-# Kaninens soverom i V0.3
+# Kaninens soverom i V0.4
 
 Velg **Åpne GLB** og bruk en selvstendig Blender-eksport med innebygde ressurser. Uten modell ser du den eldre SVG-skissen. V6-bilder åpner en separat, statisk referanse. GLB-en lagres i IndexedDB i denne nettleseren. **Oppdater GLB** erstatter den. **Fjern lokal modell** beholder farger og innstillinger i localStorage.
 
@@ -10,17 +10,35 @@ Illustrasjonsmodus skjuler Himling, Dørvegg, Frontvegg og dørdelene foran moti
 
 Originalstrek styrer synlighet fra 0 til 100 %. **Kalibrer strek** viser rutenett og rosa originalstrek. Start ved sløyfen og sammenlign så vinduskarm og lampefot. X og Y angir prosent av kameraets bredde og høyde. Skala endrer begge akser likt rundt midten. Avslutt med **Ferdig med kalibrering**. Justeringer lagres fortløpende. Nullstill strek gjenoppretter V6-verdiene. Lokale formavvik må korrigeres i Blender.
 
-## Lys
+## Lys og skygger
 
-Velg en stemning før finjustering. Ny stemning erstatter brytere, temperaturer og intensiteter. Under **Lyskilder og skygger** velger du kilden med navnet og slår den av eller på med avkryssingen. Ekstralys kan flyttes sideveis og i dybden. Lysstyrke styrer eksponering. Løft mørke partier tilfører mykt fylllys.
+Start med **Skumring**. Åpne **Lyskilder og skygger** og slå av én lampe om gangen. Se på skuffen, sløyfen og veggen bak kaninen. Avkryssingen tenner eller slukker lyset. Knappen ved siden av velger hvilken kilde du justerer. Status over glidebryterne viser navnet og om kilden er på.
 
-Bare vinduslyset kaster dynamiske skygger. Normal bruker 1024 × 1024, Høy bruker 2048 × 2048. Velg Av på trege enheter. Temperaturer og lampelys er kunstneriske tilnærminger. Lys kan gå gjennom gjenstander.
+- **Vindu → Lysvinkel** flytter skyggene ved å endre høyden på den direkte lysstrålen. Sammenlign 5° og 65° i dagslys. Kamera og strek står stille.
+- **Intensitet** og **Temperatur** gjelder valgt kilde. Lampene har hver sin lysstyrke, fargetone og skygge. Fargen på lampeskjermen påvirker hvordan selve skjermen lyser.
+- **Ekstralys** kan flyttes sideveis og i dybden. Det kaster ingen egne skygger.
+- **Lysstyrke** styrer eksponeringen for hele bildet. **Løft mørke partier** gir ekstra lys i skyggene. Et svakt grunnlys holder rommet lesbart også når alle kildene er av.
+- **Kontaktskygger** understreker sømmer, folder og overganger mellom gjenstander. Ved 0 % beholder du skyggene fra lyskildene. Standard er 74 %. Kontrollen krever illustrasjonsmodus og skygger på.
+
+Ny stemning tilbakestiller kildenes brytere, intensiteter, temperaturer og lysvinkelen. Individuelle farger og materialer bevares. Angre for å gå tilbake. Lysvinklene som følger stemningene er 14° for morgen, 31° for dagslys, 12° for skumring, 35° for natt og 22° for julelys.
+
+| Skygger | Vindu | Per side i lampens skyggekart | Kontaktskygger |
+|---|---|---|---|
+| Av | Av | Av | Av |
+| Normal | 1024 × 1024 | 256 × 256 | 896 piksler bredt |
+| Høy | 2048 × 2048 | 512 × 512 | 1536 piksler bredt |
+
+Begynn med Normal. Prøv Av hvis enheten reagerer tregt. Skyggekartene gjenbrukes når du redigerer en farge eller zoomer. Første åpning og bytte av skyggekvalitet kan ta ekstra tid. Kontaktskyggene beregnes fra synlige flater i hele kamerautsnittet og følger det ved zoom og panorering. Delte geometrier, eksisterende skyggeteksturer og enkelte spesialmaterialer får ikke dette laget. Små detaljer kan forsvinne eller gi en svak skyggekant.
+
+Lys, indirekte refleksjoner og temperaturer er kunstneriske tilnærminger. Fylllys kan passere gjennom gjenstander. Appen beregner ingen fysisk lysmåling eller nøyaktig farge på papir.
 
 ## Redigering
 
 Klikk i tegningen, velg **Kun dette objektet** eller **Alle** i kategorien. En manuell kategoriendring erstatter også individuelle valg for egenskapen. Låser gjelder terningkast. Bruk hengelåsen øverst for hele objektet. Dra i tittelen for å flytte vinduet eller lukk med ×. Angre henter tidligere innstillinger i denne økten, opptil 40 endringer. Modeller inngår ikke i angreloggen.
 
-Materialer bruker glTF som utgangspunkt. Bomull, fløyel, tre, messing, keramikk, pels og tekstilskjerm varierer i glans, ruhet, metallandel eller tekstilrefleksjon. Øvrige valg deler enklere profiler. Det er ingen simulering av fibre eller tusjblanding. GLB-valget på enkeltobjektet gjenoppretter original overflate. Fargen er separat.
+Velg fanen **Materiale**. Prøv bomull og fløyel på dynen eller messing og keramikk på lampefoten med uendret farge. Bomull og tekstilskjermer har en vevstruktur, fløyel og pels har retningsavhengig lysrespons, og tre viser årringer. Tynne mønstre tones ned ved utzooming. Metall og keramikk reflekterer et forenklet rom. Flere av de øvrige materialene deler en grunnprofil.
+
+Valget **GLB** på enkeltobjektet går tilbake til modellens utgangspunkt med appens standard overflatebehandling. Kjente, uteksturerte materialer får ekstra struktur. Blomstens sentrum i V10 deler messing med lampefoten. Standardvisningen bruker fargen fra modellen og gir blomsten matt overflate. Velg Messing eksplisitt for metallglans. Endringer i appen lagres lokalt og endrer aldri Blender-filen.
 
 Behold objektnavn for å videreføre endringer. Nye navn kan knyttes til kategorier i src/scene/blenderMapping.ts. Lysriggen finner Vindussprosse, Lampeskjerm, Vegglampeskjerm og Hode ved navn. Kontroller lys og kalibrering ved større endringer av modell eller kamera.
 
@@ -32,9 +50,9 @@ V7-eksporten mangler kamera. Når appen kjenner igjen soverommet uten ortografis
 
 Åpne **Vis objektliste** og bruk «Velg enkeltobjekt» for å finne et navngitt objekt i en kategori. De andre knappene i listen redigerer hele kategorier. Trykk Esc for å lukke objektvinduet og gå tilbake til valget. Ctrl+Z på Windows eller Cmd+Z på Mac angrer siste endring. Zoomknappene ligger over motivet.
 
-## Sovekrok V8
+## Sovekrok V10
 
-Velg **Åpne GLB** og velg den private filen `Sovekrok_v8.glb`. Ved senere besøk åpnes den sist lagrede modellen i samme nettleser. Tidligere fargevalg følger Blender-navnene. Velg **Oppdater GLB** ved ny eksport.
+Velg **Åpne GLB** og velg den private filen `Sovekrok_v10.glb`. Ved senere besøk åpnes den sist lagrede modellen i samme nettleser. Tidligere fargevalg følger Blender-navnene. Velg **Oppdater GLB** ved ny eksport.
 
 Zoom inn og dra med mus eller finger for å flytte utsnittet. Med fokus på lerretet kan du bruke piltastene. Trykk på prosenttallet for å gå tilbake til hele bildet. Panorering påvirker ikke kalibreringen. Ved avkortet fil med avvik i filhodet beholdes gjeldende visning.
 
@@ -45,7 +63,7 @@ Arbeid videre i den private Blender-filen. Behold kameraet Illustrasjon ortograf
 Kjør fra repoets rot med Blender på søkestien, og bruk et nytt filnavn utenfor repoet.
 
 ```sh
-blender -b -Y ../Sovekrok_v8.blend --python-exit-code 1 -P scripts/export-bedroom.py -- ../Sovekrok_test.glb
+blender -b -Y ../Sovekrok_v10.blend --python-exit-code 1 -P scripts/export-bedroom.py -- ../Sovekrok_test.glb
 ```
 
 Skriptet er tilpasset soverommet og testet i Blender 4.3.2. Det kjører i bakgrunnen og lagrer ingen endringer i Blender-kilden. Det velger Illustrasjon, tar med konstruksjonsflatene til feilsøking og prioriterer Fluffy når begge dyner finnes. Reserveobjekter og andre kameraer utelates. Tettheten reduseres på blant annet dyne, kurver og tøfler. Kontroller detaljene visuelt etter større endringer i modellen. Skriptet erstatter ingen eksisterende GLB.

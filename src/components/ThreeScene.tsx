@@ -58,6 +58,7 @@ export default function ThreeScene({
     settings.light,
     settings.artistic,
     settings.shadows,
+    settings.contact,
     settings.extraX,
     settings.extraZ,
     settings.meshOverrides,
@@ -138,12 +139,13 @@ export default function ThreeScene({
               }
               onObjects([...items.values()].sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true})));
             }
-            applyMaterials(parts, s);
+            applyMaterials(parts, s, camera.right - camera.left);
             lighting.apply(s);
             renderer.render(stage, camera);
           });
         }
         refresh.current = render;
+        canvas.addEventListener('webglcontextrestored', render);
         const observer = new ResizeObserver(() => {
           renderer.setSize(el.clientWidth || 1, el.clientHeight || 1, false);
           render();
@@ -160,6 +162,7 @@ export default function ThreeScene({
         cleanup = () => {
           unbindPan();
           observer.disconnect();
+          canvas.removeEventListener('webglcontextrestored', render);
           lighting.dispose();
           asset.dispose();
         };

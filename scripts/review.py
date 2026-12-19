@@ -1,4 +1,4 @@
-"""Browser checks. Use a local V7 export for private 3D coverage."""
+"""Browser checks. Use a local bedroom export for private 3D coverage."""
 import argparse
 import os
 import threading
@@ -27,9 +27,11 @@ class Preview(SimpleHTTPRequestHandler):
 
 def review(page):
     errors = []
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('response', lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
     page.set_default_timeout(45000)
+    expect.set_options(timeout=30000)
     page.goto(url)
     loc = page.locator
     button = lambda name: page.get_by_role('button', name=name, exact=True)
@@ -89,7 +91,7 @@ def review(page):
     page.keyboard.press('Escape')
     expect(chooser).to_be_focused()
     button('Skjul valg').click()
-    for mood in ['Dagslys','Natt','Skumring']:
+    for mood in ['Morgen','Dagslys','Natt','Skumring','Julelys']:
         button(mood).click()
         shot(mood)
     button('Dagslys').click()
@@ -99,7 +101,49 @@ def review(page):
     shot('Uten-skygger')
     shadow.select_option('Normal')
     shot('Med-skygger')
+
+    # Compare only the rendered layer. A UI label changing is not evidence
+    # of a lighting change, and overlay pixels must remain stationary.
+    def rendered():
+        page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+        return loc('canvas').screenshot()
+
+    button('Vindu').click()
+    angle = page.get_by_label('Lysvinkel', exact=True)
+    expect(angle).to_have_value('31')
+    initial_frame = loc('.inkFrame img').bounding_box()
+    angle.press('Home')
+    low = rendered()
+    angle.press('End')
+    assert rendered() != low, 'Window elevation has no effect'
+    assert initial_frame == loc('.inkFrame img').bounding_box()
+    page.get_by_title('Angre').click()
+    expect(angle).to_have_value('5')
+    button('Dagslys').click()
+    expect(angle).to_have_value('31')
+    contact = page.get_by_label('Kontaktskygger', exact=True)
+    contact.press('End')
+    near = rendered()
+    contact.press('Home')
+    assert rendered() != near, 'Contact control has no effect'
+    # Keep contacts at zero so they cannot mask a missing lamp shadow.
+    button('Natt').click()
+    page.get_by_label('Vindu', exact=True).uncheck()
+    for label in ['Nattbordslampe', 'Vegglampe']:
+        if label == 'Vegglampe':
+            page.get_by_label('Nattbordslampe', exact=True).uncheck()
+            page.get_by_label('Vegglampe', exact=True).check()
+        shadow.select_option('Av')
+        expect(contact).to_be_hidden()
+        flat = rendered()
+        shadow.select_option('Normal')
+        assert rendered() != flat, label + ' casts no shadow'
+    shadow.select_option('Høy')
+    shot('Vegglampe')
+    shadow.select_option('Normal')
+    contact.fill('74')
     loc('summary').click()
+    print('PASS window angle, fixed ink, contact and two independent lamp shadows')
     button('Skumring').click()
     page.get_by_title('Zoom ut').click()
     shot('Zoom')

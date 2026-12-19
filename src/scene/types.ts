@@ -39,6 +39,7 @@ export interface SceneSettings {
   illustration: boolean;
   lights: import('../engine/lighting/presets').Lights;
   shadows: 'Av' | 'Normal' | 'Høy';
+  contact: number;
   extraX: number;
   extraZ: number;
   line: { opacity: number; x: number; y: number; scale: number; dark: boolean };

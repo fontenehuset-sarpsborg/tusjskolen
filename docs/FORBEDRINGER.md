@@ -12,16 +12,16 @@ npm run check
 python -m pip install playwright==1.56.0
 python -m playwright install chromium
 python scripts/review.py
-python scripts/review.py --glb ../Sovekrok_v7.glb --shots ../bilder-lokalt
+python scripts/review.py --glb ../Sovekrok_v10.glb --shots ../bilder-lokalt
 ```
 
-Bruk eventuelt miljøvariabelen CHROMIUM for en installert nettleser. Den korte testen sjekker oppstart, skjermbredder og angre. Den fulle testen trenger V7 på lokal disk. Den bruker en separat nettleserprofil og ødelegger ingen brukerdata. Se over skjermbildene. En bestått test avgjør ikke om lys eller geometri ser naturlig ut.
+Bruk eventuelt miljøvariabelen CHROMIUM for en installert nettleser. Den korte testen sjekker oppstart, skjermbredder og angre. Den fulle testen bruker den lokale soveromsmodellen med kjente objektnavn. Bruk V10 for å gjenta siste runde. Den bruker en separat nettleserprofil og ødelegger ingen brukerdata. Se over skjermbildene. En bestått test avgjør ikke om lys eller geometri ser naturlig ut.
 
 Etter publisering kan samme bygg og nettsted sammenlignes med
 
 ```sh
 bash scripts/verify-pages.sh
-python scripts/review.py --live --glb ../Sovekrok_v7.glb --shots ../bilder-pages
+python scripts/review.py --live --glb ../Sovekrok_v10.glb --shots ../bilder-pages
 ```
 
 ## 19. desember 2026 · første runde fra daf7cbf
@@ -72,3 +72,21 @@ Kontrollen av V7 ved 64 og 100 % zoom traff de samme fem referanseobjektene. Dag
 - Uendrede vindusskygger brukes på nytt. I Chromium med V7 falt antall WebGL-tegnekall ved fargeendring fra 266 til 133. Fem sammenligningsbilder var byteidentiske. Det er ingen måling av bildefrekvens.
 - Neste kontroll er sløyfekanten og høyre gavl mot originalstreken, samt panorering i Safari på fysisk mobil.
 - To faner kunne overskrive ulike objektvalg. Ved forsinket lagringshendelse leses siste lagrede tilstand før endringene flettes. Testet med Hode og Dyne i to Chromium-faner med og uten hendelsen, inkludert ny innlasting. Ved eksterne endringer tømmes gammel angrehistorikk. Samme felt følger siste lagring. Helt samtidige skrivinger er ikke transaksjonssikre.
+
+## 19. desember 2026 · lys og materialer fra 0ff0e4c
+
+Fem agentoppdrag dekket materialer, skygger, 3D, verktøy og grensesnitt. Samme private V10-eksport ble brukt gjennom hele runden. Ingen ny geometri eller kalibrering. De visuelle målingene under er fra Chromium med programvarerendering. De viser endringer i denne scenen og er ikke målinger av lysstyrke i den virkelige verden.
+
+| Område | Utgangspunkt | Endring og kontroll |
+|---|---|---|
+| Lamper | I Natt med Vindu slått av var bildet identisk med og uten skygger for hver lampe. | Hver lampe har et eget skyggekart. Ved 726 × 688 piksler og både strek og kontaktskygger på 0 % ga Av → Normal synlig forskjell på 24 410 piksler med nattbordslampen og 10 609 med vegglampen. Målt i et felt med 436 248 piksler med vektet absolutt RGB-endring over 5. |
+| Vindu | Lyset siktet mot sprossen. Lys over vindusveggen ga en skarp trekant på bakveggen. | Himlingen kan skjerme mot sol selv når den er skjult for kameraet. Kontroller lysvinklene 5° og 65° i Dagslys. Angre og ny innlasting gjenopprettet bildet ved 5°. Dagslys gjenopprettet 31°. |
+| Dybde | På første prøve ga en fast ring av dybdeprøver synlige trinn på bakveggen. | Fordel prøvene over nabopiksler og filtrer innen samme dybde. I prøvefeltet bak kaninen gikk 95-persentilen for sprang i lyshet mellom nabopiksler fra 4,06 til 1,00. Sjekk ved 212 % zoom og etter panorering. |
+| Materialer | Ved 200 % effekt på nattbordslampen ble blå og gul skjerm nesten like. Midten av blomsten delte messingen til lampefoten. | Lysgjennomgangen tar hensyn til valgt farge. I deltesten for lampeskjermen i Natt økte gjennomsnittlig absolutt forskjell mellom #6d91a4 og #f0d6a5 fra 2,2 til 40,2 per RGB-kanal i et felt på 36 × 61 piksler. Blomsten får matt overflate uten å endre lampefoten. |
+| Redigering | Tidligere feil med låser og tap av lokale valg kunne berøre nye materialvalg. | Test Hode mot begge ører med individuell lås, manuell endring, kategori, terning, angre, lysbytte og skadet GLB. Farger og materialer var bevart etter ny innlasting. |
+| Grensesnitt | Ved 320 × 568 kunne det være uklart hvilken avslått kilde glidebryteren styrte. Objektvinduet kunne skjule Skuff eller zoom. | Kilden og status følger kontrollene. Test ved 320, 390, 844 og 1440 px, med tastatur, flytting og fanebytte. |
+| Ressurser | Lampenes seks skyggeflater per lyskilde kan bli dyre å tegne på nytt. | Skygger gjenbrukes ved fargeendring, ny eksponering og zoom. Sjekk også Av → Høy → Normal og simulert WebGL-avbrudd. I nettlesertesten ga gjenoppretting samme bilde og objektvalg. |
+
+### Neste kontroll
+
+Test første oppstart, høy kvalitet og langvarig bruk på fysisk iPhone og en PC med integrert grafikk. Ved 212 % zoom kan en se en tynn fold i hodegavlen bak høyre øre. Den er også synlig i startversjonen uten skygger. Undersøk gavlens flater rundt (1221, 737) i originalutsnittet ved neste Blender-runde.

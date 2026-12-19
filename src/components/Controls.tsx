@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { SceneSettings } from '../scene/types';
 import { defaultScene } from '../scene/defaults';
-import { labels, type Source } from '../engine/lighting/presets';
+import { labels, windowAngle, type Source } from '../engine/lighting/presets';
 
 export function Controls({
   scene: s,
@@ -14,10 +14,16 @@ export function Controls({
   calibrate: boolean;
   setCalibrate: (v: boolean) => void;
 }) {
-  const [id, setId] = useState<Source>('table');
+  const statusId = useId();
+  const [selected, setId] = useState<Source>();
+  // Follow an active light until the user starts editing a particular source.
+  const id = selected ?? (['window', 'table', 'wall', 'ambient', 'extra'] as const)
+    .find(key => s.lights[key].enabled && s.lights[key].power > 0) ?? 'window';
   const light = s.lights[id];
-  const setLight = (patch: Partial<typeof light>) =>
+  const setLight = (patch: Partial<typeof light>) => {
+    setId(id);
     change({ lights: { ...s.lights, [id]: { ...light, ...patch } } });
+  };
   function slider(
     name: string,
     value: number,
@@ -26,6 +32,7 @@ export function Controls({
     step: number,
     set: (v: number) => void,
     unit = '%',
+    description?: string,
   ) {
     return (
       <label>
@@ -37,6 +44,7 @@ export function Controls({
         <input
           type="range"
           aria-label={name}
+          aria-describedby={description}
           value={value}
           min={min}
           max={max}
@@ -132,28 +140,26 @@ export function Controls({
             </button>
           </div>
         ))}
-        {slider('Intensitet', light.power, 0, 200, 1, (power) =>
-          setLight({ power }),
-        )}
-        {slider(
-          'Temperatur',
-          light.kelvin,
-          2000,
-          11000,
-          100,
-          (kelvin) => setLight({ kelvin }),
-          ' K',
-        )}
-        {id === 'extra' && (
-          <>
-            {slider('Sideveis', s.extraX, -100, 100, 1, (extraX) =>
-              change({ extraX }),
-            )}
-            {slider('Dybde', s.extraZ, -100, 100, 1, (extraZ) =>
-              change({ extraZ }),
-            )}
-          </>
-        )}
+        <div className="lightSettings">
+          <div id={statusId} className="lightStatus" role="status">
+            {labels[id]} · {light.enabled ? 'På' : 'Av'}
+          </div>
+          {slider('Intensitet', light.power, 0, 200, 1,
+            (power) => setLight({ power }), '%', statusId)}
+          {slider('Temperatur', light.kelvin, 2000, 11000, 100,
+            (kelvin) => setLight({ kelvin }), ' K', statusId)}
+          {id === 'window' &&
+            slider('Lysvinkel', windowAngle(s.mood, light.elevation), 5, 65, 1,
+              (elevation) => setLight({ elevation }), '°', statusId)}
+          {id === 'extra' && (
+            <>
+              {slider('Sideveis', s.extraX, -100, 100, 1,
+                (extraX) => change({ extraX }), '%', statusId)}
+              {slider('Dybde', s.extraZ, -100, 100, 1,
+                (extraZ) => change({ extraZ }), '%', statusId)}
+            </>
+          )}
+        </div>
         <label>
           Skygger{' '}
           <select
@@ -167,6 +173,10 @@ export function Controls({
             ))}
           </select>
         </label>
+        {s.illustration && s.shadows !== 'Av' &&
+          slider('Kontaktskygger', s.contact, 0, 100, 1, (contact) =>
+            change({ contact }),
+          )}
       </details>
     </div>
   );

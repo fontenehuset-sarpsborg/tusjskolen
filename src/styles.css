@@ -122,3 +122,26 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 .blenderCanvas[data-pannable=true]{touch-action:none;cursor:grab}
 .blenderCanvas[data-pannable=true]:active{cursor:grabbing}
 .blenderCanvas:focus-visible{outline:2px solid #d8a5c2;outline-offset:-3px}
+
+/* Keep the source name beside its sliders as the settings panel scrolls. */
+.lightStatus{position:sticky;top:0;z-index:1;background:#1b1d27;color:#efc4dc;font-weight:600;padding:7px 0}
+.lightSettings input{scroll-margin-block-start:4em}
+@media(max-height:500px) and (min-width:500px) and (max-width:1100px){
+ .app:has(.threeRoot) .inspector{left:8px;right:auto;width:min(280px,43vw)}
+ .zoomHost{margin-left:auto}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .app:has(.threeRoot) .inspector{max-height:clamp(190px,calc(56dvh - 105px),52dvh)}
+}
+@media(max-width:499px) and (max-height:700px){
+ .inspectorHead{padding:7px 12px}
+ .inspectorHead .eyebrow,.inspectorHead .meshCategory{display:none}
+ .inspectorHead h3{font-size:16px;margin:0}
+ .inspectorTabs button{padding:8px 4px}
+ .inspectorBody{padding:8px 12px}
+ .inspectorBody .propLabel{margin-bottom:6px}
+ .inspectorBody select{padding:8px}
+}
+@media(min-width:761px) and (min-height:501px){
+ .app:has(.threeRoot) .inspector{top:128px;max-height:calc(100dvh - 136px)}
+}

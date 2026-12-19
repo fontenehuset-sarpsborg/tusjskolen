@@ -133,6 +133,7 @@ export const objectDefaults: ObjectSettings[] = [
 export const defaultScene: SceneSettings = {
   lights: preset('Skumring'),
   shadows: 'Normal',
+  contact: 74,
   extraX: 30,
   extraZ: 40,
   illustration: true,

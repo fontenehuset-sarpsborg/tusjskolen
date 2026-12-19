@@ -3,7 +3,7 @@
 Interaktiv fargeleggingsskole for alkoholbaserte tusjer, med original strektegning, Blender-basert geometri, materialbibliotek, dynamisk lys og reproducerbare tusjoppskrifter.
 
 ## Status
-V0.3 viser den lokale Blender-modellen med originalstrek, justerbare lyskilder og objektvise PBR-valg. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for kalibrering og begrensninger.
+V0.4 viser den lokale Blender-modellen med originalstrek, styrbart vinduslys, lampeskygger og materialstruktur. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for kalibrering og begrensninger.
 
 ## Lokal utvikling
 ```bash
