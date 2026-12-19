@@ -145,3 +145,8 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 @media(min-width:761px) and (min-height:501px){
  .app:has(.threeRoot) .inspector{top:128px;max-height:calc(100dvh - 136px)}
 }
+
+.objectChips[hidden]{display:none}
+/* Composite the movable dialog separately. Otherwise Chromium can cull
+   the opposite edge of the WebGL image when the dialog overlaps it. */
+.app:has(.threeRoot) .inspector{filter:brightness(1)}

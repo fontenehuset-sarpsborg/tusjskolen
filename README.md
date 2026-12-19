@@ -3,7 +3,7 @@
 Interaktiv fargeleggingsskole for alkoholbaserte tusjer, med original strektegning, Blender-basert geometri, materialbibliotek, dynamisk lys og reproducerbare tusjoppskrifter.
 
 ## Status
-V0.4 viser den lokale Blender-modellen med originalstrek, styrbart vinduslys, lampeskygger og materialstruktur. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for kalibrering og begrensninger.
+V0.5 lager en tusjguide fra den belyste, lokale Blender-modellen. Velg **Åpne GLB** og deretter **Tusjguide**. Fargekartet bruker Ohuhu Honolulu 72 Basic med nye og eldre koder. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for kalibrering og begrensninger.
 
 ## Lokal utvikling
 ```bash
@@ -15,7 +15,7 @@ npm run dev
 ## Teknologi
 - React + TypeScript + Vite
 - Three.js/WebGL for levende GLB og et midlertidig SVG-bilde før modellen åpnes
-- Senere kommer tusjmotor og mer avansert lysberegning
+- Tusjforslag, trinnvis markering og utskriftsark beregnes lokalt. Fysisk kalibrering av blekk og papir gjenstår.
 - Supabase: valgfri synkronisering av brukerdata. Ikke konfigurert.
 
 Dette repositoryet er offentlig: **legg aldri inn service-role keys, databasepassord eller andre hemmeligheter i kode**. Bruk miljøvariabler lokalt og egnede hosting-secrets.

@@ -8,10 +8,14 @@ import { loadModel } from '../scene/model';
 import { bindPan, boundedPan } from '../scene/pan';
 import { describe, pick } from '../scene/pick';
 import { bedroomAnchors, cutaway, illustrationCamera, layout } from '../scene/view';
+import type { Guide } from '../engine/markers/useMarkerGuide';
+import { captureMarkers } from '../engine/markers/capture';
+import { MarkerMap } from '../engine/markers/MarkerMap';
 import { Overlay } from '../engine/lineart/Overlay';
 
 export type BlenderMeshSelection = NonNullable<ReturnType<typeof pick>>;
 interface Props {
+  guide: Guide;
   zoomHost: HTMLDivElement | null;
   modelUrl: string;
   settings: SceneSettings;
@@ -21,6 +25,7 @@ interface Props {
   calibrate?: boolean;
 }
 export default function ThreeScene({
+  guide,
   zoomHost,
   modelUrl,
   settings,
@@ -30,7 +35,7 @@ export default function ThreeScene({
   calibrate = false,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const latest = useRef({ settings, onSelect });
+  const latest = useRef({ settings, onSelect, guide });
   const refresh = useRef<() => void>(() => {});
   const [status, setStatus] = useState('Åpner modellen …');
   const [zoom, setZoom] = useState(1);
@@ -47,8 +52,11 @@ export default function ThreeScene({
     refresh.current();
   }
   useEffect(() => {
-    latest.current = { settings, onSelect };
-  }, [settings, onSelect]);
+    latest.current = { settings, onSelect, guide };
+  }, [settings, onSelect, guide]);
+  useEffect(() => {
+    if (guide.pending) refresh.current();
+  }, [guide.pending]);
   // UI drags and calibration only change DOM layers.
   useEffect(() => {
     refresh.current();
@@ -142,6 +150,17 @@ export default function ThreeScene({
             applyMaterials(parts, s, camera.right - camera.left);
             lighting.apply(s);
             renderer.render(stage, camera);
+            const request = latest.current.guide;
+            if (request.pending) {
+              try {
+                if (renderer.getContext().isContextLost()) throw Error('WebGL');
+                const frame = captureMarkers(renderer, stage, camera, parts);
+                frame.windowSky = bedroomAnchors(model).size >= 4;
+                request.receive(frame);
+              } catch {
+                request.receive(null);
+              }
+            }
           });
         }
         refresh.current = render;
@@ -152,6 +171,13 @@ export default function ThreeScene({
         });
         observer.observe(el);
         const unbindPan = bindPan(canvas, zoomRef, pan, render, (e) => {
+          const guide = latest.current.guide;
+          if (guide.active) {
+            const rect = canvas.getBoundingClientRect();
+            guide.pick(.5 + ((e.clientX - rect.left) / rect.width - .5 - pan.current.x) / camera.zoom,
+              .5 + ((e.clientY - rect.top) / rect.height - .5 - pan.current.y) / camera.zoom);
+            return;
+          }
           const hit = pick(e, canvas, camera, parts);
           if (hit) latest.current.onSelect(hit);
         });
@@ -189,6 +215,7 @@ export default function ThreeScene({
         <div className="threeStatus">{status}</div>
       ) : (
         <>
+          {guide.active && <MarkerMap guide={guide} />}
           {settings.illustration && (
             <Overlay line={settings.line} calibrate={calibrate} />
           )}

@@ -1,4 +1,4 @@
-# Kaninens soverom i V0.4
+# Kaninens soverom i V0.5
 
 Velg **Åpne GLB** og bruk en selvstendig Blender-eksport med innebygde ressurser. Uten modell ser du den eldre SVG-skissen. V6-bilder åpner en separat, statisk referanse. GLB-en lagres i IndexedDB i denne nettleseren. **Oppdater GLB** erstatter den. **Fjern lokal modell** beholder farger og innstillinger i localStorage.
 
@@ -69,3 +69,19 @@ blender -b -Y ../Sovekrok_v10.blend --python-exit-code 1 -P scripts/export-bedro
 Skriptet er tilpasset soverommet og testet i Blender 4.3.2. Det kjører i bakgrunnen og lagrer ingen endringer i Blender-kilden. Det velger Illustrasjon, tar med konstruksjonsflatene til feilsøking og prioriterer Fluffy når begge dyner finnes. Reserveobjekter og andre kameraer utelates. Tettheten reduseres på blant annet dyne, kurver og tøfler. Kontroller detaljene visuelt etter større endringer i modellen. Skriptet erstatter ingen eksisterende GLB.
 
 Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_test.glb --shots ../kontroll` med Playwright og Chromium installert. Ved 212 % zoom skal bakgrunnen utenfor venstre øre treffe pute eller gavl. Kontroller også at begge ørene fortsatt kan velges og at skuffen nås etter panorering.
+
+## Tusjguide for Ohuhu Honolulu 72
+
+1. Åpne GLB-filen og velg en stemning. Prøv **Dagslys** på kaninens hode eller **Skumring** på dyna.
+2. Trykk på en flate og åpne **Teknikk**. **Enkel**, **Klassisk** og **Avansert** bruker inntil henholdsvis to, tre og fire tusjer per materialflate. Hvitt papir kommer i tillegg. Velg **Tusjguide**. Du kan også gå rett inn fra sidepanelet.
+3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Det lilla omrisset markerer feltet du skal arbeide med. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
+4. Spar markerte høylys. Følg pilene fra lys grunnfarge mot skygge. Fyll bare det viste feltet i hvert trinn, og myk eventuelt opp overgangen der fargene møtes. Blender 0 kan flytte blekk og er fargeløs. Bruk det hvite papiret til høylys.
+5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av.
+6. Juster **Tusjgrense** fra 3 til 72 for hele bildet. En lav grense gjør at flere flater deler tusj, og noen trinn kan gå sammen. Åpne listen under glidebryteren for å finne tusjene. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
+7. **Last ned arbeidsark** gir en lokal HTML-fil med fargekart, avkryssing og rekkefølge for hver flate. Åpne filen i en nettleser og skriv ut med Ctrl+P eller Cmd+P. Den inneholder et bilde av motivet og navn fra modellen. GLB-filen følger ikke med. Last ned på nytt etter endringer.
+
+### Hva fargene betyr
+
+Den store koden er den nye, og «Eldre kode» svarer til eldre hetter. Kildene er [Ohuhus kodeoversikt](https://ohuhu.com/pages/color-codes-index), [fargekartet for Honolulu 72 Basic V3](https://cdn.shopify.com/s/files/1/0555/4212/0735/files/Honolulu_B_72_Basic_V3.jpg?v=1788766925) og [etikettene for 72-settet](https://cdn.shopify.com/s/files/1/0555/4212/0735/files/Honolulu72-Digital-Stickers-US.pdf?v=1752119247). For to avkortede koder i bildet brukes de fullstendige kodene [YR112](https://eu.ohuhu.com/products/ohuhu-honolulu-yr3-individual-marker-brush-chisel) og [YR515](https://ohuhu.com/products/ohuhu-honolulu-yr5-individual-marker-brush-chisel).
+
+Fargene er digitale anslag fra produsentens fargefelt. Prøv tusjene på samme papir som illustrasjonen. Papirtype, blekkmengde, tørketid og overlapp påvirker resultatet. Guiden beregner ingen fysisk blanding eller presis oppskrift for flere lag. Svært mørkt lys og få tilgjengelige tusjer kan gi store fargeavvik. Små detaljer kan forsvinne i forenklingen. En feiljustert originalstrek kan ligge utenfor feltet i modellen.

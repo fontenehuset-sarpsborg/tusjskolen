@@ -91,6 +91,78 @@ def review(page):
     page.keyboard.press('Escape')
     expect(chooser).to_be_focused()
     button('Skjul valg').click()
+    # Start in a category without a mesh selection. Previously opened the duvet.
+    button('Vis objektliste').click()
+    button('Kanin').click()
+    button('Teknikk').click()
+    loc('.inspector .guideOpen').click()
+    current = loc('.markerGuide option:checked')
+    expect(current).to_have_text('Hode · Pels')
+    expect(loc('.markerMap')).to_be_visible()
+    shot('Tusjguide-hode')
+
+    def guide_pick(x, y, slot):
+        box = loc('.blenderCanvas').bounding_box()
+        page.mouse.click(box['x'] + box['width'] * x, box['y'] + box['height'] * y)
+        expect(current).to_have_text(slot)
+
+    guide_pick(.3, .65, 'Dyne • Fluffy · Bomull')
+    codes = loc('.guideSteps b')
+    initial_codes = codes.all_text_contents()
+    assert len(initial_codes) >= 2
+    first = loc('.markerMap').evaluate('e=>e.toDataURL()')
+    button('Neste trinn').click()
+    assert loc('.markerMap').evaluate('e=>e.toDataURL()') != first
+    shot('Tusjguide-trinn')
+    button('Alle tusjer').click()
+    shot('Tusjguide-alle')
+    button('3D').click()
+    expect(loc('.markerMap')).to_have_count(0)
+    button('Trinn').click()
+    loc('#guideLimit').focus()
+    page.keyboard.press('Home')
+    expect(loc('#guideLimit')).to_have_value('3')
+    assert 1 <= loc('.penList div').count() <= 3
+    page.get_by_title('Angre').click()
+    expect(loc('#guideLimit')).to_have_value('18')
+    assert codes.all_text_contents() == initial_codes
+    with page.expect_download() as download:
+        button('Last ned arbeidsark').click()
+    html = download.value.path().read_text()
+    assert 'data:image/png' in html and 'Hode' in html and '<script' not in html
+    assert all('>'+code+'<' in html for code in initial_codes)
+    # Keep the V10 slots separate at the same two screen points as the atelier.
+    guide_pick(520/726,520/688,'Skuff · List')
+    guide_pick(545/726,548/688,'Skuff · Trykk rosa')
+    guide_pick(552/726,554/688,'Skuff · Trykk oker')
+    for _ in range(5):
+        page.get_by_title('Zoom inn').click()
+    box = loc('.blenderCanvas').bounding_box()
+    page.mouse.move(box['x']+.75*box['width'],box['y']+.75*box['height'])
+    page.mouse.down()
+    page.mouse.move(box['x']+.15*box['width'],box['y']+.15*box['height'],steps=6)
+    page.mouse.up()
+    guide_pick(.60,.76,'Skuff · List')
+    assert loc('.markerMap').evaluate('e=>e.getBoundingClientRect().width') > 2*box['width']
+    page.get_by_title('Tilpass').click()
+    button('Til atelieret').click()
+    expect(loc('.sidebar .guideOpen')).to_be_focused()
+    assert not errors, errors
+    print('PASS guide category, material slots, masks, limit, undo, worksheet, pan and zoom')
+
+    button('Dagslys').click()
+    button('Tusjguide').click()
+    expect(loc('.markerMap')).to_be_visible()
+    guide_pick(.15,.35,'Himmel · Bakgrunn')
+    expect(codes).to_have_text(['Papir'])
+    shot('Himmel-dag')
+    page.get_by_title('Angre').click()
+    expect(loc('.guideMeta')).to_contain_text('Skumring')
+    expect(codes).to_have_text(['BV310'])
+    shot('Himmel-skumring')
+    button('Til atelieret').click()
+    print('PASS restoring the mood recomputes the guide in place')
+
     for mood in ['Morgen','Dagslys','Natt','Skumring','Julelys']:
         button(mood).click()
         shot(mood)

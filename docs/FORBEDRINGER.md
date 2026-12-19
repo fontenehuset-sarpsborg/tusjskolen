@@ -90,3 +90,18 @@ Fem agentoppdrag dekket materialer, skygger, 3D, verktøy og grensesnitt. Samme 
 ### Neste kontroll
 
 Test første oppstart, høy kvalitet og langvarig bruk på fysisk iPhone og en PC med integrert grafikk. Ved 212 % zoom kan en se en tynn fold i hodegavlen bak høyre øre. Den er også synlig i startversjonen uten skygger. Undersøk gavlens flater rundt (1221, 737) i originalutsnittet ved neste Blender-runde.
+
+## 19. desember 2026 · tusjguide fra ed438e6
+
+Fem agentoppdrag dekket koder, fargevalg og utskrift, 3D, redigering og grensesnitt. Den private V10-modellen og Chromium med programvarerendering ble brukt til sammenligningene.
+
+| Område | Funn og etterprøving |
+|---|---|
+| Farger | De nye YR112 og YR515 er avkortet i oversiktsbildet. Kontroller mot etikettene og produktnavnene. Test 72 unike kodepar, fargeløs 0, hvitt papir, rekkefølge og felles grense. |
+| Materialflater | En liste gruppert på objektnavn mistet skillet mellom stoff og kant. I V10 gir kartet 99 synlige modellflater og himmelen. I 1024 × 971 dekker stoffets tre trinn til sammen 99 852 piksler og kanten 20 256. Himmelen dekker 27 348 piksler på begge sider av sprossen. |
+| Lys og kamera | Sammenlign Dagslys og Skumring på himmelen. Her ga dagslys papir og skumring BV310. Ved 100 og 212 % med panorering besto 41 trykk og 19 kontroller av markeringer på tre skjermbredder. Bildet var identisk før åpning, i 3D og etter lukking. |
+| Valg | Første utkast åpnet dyna fra kategorien Kanin. Nå åpner **Vis objektliste → Kanin → Teknikk → Tusjguide** største synlige flate i kategorien, Hode i V10. Direkte trykk beholder valgt materialflate. Kontroller alle tre skuffefeltene. |
+| Angre og lagring | Kontroller farge, lås, terning, ny import, skadet GLB og gjenåpning. 15 bilder fra redigering var identiske med utgangspunktet. Angre fra en grense på 3 gjenopprettet både 18 og de opprinnelige kodeforslagene. |
+| Mobil | Ved 390 × 844 kunne dialogen skjule gulvet i et speilvendt rektangel. Dialogen tegnes separat, og listen skjules under redigering. Test flytting og Esc ved 320, 390, 844 og 1440 px. Etter rulling til arbeidsarket skal retur gi fokus på Tusjguide øverst i sidepanelet. |
+
+Neste kontroll bør sammenligne en fysisk prøve av grunnfarge og skygge på dyna mot forslaget ved to lysstemninger. Sjekk spesielt mørke blåtoner, tørketid og papirtype. Kontroller også gjentatt åpning, minnebruk og nedlasting i Safari på en fysisk iPhone.

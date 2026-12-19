@@ -1,19 +1,8 @@
-# Arkitektur
+# Arkitektur i V0.5
 
-## Første iterasjon
-- React/TypeScript/Vite: arbeidsflate og kontroller.
-- SceneSettings: én kilde for objektparametere og låser.
-- LocalStorage: automatisk lokal lagring, uten konto.
-- Midlertidig SVG-komposisjon: kan brukes til UI-testing, skal erstattes av Sovekrok V6 uten å binde kontrollene til SVG-koden.
-
-## Planlagte motorer
-- THREE/GLB geometri, stabil navngivning av objekter, kamerakalibrering.
-- Original strek + geometrisk korrespondanse, separate material-ID-masker og skyggeinformasjon.
-- Rask forhåndsvisning; progres­siv kvalitetsgjengivelse ved behov.
-- Optisk/empirisk tusjmodell og invers oppskriftsoptimalisering, med fysiske tester.
-- Supabase Auth og brukerlagring med RLS; ingen servicetilgang eller hemmelige nøkler i nettleser.
-
-## Neste avklaringer
-1. Finn og kartlegg kildefilene til V6 (HTML, GLB, linjeart, masker, markørkalibrering).
-2. Erstatt demo-SVG med korrekt projisert V6, test objektvalg og lysretninger.
-3. Kartlegg datastruktur for lagringssynkronisering, uten å påvirke andre Supabase-prosjekter.
+- React håndterer arbeidsflaten. SceneSettings inneholder redigering, lys og tusjgrense. Innstillinger lagres i localStorage og den lokale GLB-filen i IndexedDB. Ingen bildefiler eller markeringskart sendes til en tjeneste.
+- ThreeScene åpner den lokale modellen via GLTFLoader. Moduler for kamera, objektvalg, overflater, lys og originalstrek er skilt fra appen. SVG-skissen og statiske V6-bilder er for visning uten den levende scenen.
+- Tusjguiden leser resultatet etter at Three.js har oppdatert materialer og skygger. I capture.ts brukes et eget ortografisk kamera med hele bildeutsnittet. Ett bilde har samme eksponering og sRGB-konvertering som skjermen. Et separat fargekodet kart identifiserer synlige kombinasjoner av Blender-navn og materialplass. Dybdetesten avgjør hva som er synlig. WebGL-ressurser ryddes og scenen gjenopprettes også ved feil.
+- markerEngine.ts avgrenser motivet og glatter lyshet innen hver flate. Lyshetsgrupper hentes fra histogrammet. Lyse partier fra terskel 233 kan reserveres som papir. match.ts velger en felles palett ved å redusere vektet feil i OKLab. Den finner deretter en lys-til-mørk-rekkefølge per flate. Like nabotrinn slås sammen.
+- useMarkerGuide.ts holder analysen i minnet så lenge guiden er åpen. Endret lys eller overflate gir ny avlesning. Endret tusjgrense gjenbruker avlesningen. MarkerMap ligger under originalstreken og følger samme kameraforflytning. Valg i guiden bruker materialkartet. Vanlig objektvalg i atelieret bruker fortsatt raycasting.
+- sheet.ts lager et selvstendig arbeidsark i nettleseren. Det inneholder fargekart, tusjliste og lokale objektnavn, uten aktiv kode. Første versjon har ingen målinger av tørket blekk, optisk lagmodell eller invers optimalisering.
