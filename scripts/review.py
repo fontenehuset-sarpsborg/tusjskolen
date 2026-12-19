@@ -80,6 +80,17 @@ def review(page):
     loc = page.locator
     button = lambda name: page.get_by_role('button', name=name, exact=True)
     expect(button('Åpne GLB')).to_be_visible()
+    file = json.loads(Path('dist/models/latest.json').read_text())['file']
+    version = file.split('_v')[1].split('-')[0]
+    standard = 'Standard · V'+version
+    expect(loc('.sourceLabel')).to_have_text(standard)
+    expect(loc('.threeRoot')).to_have_attribute('data-camera','Illustrasjon')
+    loc('.inkFrame img').evaluate('img=>img.decode()')
+    expect(button('Åpne lokal modell')).to_have_count(0)
+    if args.shots:
+        page.set_viewport_size(dict(width=1440,height=900))
+        page.screenshot(path=args.shots / 'Standard.png')
+    print('PASS automatic startup, '+standard+', camera and line art')
     for width in [320, 390, 844, 1440]:
         page.set_viewport_size(dict(width=width, height=900))
         assert page.evaluate('document.documentElement.scrollWidth') <= width, width
@@ -367,6 +378,13 @@ def review(page):
     expect(loc('.zoom')).to_be_visible()
     page.reload()
     expect(loc('.zoom')).to_be_visible()
+    expect(loc('.sourceLabel')).to_have_text(standard)
+    button('Åpne lokal modell').press('Enter')
+    expect(button('Til standardmodell')).to_be_focused()
+    expect(loc('.threeRoot')).to_have_attribute('data-camera','Illustrasjon')
+    button('Til standardmodell').press('Enter')
+    expect(button('Åpne lokal modell')).to_be_focused()
+    expect(loc('.threeRoot')).to_have_attribute('data-camera','Illustrasjon')
     pick(.45,.45,'Hode')
     expect(loc('input[type=color]')).to_have_value('#6d91a4')
     page.get_by_title('Lukk').click()

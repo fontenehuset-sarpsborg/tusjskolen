@@ -1,6 +1,10 @@
 # Kaninens soverom i V0.7
 
-Velg **Åpne GLB** og bruk en selvstendig Blender-eksport med innebygde ressurser. Uten modell ser du den eldre SVG-skissen. V6-bilder åpner en separat, statisk referanse. GLB-en lagres i IndexedDB i denne nettleseren. **Oppdater GLB** erstatter den. **Fjern lokal modell** beholder farger og innstillinger i localStorage.
+Nyeste publiserte modell åpnes automatisk. Under motivet står for eksempel **Standard · V10**. Ved neste besøk eller oppdatering av siden henter appen versjonsinformasjonen på nytt. Et pågående arbeid bytter dermed aldri modell midt i en økt.
+
+**Åpne GLB** lar deg prøve et eget utkast i denne økten. En vellykket import erstatter bare din tidligere lokale fil i IndexedDB. Når du åpner siden på nytt, finner du den igjen med **Åpne lokal modell**. Bruk **Til standardmodell** for å gå tilbake eller **Fjern lokal modell** for å slette den lokale kopien. Farger og innstillinger beholdes. V6-bilder er fortsatt en separat, statisk referanse.
+
+Hvis nedlastingen feiler, brukes den lagrede lokale modellen hvis den finnes. Ellers vises skissen. Velg **Prøv igjen** for å hente standardmodellen.
 
 ## Kamera og strek
 
@@ -52,7 +56,7 @@ V7-eksporten mangler kamera. Når appen kjenner igjen soverommet uten ortografis
 
 ## Sovekrok V10
 
-Velg **Åpne GLB** og velg den private filen `Sovekrok_v10.glb`. Ved senere besøk åpnes den sist lagrede modellen i samme nettleser. Tidligere fargevalg følger Blender-navnene. Velg **Oppdater GLB** ved ny eksport.
+V10 er den første modellen som åpnes automatisk. Tidligere fargevalg følger Blender-navnene. Se [rutinen for ny eksport](BLENDER_IMPORT.md).
 
 Zoom inn og dra med mus eller finger for å flytte utsnittet. Med fokus på lerretet kan du bruke piltastene. Trykk på prosenttallet for å gå tilbake til hele bildet. Panorering påvirker ikke kalibreringen. Ved avkortet fil med avvik i filhodet beholdes gjeldende visning.
 
@@ -72,7 +76,7 @@ Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_te
 
 ## Tusjguide for Ohuhu Honolulu 72
 
-1. Åpne GLB-filen og velg en stemning. Prøv **Dagslys** på kaninens hode eller **Skumring** på dyna.
+1. Velg en stemning. Prøv **Dagslys** på kaninens hode eller **Skumring** på dyna.
 2. Trykk på en flate og åpne **Teknikk**. **Enkel**, **Klassisk** og **Avansert** bruker inntil henholdsvis to, tre og fire tusjer per materialflate. Hvitt papir kommer i tillegg. Velg **Tusjguide**. Du kan også gå rett inn fra sidepanelet.
 3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Det lilla omrisset markerer feltet du skal arbeide med. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
 4. Spar markerte høylys. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Bruk det hvite papiret til høylys.
@@ -112,7 +116,7 @@ Farger uten egne prøver er digitale anslag fra produsentens fargefelt. Prøv tu
 4. Legg arket flatt. Bruk jevnt dagslys uten direkte sol, skygger, filtre eller blits. Hold kameraet mest mulig parallelt med arket. Ta med alle fire kryss, og sjekk at papiret fortsatt har synlige detaljer i lyse områder.
 5. Velg **Prøveark → Velg bilde**. Trykk på midten av kryss 1, 2, 3 og 4 i nummerrekkefølge. Hold og dra for å sikte. Du kan også bruke piltaster, Skift for større steg og Enter. Velg **Angre punkt** eller **Nullstill** ved feil.
 6. Kontroller sidenummer og ringene i bildet. Hvis sidemerket ikke kan leses, velger og bekrefter du siden selv. Trykk **Kontroller prøven** på mobil. Fjern avkryssing for usikre prøver og trykk **Lagre**. En lagret kode erstattes bare hvis samme prøve er valgt igjen. **Lukk** forkaster alle prøver som ikke er lagret.
-7. Velg **Bruk i guiden**. Åpne V10 lokalt og velg **Skumring → Tusjguide → Tusjlag**. Trykk på dyna og se hvordan treffene endres når du bytter mellom vått og tørt. En målt enkeltfarge kan gi andre kodeforslag enn før. En målt blanding påvirker visningen bare når koder, strøkrekkefølge og tørkemåte stemmer med rådet.
+7. Velg **Bruk i guiden**. I V10 velger du **Skumring → Tusjguide → Tusjlag**. Trykk på dyna og se hvordan treffene endres når du bytter mellom vått og tørt. En målt enkeltfarge kan gi andre kodeforslag enn før. En målt blanding påvirker visningen bare når koder, strøkrekkefølge og tørkemåte stemmer med rådet.
 
 Ark 1–3 har 24 enkeltfarger hver. Ark 4 gjentar tre av dem og legger til ti lagprøver. Alle fire ark gir dermed inntil 82 forskjellige prøver. Hvis du bare vil legge til blandinger fra ark 4, fjern avkryssingen for de tre første.
 

@@ -2,7 +2,7 @@
 
 ## Kjør en runde
 
-Be om «Kjør en forbedringsrunde på Tusjskolen». [Arbeidsflyten](../AGENTS.md) fordeler kontrollene. Agentene arbeider i en aktiv utviklingsøkt. GitHub Actions kjører de faste testene ved pull request og publisering, uten å sende modellen til GitHub.
+Be om «Kjør en forbedringsrunde på Tusjskolen». [Arbeidsflyten](../AGENTS.md) fordeler kontrollene. Agentene arbeider i en aktiv utviklingsøkt. GitHub Actions kjører de faste testene ved pull request og publisering, med den offentlig godkjente standardmodellen. Lokale importer sendes aldri til GitHub.
 
 Med Node 22.18+ og Python 3.11+ i et virtuelt miljø, kjør fra rotmappen
 
@@ -12,16 +12,16 @@ npm run check
 python -m pip install playwright==1.56.0
 python -m playwright install chromium
 python scripts/review.py
-python scripts/review.py --glb ../Sovekrok_v10.glb --shots ../bilder-lokalt
+python scripts/review.py --glb published-models/Sovekrok_v10.glb --shots ../bilder-lokalt
 ```
 
-Bruk eventuelt miljøvariabelen CHROMIUM for en installert nettleser. Den korte testen sjekker oppstart, skjermbredder og angre. Den fulle testen bruker den lokale soveromsmodellen med kjente objektnavn. Bruk V10 for å gjenta siste runde. Den bruker en separat nettleserprofil og ødelegger ingen brukerdata. Se over skjermbildene. En bestått test avgjør ikke om lys eller geometri ser naturlig ut.
+Bruk eventuelt miljøvariabelen CHROMIUM for en installert nettleser. Den korte testen sjekker automatisk modellvalg, kamera, strek, skjermbredder og angre. Den fulle testen bruker den lokale soveromsmodellen med kjente objektnavn. Bruk V10 for å gjenta siste runde. Den bruker en separat nettleserprofil og ødelegger ingen brukerdata. Se over skjermbildene. En bestått test avgjør ikke om lys eller geometri ser naturlig ut.
 
 Etter publisering kan samme bygg og nettsted sammenlignes med
 
 ```sh
 bash scripts/verify-pages.sh
-python scripts/review.py --live --glb ../Sovekrok_v10.glb --shots ../bilder-pages
+python scripts/review.py --live --glb published-models/Sovekrok_v10.glb --shots ../bilder-pages
 ```
 
 ## 19. desember 2026 · første runde fra daf7cbf
@@ -138,4 +138,11 @@ Seks agentoppdrag dekket målemetoden, prøvearket, lagberegning, mobil, rediger
 | Mobil | Etter gjentatt trykk kunne tusjkoden havne utenfor 320 × 568. Kortet rulles nå inn i synsfeltet. Test store bokstaver, forstørrelse, to fingre, tastatur og retur med Esc. Egen knapp går til kontroll av målingene. En gammel regel skjulte dialogens bunn når en GLB var åpen. Regelen gjelder nå bare bunnteksten i atelieret. |
 | Lagring | Test angre, farge, fløyel, lås, terning, ugyldig GLB, to faner, kvotefeil og skadet profillager. 16 ugyldige profilfiler ble avvist. Egen sikkerhetskopi og nullstilling gjør gjenoppretting mulig uten å slette scenen. Bilder ble ikke sendt ut eller funnet i lagringen. |
 
-Kjør `npm run check` og `python scripts/review.py --glb ../Sovekrok_v10.glb --shots ../kontroll`. Uten GLB testes også den lokale bildeavlesningen i Actions. Neste kontroll bør bruke foto av side 4 med fysiske tusjer på to papirtyper, gjentatt med samme lys og kamera. Mål spredning og vurder rådene for BGY24 og B115. Prøv utskrift og store kamerabilder i Safari på fysisk iPhone.
+Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekrok_v10.glb --shots ../kontroll`. Uten GLB testes også den lokale bildeavlesningen i Actions. Neste kontroll bør bruke foto av side 4 med fysiske tusjer på to papirtyper, gjentatt med samme lys og kamera. Mål spredning og vurder rådene for BGY24 og B115. Prøv utskrift og store kamerabilder i Safari på fysisk iPhone.
+
+## 19. desember 2026 · automatisk modellvalg fra 196e915
+
+- Første besøk viste en skisse og krevde manuell import. Nå velger bygget høyeste godkjente versjon, fra og med V10. Bekreft at en ny profil viser **Standard · V10** uten filvalg.
+- Sammenlign med den samme GLB-en importert i forrige versjon. Tre agentkontroller dekket blant annet 21 pikselidentiske bilder og 32 korrekte objektvalg ved to zoomnivåer, oppgradering med lagret modell, treg import, blokkert lagring og nettfeil.
+- Ved utilgjengelig standardmodell lå **Prøv igjen** nedenfor skjermen på mobil. Knappen står nå først i sidepanelet når ingen modell kan åpnes. Test ved 320 × 568, 390 × 844 og 844 × 390. Tastaturfokus skal følge knappen ved bytte mellom standard og lokal modell.
+- Byggkontrollen sammenligner manifest og modell med godkjent eksport. Pages-kontrollen sammenligner begge filene byte for byte etter publisering. Neste kontroll ved en ny eksport er å åpne med eksisterende V10-innstillinger og sjekke om objektnavn, materialer og strek fortsatt stemmer.

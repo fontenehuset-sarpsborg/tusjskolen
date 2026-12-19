@@ -150,3 +150,10 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 /* Composite the movable dialog separately. Otherwise Chromium can cull
    the opposite edge of the WebGL image when the dialog overlaps it. */
 .app:has(.threeRoot) .inspector{filter:brightness(1)}
+
+.sourceLabel{font-size:12px;font-weight:600;color:#e6c8dc}
+.sidebar .modelMessage{grid-column:1/-1;font-size:13px}
+.modelMessage button{text-decoration:underline;min-height:32px}
+@media (max-width:499px){
+  .v6Controls:has(button+button) .sourceLabel{display:none}
+}

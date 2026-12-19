@@ -14,7 +14,7 @@ import { loadScene, saveScene, STORAGE_KEY } from './state/storage';
 import type { BlenderMeshSelection } from './components/ThreeScene';
 // The Blender engine is loaded only when a GLB is opened, keeping the atelier usable even if WebGL is unsupported.
 const ThreeScene = lazy(() => import('./components/ThreeScene'));
-import { readLocalModel, saveLocalModel, forgetLocalModel } from './scene/modelStore';
+import { useBedroom } from './scene/useBedroom';
 
 type Tab = 'Farge' | 'Materiale' | 'Teknikk';
 const v6Names = ['Åpen dør','Dag','Direkte','Indirekte','Fluffy','Klassisk','Veske','Fra siden','Kanin','Nattbord','Rom','Vegglampe','Gardin'];
@@ -28,30 +28,11 @@ function App() {
   const [v6Lineart,setV6Lineart] = useState(0);
   const v6Input = useRef<HTMLInputElement>(null);
   const glbInput = useRef<HTMLInputElement>(null);
-  const [modelBlob,setModelBlob] = useState<Blob | null>(null);
-  const [modelUrl,setModelUrl] = useState<string | null>(null);
+  const bedroom = useBedroom();
+  const { modelUrl, message:modelMessage, notify:setModelMessage } = bedroom;
   const [meshSelection,setMeshSelection] = useState<BlenderMeshSelection | null>(null);
   const [zoomHost,setZoomHost]=useState<HTMLDivElement|null>(null);
   const [meshList,setMeshList]=useState<BlenderMeshSelection[]>([]);
-  const importId=useRef(0);
-  const startupSuperseded=useRef(false);
-  const pending=useRef<{file:File;previous:Blob|null}|null>(null);
-  const [modelMessage,setModelMessage] = useState('');
-  useEffect(() => {
-    let mounted=true;
-    readLocalModel().then(blob=>{
-      if(!mounted || !blob || startupSuperseded.current)return;
-      if(pending.current)pending.current.previous ??= blob;
-      else setModelBlob(blob);
-    }).catch(()=>{});
-    return ()=>{mounted=false;};
-  },[]);
-  useEffect(() => {
-    if (!modelBlob){setModelUrl(null);return;}
-    const url=URL.createObjectURL(modelBlob);
-    setModelUrl(url);
-    return ()=>URL.revokeObjectURL(url);
-  },[modelBlob]);
   const [inspector, setInspector] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [history, setHistory] = useState<SceneSettings[]>([]);
@@ -86,6 +67,10 @@ function App() {
   const guide=useMarkerGuide(scene,modelUrl,papers.profile);
   const guideCodes = guide.recipe && guide.ink?.lessons.get(guide.recipe.id)?.[guide.step]?.codes;
   const paperButton = <ProfileButton book={papers} open={()=>setMeasuring(true)}/>;
+  const loadError = !v6Images.length && !guide.active && bedroom.failed && <div className="modelMessage" role="alert">
+        Standardmodellen kunne ikke åpnes. <button onClick={()=>{prepareModel();bedroom.retry();}}>Prøv igjen</button>
+      </div>;
+  const restoreSourceFocus = useRef(false);
   const sidebar = useRef<HTMLElement>(null);
   const wasGuiding = useRef(false);
   useLayoutEffect(() => {
@@ -148,44 +133,12 @@ function App() {
     setInspector(true);
     setTab('Farge');
   }
-  async function openGlbFile(file:File) {
-    if(!file.name.toLowerCase().endsWith('.glb') || file.size>100_000_000) {
-      setModelMessage('Velg en .glb-fil under 100 MB.');return;
-    }
-    const id=++importId.current;
-    const header=new DataView(await file.slice(0,20).arrayBuffer());
-    if(id!==importId.current)return;
-    if(header.byteLength<4 || header.getUint32(0,true)!==0x46546c67) {
-      setModelMessage('Filen ser ikke ut til å være en gyldig GLB. Eksporter som glTF Binary i Blender.');return;
-    }
-    // Reject truncated GLBs before unmounting the current camera and inspector.
-    if(header.byteLength<20 || header.getUint32(4,true)!==2 ||
-       header.getUint32(8,true)!==file.size || header.getUint32(16,true)!==0x4e4f534a ||
-       header.getUint32(12,true)>file.size-20){
-      setModelMessage('Ufullstendig GLB. Ingen lagret modell ble erstattet.');return;
-    }
+  function prepareModel() {
     guide.close();
-    pending.current={file,previous:pending.current?pending.current.previous:modelBlob};
-    setMeshList([]);setInspector(false);setCalibrate(false);setModelBlob(file);setMeshSelection(null);setV6Images([]);
-    setModelMessage('Kontrollerer modellen …');
+    setMeshList([]);setInspector(false);setCalibrate(false);setMeshSelection(null);setV6Images([]);
   }
-  async function modelResult(ok:boolean){
-    const request=pending.current;
-    if(!request||request.file!==modelBlob)return;
-    pending.current=null;
-    if(!ok){
-      setModelBlob(request.previous);
-      setModelMessage('Kunne ikke åpne GLB. Ingen lagret modell ble erstattet.');
-      return;
-    }
-    startupSuperseded.current=true;
-    const id=importId.current;
-    try{
-      await saveLocalModel(request.file);
-      if(id===importId.current)setModelMessage('Modellen er lagret lokalt i denne nettleseren.');
-    }catch{
-      if(id===importId.current)setModelMessage('Modellen vises nå, men kunne ikke lagres lokalt.');
-    }
+  function openGlbFile(file:File) {
+    return bedroom.open(file,prepareModel);
   }
   async function chooseGlb(e:ChangeEvent<HTMLInputElement>) {
     const file=e.target.files?.[0];
@@ -196,10 +149,6 @@ function App() {
     e.preventDefault();
     const file=e.dataTransfer.files[0];
     if(file)void openGlbFile(file);
-  }
-  async function removeGlb(){
-    const id=++importId.current;startupSuperseded.current=true;pending.current=null;setMeshList([]);setInspector(false);setModelBlob(null);setMeshSelection(null);setModelMessage('Lokal modell fjernet.');
-    try{await forgetLocalModel();}catch{if(id===importId.current)setModelMessage('Modellen er lukket, men kunne ikke fjernes fra lokal lagring.');}
   }
   function lock(key: keyof ObjectSettings['locked']) { updateObject(selected.id, {locked:{...selected.locked,[key]:!selected.locked[key]}}); }
   function rollObject(){
@@ -246,10 +195,10 @@ function App() {
     <header className="topbar"><div className="brand"><span className="brandMark">✳</span><div><b>Tusjskolen</b><small>Kaninens soverom · Atelier</small></div></div><span className="prototype">V0.7 · TUSJMOTOR 3.0</span><div className="headerActions"><input ref={v6Input} type="file" accept=".html,text/html" hidden onChange={importV6}/><input ref={glbInput} type="file" accept=".glb,model/gltf-binary" hidden onChange={chooseGlb}/><button aria-label="Åpne GLB" className="modelImportButton" onClick={()=>glbInput.current?.click()} title="Åpne eller oppdater arbeidsmodellen fra Blender"><Upload size={16}/><span>Åpne GLB</span></button><button onClick={()=>v6Input.current?.click()} title="Åpne eldre V6-bilder fra HTML">V6-bilder</button><button onClick={undo} disabled={!history.length} title="Angre" aria-keyshortcuts="Control+z Meta+z"><RotateCcw size={17}/></button><button onClick={exportState} title="Last ned sceneinnstillinger"><Download size={17}/><span>Eksporter JSON</span></button></div></header>
     {measuring && <Calibration book={papers} initial={guideCodes || []} wet={scene.ink.wet} close={()=>setMeasuring(false)}/>}
     <main className="workspace">
-      <aside ref={sidebar} className="sidebar">{guide.active ?
+      <aside ref={sidebar} className="sidebar">{!modelActive && loadError}{guide.active ?
         <GuidePanel paperButton={paperButton} guide={guide} limit={scene.markerLimit} mood={scene.mood} line={scene.line} changeInk={ink=>update(s=>({...s,ink}))} change={markerLimit=>update(s=>({...s,markerLimit}))}/> :
-        <><div className="sectionHead">ARBEIDSROM</div><h2>Finn din stemning</h2>{modelActive ? <GuideButton open={openGuide}/> : <p>Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.</p>}{paperButton}<div className="sidebarGroup"><label>Stemning</label><div className="moods">{moods.map(m=><button key={m} aria-pressed={scene.mood===m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m,lights:preset(m)}))}>{m}</button>)}</div></div><div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={scene} change={patch=>update(s=>({...s,...patch}))} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Tusjgrense <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div><button className="fullButton" onClick={rollScene}><Dice5 size={18}/> Kast terningen for hele scenen</button><div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
-      <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · 3D':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}{guide.active ? <button className="guideClose" onClick={guide.close}><ArrowLeft size={15}/>Til atelieret</button> :
+        <><div className="sectionHead">ARBEIDSROM</div><h2>Finn din stemning</h2>{modelActive ? <GuideButton open={openGuide}/> : <p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}{paperButton}<div className="sidebarGroup"><label>Stemning</label><div className="moods">{moods.map(m=><button key={m} aria-pressed={scene.mood===m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m,lights:preset(m)}))}>{m}</button>)}</div></div><div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={scene} change={patch=>update(s=>({...s,...patch}))} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Tusjgrense <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div><button className="fullButton" onClick={rollScene}><Dice5 size={18}/> Kast terningen for hele scenen</button><div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
+      <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · 3D':bedroom.loading?'Åpner soverommet …':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}{guide.active ? <button className="guideClose" onClick={guide.close}><ArrowLeft size={15}/>Til atelieret</button> :
         <button aria-expanded={advanced&&!inspector} onClick={()=>{if(inspector){setInspector(false);setAdvanced(true);}else setAdvanced(v=>!v)}}><SlidersHorizontal size={16}/> {advanced&&!inspector?'Skjul valg':'Vis objektliste'}</button>}</div>{advanced&&<div hidden={inspector} className="objectChips">{modelActive&&meshList.length>0&&<select aria-label="Blender-objekt" value="" onChange={e=>{
         const item=meshList.find(m=>m.name===e.target.value);
         if(item)selectBlenderMesh(item);
@@ -258,9 +207,28 @@ function App() {
         const matches=meshList.filter(m=>m.category===o.id);
         return matches.length?<optgroup label={o.name} key={o.id}>{matches.map(m=><option key={m.name}>{m.name}</option>)}</optgroup>:null;
       })}</select>}{scene.objects.map(o=><button key={o.id} className={o.id===scene.selected?'selected':''} onClick={()=>{guide.forget();setMeshSelection(null);setScene(s=>({...s,selected:o.id}));setInspector(true)}}>{o.name}</button>)}</div>}
-      <div className="artWrap"><div className={modelActive?'paper modelPaper':'paper'}>{v6Images.length?<div className="v6Preview"><img src={v6Images[v6Index]} alt={'Sovekrok V6: '+v6Names[v6Index]}/>{v6Index<6&&<img className="v6Overlay" src={v6Images[13]} alt="" aria-hidden="true" style={{opacity:v6Lineart/100}}/>}</div>:modelUrl?<Suspense fallback={<div className="threeStatus" role="status">Laster 3D-motoren …</div>}><ThreeScene guide={guide} zoomHost={zoomHost} onObjects={setMeshList} onResult={modelResult} key={modelUrl} calibrate={calibrate} modelUrl={modelUrl} settings={guide.active&&!scene.illustration?{...scene,illustration:true}:scene} onSelect={selectBlenderMesh}/></Suspense>:<SceneIllustration scene={scene} onSelect={id=>{setMeshSelection(null);setScene(s=>({...s,selected:id}));setInspector(true);}} />}</div></div>
-      {modelUrl&&!v6Images.length&&<div className="v6Controls">{guide.active ? <GuideToolbar guide={guide}/> : <><span>Klikk et objekt for å redigere</span><button onClick={()=>glbInput.current?.click()}>Oppdater GLB</button><button onClick={()=>void removeGlb()}>Fjern lokal modell</button></>}</div>}
-      {modelMessage&&<div className="modelMessage" role="status">{modelMessage}</div>}
+      <div className="artWrap"><div className={modelActive?'paper modelPaper':'paper'}>{v6Images.length?<div className="v6Preview"><img src={v6Images[v6Index]} alt={'Sovekrok V6: '+v6Names[v6Index]}/>{v6Index<6&&<img className="v6Overlay" src={v6Images[13]} alt="" aria-hidden="true" style={{opacity:v6Lineart/100}}/>}</div>:modelUrl?<Suspense fallback={<div className="threeStatus" role="status">Laster 3D-motoren …</div>}><ThreeScene guide={guide} zoomHost={zoomHost} onObjects={setMeshList} onResult={bedroom.result} key={modelUrl} calibrate={calibrate} modelUrl={modelUrl} settings={guide.active&&!scene.illustration?{...scene,illustration:true}:scene} onSelect={selectBlenderMesh}/></Suspense>:bedroom.loading?<div className="threeStatus" role="status">Åpner soverommet …</div>:<SceneIllustration scene={scene} onSelect={id=>{setMeshSelection(null);setScene(s=>({...s,selected:id}));setInspector(true);}} />}</div></div>
+      {modelActive && <div className="v6Controls">{guide.active ? <GuideToolbar guide={guide}/> :
+        !bedroom.checking && <>
+          <b className="sourceLabel">{bedroom.isDefault ? 'Standard · '+bedroom.version : 'Lokal modell'}</b>
+          {bedroom.version && bedroom.hasLocal && <button
+            ref={el=>{
+              if (el && restoreSourceFocus.current) {
+                restoreSourceFocus.current=false;
+                el.focus({preventScroll:true});
+              }
+            }}
+            onClick={()=>{
+              restoreSourceFocus.current=true;
+              prepareModel();
+              bedroom.switchSource(bedroom.isDefault);
+            }}>{bedroom.isDefault ? 'Åpne lokal modell' : 'Til standardmodell'}</button>}
+          {!bedroom.isDefault && <button onClick={()=>{prepareModel();void bedroom.remove();}}>Fjern lokal modell</button>}
+          <span>Klikk et objekt for å redigere</span>
+        </>}
+      </div>}
+      {modelActive && loadError}
+      {modelMessage && <div className="modelMessage" role="status">{modelMessage}</div>}
       {v6Images.length>0&&<div className="v6Controls"><label>V6-visning <select value={v6Index} onChange={e=>setV6Index(Number(e.target.value))}>{v6Names.map((name,index)=><option value={index} key={name}>{name}</option>)}</select></label>{v6Index<6&&<label>Strektegning {v6Lineart}% <input type="range" min="0" max="100" value={v6Lineart} onChange={e=>setV6Lineart(Number(e.target.value))}/></label>}<button onClick={()=>setV6Images([])}>Tilbake til {modelUrl?'3D':'skisse'}</button></div>}
       <div className="bottomTools"><button onClick={()=>setAdvanced(v=>!v)}><Layers3 size={18}/><span>Objekter</span></button><button onClick={()=>{setTab("Farge");setInspector(true)}}><Palette size={18}/><span>Farger</span></button><button onClick={()=>{setTab("Materiale");setInspector(true)}}><WandSparkles size={18}/><span>Materialer</span></button><button onClick={()=>update(s=>({...s,light:Math.min(100,s.light+10)}))}><Lightbulb size={18}/><span>Lys +</span></button><button onClick={rollScene}><Dice5 size={18}/><span>Terning</span></button></div></section>
       {inspector&&<div className="inspector" ref={inspectorRef} tabIndex={-1} role="dialog" aria-labelledby="objectName" style={{transform:`translate(${position.x}px,${position.y}px)`}}><div className="inspectorHead" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}><div><span className="eyebrow">VALGT OBJEKT · FLYTT MEG</span><h3 id="objectName">{target ? target.name : selected.name}</h3>{meshActive&&<small className="meshCategory">Blender-objekt{meshActive.category?' · '+selected.name:''}</small>}</div><div className="headBtns"><button title={meshActive?'Lås/fjern lås for dette Blender-objektet':selected.locked.all?'Lås opp objekt':'Lås objekt'} onClick={()=>meshActive?lockPickedColor():lock('all')}>{(meshActive?pickedLocked:selected.locked.all)?<Lock size={16}/>:<Unlock size={16}/>}</button><button onClick={()=>setInspector(false)} title="Lukk"><X size={18}/></button></div></div>{target?.category&&<div className="scope"><button aria-pressed={!group} onClick={()=>setGroup(false)}>Kun dette objektet</button><button aria-pressed={group} onClick={()=>setGroup(true)}>Alle · {selected.name}</button></div>}<div className="inspectorTabs">{(['Farge','Materiale','Teknikk'] as Tab[]).map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="inspectorBody">{tab==='Farge'&&<div className="property"><div className="propLabel"><b>Grunnfarge</b><button onClick={lockPickedColor} title="Lås denne egenskapen">{pickedLocked?<Lock size={15}/>:<Unlock size={15}/>}</button></div><div className="colorRow"><input aria-label="Velg farge" type="color" value={pickedColor} onChange={e=>changePickedColor(e.target.value)}/><code>{pickedColor.toUpperCase()}</code></div><div className="swatches">{colorOptions.map(c=><button key={c} style={{background:c}} title={c} className={pickedColor===c?'chosen':''} onClick={()=>changePickedColor(c)}/>)}</div></div>}{tab==='Materiale'&&<div className="property"><div className="propLabel"><b>Materialtype</b>{!meshActive&&<button title="Lås materiale" onClick={()=>lock('material')}>{selected.locked.material?<Lock size={15}/>:<Unlock size={15}/>}</button>}</div>
