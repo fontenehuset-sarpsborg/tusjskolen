@@ -4,7 +4,9 @@ Interaktiv fargeleggingsskole for alkoholbaserte tusjer, med original strektegni
 
 ## Status
 
-V0.6 har Tusjmotor 2.0 for Ohuhu Honolulu 72 Basic med nye og eldre koder. Velg **Åpne GLB → Tusjguide → Tusjlag**. Trykk på en farge i motivet for å se hvilke tusjer du kan prøve og hvor de møtes. Last ned et arbeidsark med en øvelse for valgt flate. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
+V0.7 har Tusjmotor 3.0 for Ohuhu Honolulu 72 Basic med nye og eldre koder. Velg **Fargeprøver** for å måle ekte tusjprøver fra et bilde uten å åpne en modell. Start med side 4 i prøvearket for dyna i V10. [Slik kalibrerer du på eget papir](docs/ILLUSTRASJON.md#fargeprøver-på-eget-papir).
+
+Med en lokal modell kan du se hvordan papirprofilen påvirker tusjoppskriftene. Velg **Åpne GLB → Tusjguide → Tusjlag**. Trykk på en farge i motivet for å se hvilke tusjer du kan prøve og hvor de møtes. Last ned et arbeidsark med en øvelse for valgt flate. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
 
 ## Lokal utvikling
 ```bash
@@ -16,7 +18,7 @@ npm run dev
 ## Teknologi
 - React + TypeScript + Vite
 - Three.js/WebGL for levende GLB og et midlertidig SVG-bilde før modellen åpnes
-- Tusjforslag, trinnvis markering og utskriftsark beregnes lokalt. Fysisk kalibrering av blekk og papir gjenstår.
+- Tusjforslag, fotomåling, papirprofiler og utskriftsark beregnes lokalt. Fargene er relative anslag fra bildet.
 - Supabase: valgfri synkronisering av brukerdata. Ikke konfigurert.
 
 Dette repositoryet er offentlig: **legg aldri inn service-role keys, databasepassord eller andre hemmeligheter i kode**. Bruk miljøvariabler lokalt og egnede hosting-secrets.

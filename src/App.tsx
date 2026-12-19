@@ -1,3 +1,5 @@
+import { Calibration, ProfileButton } from './components/calibration/Calibration';
+import { usePapers } from './state/usePapers';
 import { useMarkerGuide } from './engine/markers/useMarkerGuide';
 import { GuideButton, GuidePanel, GuideToolbar } from './components/MarkerGuide';
 import {useInspector} from './components/useInspector';
@@ -79,7 +81,11 @@ function App() {
   }, [scene]);
   const selected = useMemo(() => scene.objects.find((item) => item.id === scene.selected)!, [scene]);
   const modelActive=Boolean(modelUrl && !v6Images.length);
-  const guide=useMarkerGuide(scene,modelUrl);
+  const papers = usePapers();
+  const [measuring,setMeasuring] = useState(false);
+  const guide=useMarkerGuide(scene,modelUrl,papers.profile);
+  const guideCodes = guide.recipe && guide.ink?.lessons.get(guide.recipe.id)?.[guide.step]?.codes;
+  const paperButton = <ProfileButton book={papers} open={()=>setMeasuring(true)}/>;
   const sidebar = useRef<HTMLElement>(null);
   const wasGuiding = useRef(false);
   useLayoutEffect(() => {
@@ -208,7 +214,7 @@ function App() {
   }
   useEffect(()=>{
     function shortcuts(e:KeyboardEvent){
-      if(e.defaultPrevented || e.isComposing)return;
+      if(measuring || e.defaultPrevented || e.isComposing)return;
       if(e.key==='Escape' && guide.active){guide.close();return;}
       if(e.key==='Escape' && inspector){setInspector(false);return;}
       if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z')return;
@@ -217,7 +223,7 @@ function App() {
     }
     document.addEventListener('keydown',shortcuts);
     return ()=>document.removeEventListener('keydown',shortcuts);
-  },[history,inspector,scene.selected,guide.active]);
+  },[history,inspector,scene.selected,guide.active,measuring]);
   function startDrag(e: PointerEvent) { if((e.target as HTMLElement).closest('button'))return; drag.current={x:e.clientX,y:e.clientY,ox:position.x,oy:position.y};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }
   function moveDrag(e: PointerEvent) {if(!drag.current)return;
  const box=e.currentTarget.parentElement!.getBoundingClientRect();
@@ -237,11 +243,12 @@ function App() {
   return <div className="app" onPointerDownCapture={e=>{
     rangeDrag.current=e.target instanceof HTMLInputElement && e.target.type==='range'?'started':'idle';
   }}>
-    <header className="topbar"><div className="brand"><span className="brandMark">✳</span><div><b>Tusjskolen</b><small>Kaninens soverom · Atelier</small></div></div><span className="prototype">V0.6 · TUSJLAG</span><div className="headerActions"><input ref={v6Input} type="file" accept=".html,text/html" hidden onChange={importV6}/><input ref={glbInput} type="file" accept=".glb,model/gltf-binary" hidden onChange={chooseGlb}/><button aria-label="Åpne GLB" className="modelImportButton" onClick={()=>glbInput.current?.click()} title="Åpne eller oppdater arbeidsmodellen fra Blender"><Upload size={16}/><span>Åpne GLB</span></button><button onClick={()=>v6Input.current?.click()} title="Åpne eldre V6-bilder fra HTML">V6-bilder</button><button onClick={undo} disabled={!history.length} title="Angre" aria-keyshortcuts="Control+z Meta+z"><RotateCcw size={17}/></button><button onClick={exportState} title="Last ned sceneinnstillinger"><Download size={17}/><span>Eksporter JSON</span></button></div></header>
+    <header className="topbar"><div className="brand"><span className="brandMark">✳</span><div><b>Tusjskolen</b><small>Kaninens soverom · Atelier</small></div></div><span className="prototype">V0.7 · TUSJMOTOR 3.0</span><div className="headerActions"><input ref={v6Input} type="file" accept=".html,text/html" hidden onChange={importV6}/><input ref={glbInput} type="file" accept=".glb,model/gltf-binary" hidden onChange={chooseGlb}/><button aria-label="Åpne GLB" className="modelImportButton" onClick={()=>glbInput.current?.click()} title="Åpne eller oppdater arbeidsmodellen fra Blender"><Upload size={16}/><span>Åpne GLB</span></button><button onClick={()=>v6Input.current?.click()} title="Åpne eldre V6-bilder fra HTML">V6-bilder</button><button onClick={undo} disabled={!history.length} title="Angre" aria-keyshortcuts="Control+z Meta+z"><RotateCcw size={17}/></button><button onClick={exportState} title="Last ned sceneinnstillinger"><Download size={17}/><span>Eksporter JSON</span></button></div></header>
+    {measuring && <Calibration book={papers} initial={guideCodes || []} wet={scene.ink.wet} close={()=>setMeasuring(false)}/>}
     <main className="workspace">
       <aside ref={sidebar} className="sidebar">{guide.active ?
-        <GuidePanel guide={guide} limit={scene.markerLimit} mood={scene.mood} line={scene.line} changeInk={ink=>update(s=>({...s,ink}))} change={markerLimit=>update(s=>({...s,markerLimit}))}/> :
-        <><div className="sectionHead">ARBEIDSROM</div><h2>Finn din stemning</h2>{modelActive ? <GuideButton open={openGuide}/> : <p>Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.</p>}<div className="sidebarGroup"><label>Stemning</label><div className="moods">{moods.map(m=><button key={m} aria-pressed={scene.mood===m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m,lights:preset(m)}))}>{m}</button>)}</div></div><div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={scene} change={patch=>update(s=>({...s,...patch}))} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Tusjgrense <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div><button className="fullButton" onClick={rollScene}><Dice5 size={18}/> Kast terningen for hele scenen</button><div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
+        <GuidePanel paperButton={paperButton} guide={guide} limit={scene.markerLimit} mood={scene.mood} line={scene.line} changeInk={ink=>update(s=>({...s,ink}))} change={markerLimit=>update(s=>({...s,markerLimit}))}/> :
+        <><div className="sectionHead">ARBEIDSROM</div><h2>Finn din stemning</h2>{modelActive ? <GuideButton open={openGuide}/> : <p>Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.</p>}{paperButton}<div className="sidebarGroup"><label>Stemning</label><div className="moods">{moods.map(m=><button key={m} aria-pressed={scene.mood===m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m,lights:preset(m)}))}>{m}</button>)}</div></div><div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={scene} change={patch=>update(s=>({...s,...patch}))} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Tusjgrense <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div><button className="fullButton" onClick={rollScene}><Dice5 size={18}/> Kast terningen for hele scenen</button><div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
       <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · 3D':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}{guide.active ? <button className="guideClose" onClick={guide.close}><ArrowLeft size={15}/>Til atelieret</button> :
         <button aria-expanded={advanced&&!inspector} onClick={()=>{if(inspector){setInspector(false);setAdvanced(true);}else setAdvanced(v=>!v)}}><SlidersHorizontal size={16}/> {advanced&&!inspector?'Skjul valg':'Vis objektliste'}</button>}</div>{advanced&&<div hidden={inspector} className="objectChips">{modelActive&&meshList.length>0&&<select aria-label="Blender-objekt" value="" onChange={e=>{
         const item=meshList.find(m=>m.name===e.target.value);

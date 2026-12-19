@@ -1,3 +1,4 @@
+import type { Profile } from '../calibration/profile';
 import { useMemo, useRef, useState } from 'react';
 import type { SceneObjectId, SceneSettings } from '../../scene/types';
 import type { MarkerCapture } from './capture';
@@ -19,7 +20,7 @@ function choose(recipes: Recipe[], target: Target | null) {
     ?? largest(recipes);
 }
 
-export function useMarkerGuide(s: SceneSettings, url: string | null) {
+export function useMarkerGuide(s: SceneSettings, url: string | null, profile?: Profile) {
   const [active, setActive] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
   const [index, setIndex] = useState(0);
@@ -33,7 +34,7 @@ export function useMarkerGuide(s: SceneSettings, url: string | null) {
   const frame = result?.key === key ? result.frame : undefined;
   const data = useMemo(() => frame ? analyse(frame, { ...s, illustration:true }) : null,
     [frame, s.objects]);
-  const plan = useMemo(() => data && planFor(data, s.markerLimit), [data, s.markerLimit]);
+  const plan = useMemo(() => data && planFor(data, s.markerLimit, profile), [data, s.markerLimit, profile]);
   const ink = useMemo(() => plan && renderInk(plan, s.ink), [plan, s.ink]);
   const recipe = plan && choose(plan.recipes, target);
   const step = Math.min(index, (recipe?.steps.length ?? 1) - 1);

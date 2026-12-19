@@ -1,5 +1,6 @@
 import type { MarkerPlan, Recipe } from './markerEngine';
 import type { Pen } from './honolulu';
+import { sampleKey, type Profile } from '../calibration/profile.ts';
 import { explain, glossyFinish, type Lesson } from './lesson.ts';
 
 export type InkSettings = { passes: 1 | 2 | 3; wet: boolean; softness: number };
@@ -13,8 +14,8 @@ export type InkPreview = {
 export type { Lesson };
 
 type RGB = [number, number, number];
-type Range = { low: number; high: number; center: number; pen: Pen | null; density: RGB; lum: number };
-type Edge = { width: number; returnStroke: boolean; caution: boolean; glaze?: boolean };
+type Range = { low: number; high: number; center: number; pen: Pen | null; density: RGB; lum: number; repeat?: RGB };
+type Edge = { width: number; returnStroke: boolean; caution: boolean; glaze?: boolean; mixture?: RGB };
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const linear = (v: number) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
@@ -32,17 +33,18 @@ export function normalizeInk(input: Partial<InkSettings> | undefined): InkSettin
 
 // Approximate a transparent layer by the attenuation of a digital colour chip.
 // The paper is the illuminant-relative reference. No measured absorption spectra.
-function pigment(pen: Pen | null): Range {
-  const hex = pen ? parseInt(pen.hex.slice(1), 16) : sheet;
+function pigment(color?: string) {
+  const hex = color ? parseInt(color.slice(1), 16) : sheet;
   const channels = [hex >> 16, (hex >> 8) & 255, hex & 255];
   const density = channels.map((v, i) => -Math.log(Math.max(.0001, clamp(linear(v/255) / paper[i])))) as RGB;
   const lum = .21*channels[0] + .72*channels[1] + .07*channels[2];
-  return { low: 255, high: 0, center: 0, pen, density, lum };
+  return { density, lum };
 }
 
 function rangesFor(plan: MarkerPlan) {
   const ranges: Range[][] = [];
-  for (const r of plan.recipes) ranges[r.id] = r.steps.map(s => pigment(s.pen));
+  for (const r of plan.recipes) ranges[r.id] = r.steps.map(({pen}) =>
+    ({ low:255, high:0, center:0, pen, ...pigment(pen?.hex) }));
   for (let i = 0; i < plan.ids.length; i++) {
     if (!plan.ids[i]) continue;
     const r = ranges[plan.ids[i]][plan.zones[i]], tone = plan.tones[i];
@@ -70,9 +72,11 @@ function edge(a: Range | undefined, b: Range, finish: string, s: InkSettings): E
   return { width, caution, returnStroke:s.passes === 3 && !caution && !glossy };
 }
 
-function deposit(a: Range, first: number, b: Range, second: number) {
+function deposit(a: RGB, first: number, b: RGB, second: number, mixture?: RGB, weight = 0) {
   function channel(i: number) {
-    return encode(paper[i] * Math.exp(-first*a.density[i] - second*b.density[i]));
+    const estimate = first*a[i] + second*b[i];
+    const density = mixture ? estimate*(1-weight) + mixture[i]*weight : estimate;
+    return encode(paper[i] * Math.exp(-density));
   }
   return (channel(0) << 16) | (channel(1) << 8) | channel(2);
 }
@@ -84,8 +88,8 @@ function useUndercoat(a: Range, b: Range, target: RGB, s: InkSettings) {
     return (target[0] - (rgb >> 16))**2 + (target[1] - ((rgb >> 8) & 255))**2 +
       (target[2] - (rgb & 255))**2;
   }
-  const direct = error(deposit(b, strength(b, b.center, s), a, 0));
-  const tint = error(deposit(a, 1, b, .40));
+  const direct = error(deposit(b.density, strength(b, b.center, s), a.density, 0));
+  const tint = error(deposit(a.density, 1, b.density, .40));
   return direct > 225 && tint < .64*direct;
 }
 
@@ -110,6 +114,16 @@ function overlap(bands: Range[], edges: Edge[], v: number, j: number) {
   return 0;
 }
 
+// The repeat swatch represents the full stack, including the first stroke.
+// Fade towards it only in the dark core and ease out at the next join.
+function firstDye(zone: Range, v: number, s: InkSettings, join = 0): RGB {
+  const sample = zone.repeat;
+  if (!sample || v >= zone.lum) return zone.density;
+  const weight = clamp((zone.lum-v)/(zone.lum-zone.low)) * (1-join);
+  const scale = weight/strength(zone,v,s);
+  return zone.density.map((d,i) => d*(1-weight) + sample[i]*scale) as RGB;
+}
+
 // The same transfer function drives the full picture, layer walkthrough and
 // printable practice strip. Only neighbouring pens on this surface can mix.
 function colour(bands: Range[], edges: Edge[], s: InkSettings, v: number, j: number, through: number) {
@@ -121,25 +135,28 @@ function colour(bands: Range[], edges: Edge[], s: InkSettings, v: number, j: num
     const a = bands[right-1], b = bands[right], join = edges[right];
     const t = fraction(a, b, join, v);
     const taper = 4*t*(1-t);
+    const first = firstDye(a,v,s,t);
     if (join.glaze) {
       const base = strength(a,v,s)*(1-t) + t;
       const tint = through < right ? 0 : .40*t*strength(b,v,s);
-      return deposit(a,base,b,tint);
+      // A light tint covers only part of the base with the measured A+B.
+      return join.mixture ? deposit(first,base-tint,join.mixture,tint) : deposit(first,base,b.density,tint);
     }
     const base = strength(a, v, s) * (1-t);
-    if (through < right) return deposit(a, base, b, 0);
+    if (through < right) return deposit(first, base, b.density, 0);
     const next = strength(b, v, s) * t;
     // Wet strokes disperse into the adjoining ink. A dry overlap builds a
     // darker seam. A third light pass is reserved for compatible neighbours.
     const returnDose = join.returnStroke ? taper * .065 : 0;
     const extra = taper * (s.wet ? .025 : .10);
-    return deposit(a, base + returnDose + extra*(1-t), b, next + extra*t);
+    // At the join centre the full swatch replaces the modeled stack.
+    return deposit(first, base + returnDose + extra*(1-t), b.density, next + extra*t, join.mixture, taper);
   }
   if (through < j) return sheet;
   const reserve = bands[j-1];
   const fade = reserve && !reserve.pen && s.passes > 1 && s.softness ?
     clamp((reserve.low-v) / Math.max(1, (reserve.low-zone.center)*s.softness/100)) : 1;
-  return deposit(zone, strength(zone, v, s) * fade, zone, 0);
+  return deposit(firstDye(zone,v,s), strength(zone, v, s) * fade, zone.density, 0);
 }
 
 function strength(zone: Range, v: number, s: InkSettings) {
@@ -164,7 +181,7 @@ function strip(bands: Range[], edges: Edge[], s: InkSettings, j: number) {
   });
 }
 
-function lookup(r: Recipe, bands: Range[], s: InkSettings, through: number, lessons?: Map<number,Lesson[]>, joins?: Uint8Array) {
+function lookup(r: Recipe, bands: Range[], s: InkSettings, through: number, profile?: Profile, lessons?: Map<number,Lesson[]>, joins?: Uint8Array) {
   const edges = bands.map((b,j) => edge(bands[j-1], b, r.finish, s));
   const j = bands.length - 1, last = edges[j], target = r.steps[j].target;
   if (last.width && !last.caution && target && !glossyFinish.test(r.finish))
@@ -179,16 +196,26 @@ function lookup(r: Recipe, bands: Range[], s: InkSettings, through: number, less
   const table = new Uint32Array(256);
   const rows: Lesson[] = [];
   bands.forEach((band,j) => {
+    const repeat = band.low < band.lum - 6 && s.passes > 1;
+    const lesson = explain(r,j,s,edges[j],repeat);
+    if (edges[j+1]?.glaze) lesson.text += ' Fortsett med et tynt lag under skyggen.';
+    // Bind the exact stroke order and drying mode before rendering either
+    // side of the join. A two-pass swatch cannot stand in for a third pass.
+    const sample = lesson.codes.length > 1 && profile?.samples[sampleKey(lesson.codes,s.wet)];
+    if (sample) {
+      lesson.measured = sample;
+      const { density } = pigment(sample);
+      if (edges[j].width) edges[j].mixture = density;
+      else band.repeat = density;
+    }
+    rows.push(lesson);
+  });
+  bands.forEach((band,j) => {
     for (let v = band.low; v <= band.high; v++) {
       table[v] = colour(bands, edges, s, v, j, through);
       if (joins) joins[v] = overlap(bands,edges,v,j);
     }
-    if (lessons) {
-      const repeat = band.low < band.lum - 6 && s.passes > 1;
-      const lesson = explain(r,j,s,edges[j],repeat,strip(bands,edges,s,j));
-      if (edges[j+1]?.glaze) lesson.text += ' Fortsett med et tynt lag under skyggen.';
-      rows.push(lesson);
-    }
+    if (lessons) rows[j].strip = strip(bands,edges,s,j);
   });
   lessons?.set(r.id, rows);
   return table;
@@ -208,7 +235,7 @@ export function renderInk(plan: MarkerPlan, input: InkSettings): InkPreview {
   const masks: Uint8Array[] = [], joins = new Uint8Array(plan.ids.length);
   for (const r of plan.recipes) {
     masks[r.id] = new Uint8Array(256);
-    tables[r.id] = lookup(r, ranges[r.id], settings, Infinity, lessons, masks[r.id]);
+    tables[r.id] = lookup(r, ranges[r.id], settings, Infinity, plan.profile, lessons, masks[r.id]);
   }
   const rgba = new Uint8ClampedArray(plan.ids.length*4);
   for (let i = 0; i < plan.ids.length; i++) {
@@ -224,7 +251,7 @@ export function renderInk(plan: MarkerPlan, input: InkSettings): InkPreview {
 // Rebuild only the selected surface. Never change the cached complete preview.
 export function throughStep(plan: MarkerPlan, ink: InkPreview, r: Recipe, step: number) {
   if (step >= r.steps.length - 1) return ink.rgba;
-  const table = lookup(r, rangesFor(plan)[r.id], ink.settings, step);
+  const table = lookup(r, rangesFor(plan)[r.id], ink.settings, step, plan.profile);
   const rgba = ink.rgba.slice();
   for (let i = 0; i < plan.ids.length; i++) {
     if (plan.ids[i] === r.id) write(rgba, i*4, table[plan.tones[i]]);

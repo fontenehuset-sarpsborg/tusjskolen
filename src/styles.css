@@ -38,7 +38,7 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 .inspectorHead h3{overflow-wrap:anywhere;font-size:18px}
 .app:has(.threeRoot) .stage{padding:10px 16px;justify-content:flex-start}
 .app:has(.threeRoot) .artWrap{padding:10px 0;flex:none;min-height:0}
-.app:has(.threeRoot) .bottomTools,.app:has(.threeRoot) .sideNote,.app:has(.threeRoot) footer{display:none}
+.app:has(.threeRoot) .bottomTools,.app:has(.threeRoot) .sideNote,.app:has(.threeRoot)>footer{display:none}
 .app:has(.threeRoot) .sidebarGroup{margin:15px 0}
 .app:has(.threeRoot) .sidebar{padding:18px;max-height:calc(100dvh - 76px);overflow:auto}
 .app:has(.threeRoot) .workspace{min-height:0}

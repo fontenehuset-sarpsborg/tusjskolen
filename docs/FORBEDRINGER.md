@@ -124,3 +124,18 @@ Sammenlign de samme 99 852 pikslene før originalstreken i 1024 × 971. Finn van
 - Verktøytesten dekker gjenåpning, erstatning av modell, ugyldig fil, farge, materiale, kategori, lås, terning, angre og endringer fra en annen fane. Den faste nettlesertesten er utvidet i scripts/review.py.
 
 Neste kontroll er å sammenligne B115 alene og over BGY24 på samme papir, både fuktig og tørt, under fast lys. Sjekk også minnebruk og utskrift fra Safari på fysisk iPhone.
+
+## 19. desember 2026 · fysisk fargekalibrering fra e0e2cc6
+
+Seks agentoppdrag dekket målemetoden, prøvearket, lagberegning, mobil, redigering og V10. Testene brukte den private GLB-filen, Chromium med programvarerendering og syntetiske kontrollbilder. Ingen av fargene i testene er målinger fra brukerens fysiske tusjer.
+
+| Område | Funn, tiltak og etterprøving |
+|---|---|
+| Måling | Prøver som ligner blankt papir kan gi feil kodeverdier. Blanke felt og tydelig ujevne måleområder avvises. 72 kjente digitale farger med simulert fargestikk ble gjenfunnet innen ett kanaltrinn i enhetstesten. |
+| Prøveark | Feil arknummer kunne knytte 24 farger til feil koder. Innførte optiske sidemerker og manuell bekreftelse som reserve. Test 2 → 4 → 3 → 1 og JPEG med rotasjon og perspektiv. 85 utfylte testfelt ga 72 enkeltfarger og 10 lagprøver. Alle blanke felt på utskriften ble avvist. |
+| Lag | Sammenlign samme motiv med og uten profil. I Skumring med 18 tusjer endret kontrollen BGY15 → BGY24 vått (#887799) 29 976 piksler, alle i riktig overlapp på dyna. Omvendt rekkefølge og tørre lag ga ingen treff for denne prøven. Aktiv enkeltprøve kunne endre valgt mellomtone. |
+| 3D | 32 treff ved 100 og 212 % med panorering. Bilde og objektnummer i 3D var uendret. Alle 40 738 papirpunkter var urørte i Dagslys uten skygger. Fire profilbytter, deaktivering og angre krevde ingen nye GPU-avlesninger. |
+| Mobil | Etter gjentatt trykk kunne tusjkoden havne utenfor 320 × 568. Kortet rulles nå inn i synsfeltet. Test store bokstaver, forstørrelse, to fingre, tastatur og retur med Esc. Egen knapp går til kontroll av målingene. En gammel regel skjulte dialogens bunn når en GLB var åpen. Regelen gjelder nå bare bunnteksten i atelieret. |
+| Lagring | Test angre, farge, fløyel, lås, terning, ugyldig GLB, to faner, kvotefeil og skadet profillager. 16 ugyldige profilfiler ble avvist. Egen sikkerhetskopi og nullstilling gjør gjenoppretting mulig uten å slette scenen. Bilder ble ikke sendt ut eller funnet i lagringen. |
+
+Kjør `npm run check` og `python scripts/review.py --glb ../Sovekrok_v10.glb --shots ../kontroll`. Uten GLB testes også den lokale bildeavlesningen i Actions. Neste kontroll bør bruke foto av side 4 med fysiske tusjer på to papirtyper, gjentatt med samme lys og kamera. Mål spredning og vurder rådene for BGY24 og B115. Prøv utskrift og store kamerabilder i Safari på fysisk iPhone.

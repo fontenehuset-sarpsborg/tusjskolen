@@ -1,5 +1,7 @@
 """Browser checks. Use a local bedroom export for private 3D coverage."""
 import argparse
+import base64
+import json
 import os
 import threading
 from functools import partial
@@ -23,6 +25,48 @@ class Preview(SimpleHTTPRequestHandler):
             return self.send_error(404)
         self.path = self.path[len('/tusjskolen'):]
         super().do_GET()
+
+
+def calibration(page, button):
+    # Digital controls only. Do not include a user's photograph in CI.
+    button('Fargeprøver').click()
+    dialog = page.locator('dialog.calibration')
+    expect(dialog).to_be_visible()
+    png = page.evaluate('''() => {
+        const c = document.createElement('canvas');
+        c.width=400; c.height=220;
+        const ctx=c.getContext('2d');
+        ctx.fillStyle='#fffdfa'; ctx.fillRect(0,0,400,220);
+        ctx.fillStyle='#8494ac'; ctx.fillRect(200,0,200,220);
+        return c.toDataURL().split(',')[1];
+    }''')
+    dialog.locator('input[accept="image/*"]').set_input_files(
+        dict(name='control.png',buffer=base64.b64decode(png),mimeType='image/png'))
+    photo = dialog.locator('.photoTarget>canvas')
+    expect(photo).to_be_visible()
+    dialog.get_by_label('Tusj 1',exact=True).select_option('BGY15')
+    def tap(x):
+        box = photo.bounding_box()
+        page.mouse.click(box['x'] + box['width']*x, box['y'] + box['height']/2)
+    tap(.2)
+    tap(.4)
+    expect(button('Lagre prøve')).to_be_disabled()
+    tap(.8)
+    button('Lagre prøve').click()
+    saved = lambda: page.evaluate("JSON.parse(localStorage.getItem('tusjskolen-paper-v1'))")
+    assert saved()['profiles'][0]['samples'] == {'BGY15':'#8494ac'}
+    button('Papirprofiler').click()
+    with page.expect_download() as export:
+        button('Eksporter profil').click()
+    profile = json.loads(export.value.path().read_text())
+    assert set(profile)=={'format','name','samples'}
+    assert profile['samples']==saved()['profiles'][0]['samples']
+    button('Angre profilendring').click()
+    assert not saved()['profiles'][0]['samples']
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
+    expect(button('Fargeprøver')).to_be_focused()
+    print('PASS local paper reference, blank rejection, ink sample, export and undo')
 
 
 def review(page):
@@ -62,6 +106,7 @@ def review(page):
     expect(button('Kanin')).to_be_focused()
     button('Skjul valg').click()
     print('PASS keyboard undo, inspector focus and Escape')
+    calibration(page,button)
     assert not errors, errors
     if not args.glb:
         print('SKIP private bedroom checks (pass --glb)')
@@ -126,6 +171,24 @@ def review(page):
     full = ink_pixels()
     assert full != flat
     shot('Tusjlag')
+    # Isolate a two-stroke control from digital singles and other drying modes.
+    button('Fargeprøver').click()
+    button('Papirprofiler').click()
+    pair = '+'.join(initial_codes[:2]) + ':wet'
+    control = dict(format='tusjskolen-honolulu72-v1', name='Digital kontroll', samples={pair:'#887799'})
+    loc('dialog input[accept*="json"]').set_input_files(
+        dict(name='control.json',buffer=json.dumps(control).encode(),mimeType='application/json'))
+    expect(loc('dialog [role=status]')).to_contain_text('Importert')
+    expect(loc('dialog footer')).to_be_visible()
+    button('Lukk').click()
+    expect(loc('.measuredNote')).to_contain_text('Målt lagprøve')
+    assert ink_pixels() != full
+    button('Fargeprøver').click()
+    button('Angre profilendring').click()
+    page.keyboard.press('Escape')
+    expect(loc('.measuredNote')).to_have_count(0)
+    assert ink_pixels() == full
+    print('PASS V10 wet pair in guide, profile undo and Escape')
     button('Overlapp').click()
     assert ink_pixels() != full
     shot('Overlapp')

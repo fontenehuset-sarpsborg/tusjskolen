@@ -24,7 +24,8 @@ export function GuideToolbar({ guide }: { guide: Guide }) {
   </div>;
 }
 
-export function GuidePanel({ guide, limit, change, changeInk, mood, line }: {
+export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood, line }: {
+  paperButton:React.ReactNode;
   changeInk: (v:SceneSettings['ink'])=>void;
   guide: Guide; limit: number; change: (v:number)=>void; mood:string; line:SceneSettings['line'];
 }) {
@@ -32,7 +33,12 @@ export function GuidePanel({ guide, limit, change, changeInk, mood, line }: {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const parent = panel.current?.parentElement;
-    if (parent) parent.scrollTop = 0;
+    if (parent) {
+      parent.scrollTop = 0;
+      const card = panel.current?.querySelector('.inkCard')?.getBoundingClientRect();
+      if (card && card.bottom > parent.getBoundingClientRect().bottom)
+        parent.scrollTop = card.bottom - parent.getBoundingClientRect().bottom + 10;
+    }
   }, [r?.id, guide.target]);
   useLayoutEffect(() => {
     const el = panel.current;
@@ -64,6 +70,7 @@ export function GuidePanel({ guide, limit, change, changeInk, mood, line }: {
     'Simulert på papir. Trykk i bildet for å velge trinn.';
   return <div className="markerGuide" ref={panel}>
     <div className="guideTitle">OHUHU HONOLULU 72</div>
+    {paperButton}
     <select aria-label="Velg flate" value={r.id} onChange={e => guide.select(plan.recipes.find(v => v.id === +e.target.value)!)}>
       {plan.recipes.map(v => <option key={v.id} value={v.id}>{v.name}{v.material && ' · ' + v.material}</option>)}
     </select>
@@ -77,6 +84,10 @@ export function GuidePanel({ guide, limit, change, changeInk, mood, line }: {
         </div>
       </div>
       {layers && <MixingStrip lesson={lesson} />}
+      {pen && plan.profile && <small className="measuredNote">
+        {plan.profile.samples[pen.code] ? 'Egen tusjprøve' : 'Digital tusjfarge'}
+        {lesson.measured && <> · <i style={{background:lesson.measured}}/>Målt lagprøve</>}
+      </small>}
       <p>{lesson.text}</p>
       <small>{layers ? previewHint : view === 'Trinn' ? 'Lilla omriss · ' + (Math.round(100 * current.count / r.count) || '<1') + ' % av flaten.' : view === '3D' ? 'Du ser lyset i 3D. Velg Trinn for å fortsette.' : 'Hele motivet med foreslåtte tusjfarger.'}</small>
     </div>

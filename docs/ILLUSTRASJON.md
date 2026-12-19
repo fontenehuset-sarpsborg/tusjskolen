@@ -1,4 +1,4 @@
-# Kaninens soverom i V0.6
+# Kaninens soverom i V0.7
 
 Velg **Åpne GLB** og bruk en selvstendig Blender-eksport med innebygde ressurser. Uten modell ser du den eldre SVG-skissen. V6-bilder åpner en separat, statisk referanse. GLB-en lagres i IndexedDB i denne nettleseren. **Oppdater GLB** erstatter den. **Fjern lokal modell** beholder farger og innstillinger i localStorage.
 
@@ -98,4 +98,40 @@ Disse innstillingene gjelder hele motivet og lagres lokalt. **Angre** gjenoppret
 
 Den store koden er den nye, og «Eldre kode» svarer til eldre hetter. Kildene er [Ohuhus kodeoversikt](https://ohuhu.com/pages/color-codes-index), [fargekartet for Honolulu 72 Basic V3](https://cdn.shopify.com/s/files/1/0555/4212/0735/files/Honolulu_B_72_Basic_V3.jpg?v=1788766925) og [etikettene for 72-settet](https://cdn.shopify.com/s/files/1/0555/4212/0735/files/Honolulu72-Digital-Stickers-US.pdf?v=1752119247). For to avkortede koder i bildet brukes de fullstendige kodene [YR112](https://eu.ohuhu.com/products/ohuhu-honolulu-yr3-individual-marker-brush-chisel) og [YR515](https://ohuhu.com/products/ohuhu-honolulu-yr5-individual-marker-brush-chisel).
 
-Fargene er digitale anslag fra produsentens fargefelt. Prøv tusjene på samme papir som illustrasjonen. Tusjlag simulerer hvordan transparente farger demper lys, med forenklede valg for tørking og overlapp. Modellen er ikke kalibrert mot fysisk blekk, en bestemt papirtype eller tørketider i sekunder. Svært mørkt lys og få tilgjengelige tusjer kan gi store fargeavvik. Små detaljer kan forsvinne i forenklingen. En feiljustert originalstrek kan ligge utenfor feltet i modellen.
+Farger uten egne prøver er digitale anslag fra produsentens fargefelt. Prøv tusjene på samme papir som illustrasjonen. Tusjlag simulerer hvordan transparente farger demper lys, med forenklede valg for tørking og overlapp. Med papirprofil bruker guiden også dine egne målte fargefelt. Den simulerer resten av overgangen og beregner ikke tørketid i sekunder. Svært mørkt lys og få tilgjengelige tusjer kan gi store fargeavvik. Små detaljer kan forsvinne i forenklingen. En feiljustert originalstrek kan ligge utenfor feltet i modellen.
+
+## Fargeprøver på eget papir
+
+**Fargeprøver** åpner uten GLB og finnes også i tusjguiden. Du kan begynne med én tusj. Appen bruker de vanlige fargeverdiene for resten av settet. «Kalibrer strek» er fortsatt en egen innstilling for plassering av originaltegningen.
+
+### Start med dyna i V10
+
+1. Velg **Fargeprøver → Last ned prøveark**. Åpne HTML-filen i en nettleser og skriv ut side 4 på samme hvite papir som tegningen. Behold de fire kryssene og de svarte sidemerkene. Legg et beskyttelsesark under.
+2. Fyll de tre øverste firkantene med ett jevnt strøk hver. Bruk BGY15 (GG5), BGY24 (CGII07) og B115 (PB6). La sirklene stå helt hvite. Du kan hoppe over prøver du mangler.
+3. Følg pilene i radene under. I venstre kolonne legger du neste strøk med én gang, i høyre venter du til første lag er tørt. To like koder betyr to strøk med samme tusj. La hele arket tørke før fotografering.
+4. Legg arket flatt. Bruk jevnt dagslys uten direkte sol, skygger, filtre eller blits. Hold kameraet mest mulig parallelt med arket. Ta med alle fire kryss, og sjekk at papiret fortsatt har synlige detaljer i lyse områder.
+5. Velg **Prøveark → Velg bilde**. Trykk på midten av kryss 1, 2, 3 og 4 i nummerrekkefølge. Hold og dra for å sikte. Du kan også bruke piltaster, Skift for større steg og Enter. Velg **Angre punkt** eller **Nullstill** ved feil.
+6. Kontroller sidenummer og ringene i bildet. Hvis sidemerket ikke kan leses, velger og bekrefter du siden selv. Trykk **Kontroller prøven** på mobil. Fjern avkryssing for usikre prøver og trykk **Lagre**. En lagret kode erstattes bare hvis samme prøve er valgt igjen. **Lukk** forkaster alle prøver som ikke er lagret.
+7. Velg **Bruk i guiden**. Åpne V10 lokalt og velg **Skumring → Tusjguide → Tusjlag**. Trykk på dyna og se hvordan treffene endres når du bytter mellom vått og tørt. En målt enkeltfarge kan gi andre kodeforslag enn før. En målt blanding påvirker visningen bare når koder, strøkrekkefølge og tørkemåte stemmer med rådet.
+
+Ark 1–3 har 24 enkeltfarger hver. Ark 4 gjentar tre av dem og legger til ti lagprøver. Alle fire ark gir dermed inntil 82 forskjellige prøver. Hvis du bare vil legge til blandinger fra ark 4, fjern avkryssingen for de tre første.
+
+### Mål uten utskrift
+
+Velg **Enkeltprøve** og et bilde med rent papir ved siden av tusjfeltet. Trykk først på papiret, så midt i tusjfeltet. Velg antall strøk, tusjkoder og eventuell tørking. **Fra guiden** henter rekkefølgen for gjeldende trinn. Kontroller fargen før og etter korrigering og trykk **Lagre prøve**. Hvis flere felt har lik belysning, kan du beholde papirpunktet og velge neste farge og tilhørende kode.
+
+Appen skiller mellom rekkefølgene A → B og B → A. Ved tre strøk foreslår guiden foreløpig A → A → A eller A → B → A. Andre rekkefølger kan lagres for senere bruk. Ett lag har ingen innstilling for tørking.
+
+### Papirprofiler og overføring
+
+- Velg **Papirprofiler**, skriv navnet på papiret og trykk **Nytt papir** for en tom profil. Velg papir før du åpner bildet. Bytte av papir nullstiller målepunktene. **Bruk i guiden** slår profilen av og på uten å fjerne prøvene.
+- **Angre profilendring** har sin egen historikk på opptil 20 endringer i denne økten. Den nullstilles ved ny innlasting og ved endringer fra en annen fane. Hovedknappen Angre gjelder fremdeles scenen.
+- **Eksporter profil** på mobilen og **Importer profil** på PC eller Mac. JSON-filen inneholder navn, koder, strøkrekkefølge, tørkemåte og fargeverdier. Import oppretter en egen profil. **Eksporter JSON** i hovedmenyen lagrer bare sceneinnstillinger.
+- Fotografiet behandles lokalt og følger ikke med i profilen, arbeidsarket eller sceneeksporten. Arbeidsarket fra guiden viser navnet på aktiv profil, antallet målte tusjer i bruk, samt hvilke lagprøver som brukes i øvelsen. Bruk et papirnavn du vil dele.
+- Ta vare på eksporten hvis du skal tømme nettleseren eller bytte enhet. Ved uleselige data kan du laste ned rådata før du nullstiller bare papirprofilene og importerer en tidligere eksport.
+
+### Hva en fotomåling kan fortelle
+
+Papiret nær hvert felt brukes som lokal referanse. Den korrigerte prøven viser et anslag på hvordan fargen ville se ut med tegningens lyse papir som utgangspunkt. Jevnt lys og hvitt papir gir et bedre sammenligningsgrunnlag. Farget papir, kamerabehandling, glans og overeksponering kan gi feil. Bilder i JPEG og PNG er enklest å åpne. Andre mobilformater avhenger av nettleseren.
+
+En rød ring betyr at feltet ikke kan brukes. Svært lyse farger kan ligne blankt papir. Mål i så fall enkeltvis i litt dempet lys. Store avvik fra fargekartet er ikke forhåndsvalgt på et helt ark. Kontroller feltet før du eventuelt tar det med. Ingen skjermmåling garanterer nøyaktig fysisk farge.

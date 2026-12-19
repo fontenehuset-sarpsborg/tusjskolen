@@ -103,7 +103,7 @@ function study(recipe: Recipe, ink: InkPreview, regions: string[]) {
   const location = regions.length ? 'Det lilla feltet viser hvor du skal jobbe.' : 'Se feltet i tusjguiden.';
   const practice = paperOnly ? 'Prøv deg frem på en papirbit. La midten stå hvit og trekk strøk fra kanten og utover.' :
     'Prøv strøkene på samme papir som motivet. La blekket tørke før du sammenligner prøven med stripen.';
-  const steps = lessons.map(({ strip, text: tip, codes }, i) => {
+  const steps = lessons.map(({ strip, text: tip, codes, measured }, i) => {
     const { label, pen } = recipe.steps[i];
     const samples = strip.map(c => `<span style="background:${hex(c)}"></span>`).join('');
     const order = codes.length > 1 ? `<b class="order">${text(codes.join(' → '))}</b>` : '';
@@ -111,7 +111,7 @@ function study(recipe: Recipe, ink: InkPreview, regions: string[]) {
       ${regions[i] ? `<img alt="Markert felt i trinn ${i+1}" src="${regions[i]}">` : ''}
       <div><h3>${i+1}. ${text(label)} · ${swatch(pen)}${pen ? ` <small>eldre ${text(pen.old)}</small>` : ''}</h3>
       <div class="strip">${samples}</div>${order}
-      <p>${text(tip)}</p></div>
+      <p>${text(tip)}${measured ? " · Egen lagprøve " + hex(measured) : ""}</p></div>
     </li>`;
   }).join('');
   return `<article>
@@ -208,6 +208,7 @@ export function saveSheet(
 <h1>Kaninens soverom</h1>
 <section class="${plan.pens.length <= 32 ? 'shortList' : ''}">${overview ? `<img alt="Simulerte tusjlag i hele motivet" src="${overview}">` : ''}<div>
 <h3>${text(mood)} · ${recipes.length} flater</h3>
+${plan.profile ? '<p>Papirprofil · <b>'+text(plan.profile.name)+'</b> · '+plan.pens.filter(p=>plan.profile?.samples[p.code]).length+' av '+plan.pens.length+' valgte tusjer er målt.</p>' : ''}
 <p>Les hvert felt fra venstre mot høyre. La markerte høylys stå igjen som hvitt papir.</p>
 <p>På neste side kan du øve på ${text(selected.name)}. Deretter følger alle oppskriftene.</p>
 <h3>Prøv på et eget ark</h3>

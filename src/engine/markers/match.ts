@@ -22,10 +22,10 @@ function lab(r: number, g: number, b: number): Lab {
   return { L, a, b: blue, chroma: Math.hypot(a, blue) };
 }
 
-const inks = honolulu.map(pen => {
+function swatch(pen: Pen) {
   const rgb = parseInt(pen.hex.slice(1), 16);
   return lab(rgb >> 16, (rgb >> 8) & 255, rgb & 255);
-});
+}
 
 function distance(x: Lab, y: Lab) {
   const ab = (x.a - y.a) ** 2 + (x.b - y.b) ** 2;
@@ -33,7 +33,7 @@ function distance(x: Lab, y: Lab) {
   return (x.L - y.L) ** 2 + 1.3 * ab + 0.8 * hue;
 }
 
-function target({ r, g, b, count }: Sample) {
+function target({ r, g, b, count }: Sample, inks:Lab[]) {
   const color = lab(r, g, b);
   // A large wall matters more than a flower but should not monopolize the set.
   return { L: color.L, weight: Math.sqrt(count), costs: inks.map(ink => distance(color, ink)) };
@@ -42,7 +42,7 @@ function target({ r, g, b, count }: Sample) {
 type Zone = ReturnType<typeof target>;
 
 // Add the pen that reduces total weighted error most. Stable ties follow chart order.
-function palette(zones: Zone[], limit: number): number[] {
+function palette(zones: Zone[], limit: number, inks:Lab[]): number[] {
   const all = inks.map((_, i) => i);
   if (limit >= all.length) return all;
   const best = zones.map(() => Infinity);
@@ -65,7 +65,7 @@ function palette(zones: Zone[], limit: number): number[] {
 
 // Choose the entire light-to-dark run together. Penalize loss of contrast
 // but allow a repeated pen when the available alternative would distort hue.
-function ramp(row: Zone[], choices: number[]): Pen[] {
+function ramp(row: Zone[], choices: number[], inks:Lab[], chart:readonly Pen[]): Pen[] {
   if (!row.length) return [];
   let costs = choices.map(i => row[0].costs[i]);
   const previous: number[][] = [];
@@ -86,14 +86,15 @@ function ramp(row: Zone[], choices: number[]): Pen[] {
   let index = costs.indexOf(Math.min(...costs));
   const pens: Pen[] = [];
   for (let k = row.length - 1; k >= 0; k--) {
-    pens[k] = honolulu[choices[index]];
+    pens[k] = chart[choices[index]];
     if (k) index = previous[k][index];
   }
   return pens;
 }
 
-export function match(rows: Sample[][], limit: number): Pen[][] {
-  const zones = rows.map(row => row.map(target));
-  const choices = palette(zones.flat(), Math.max(3, Math.floor(limit) || 3));
-  return zones.map(row => ramp(row, choices));
+export function match(rows: Sample[][], limit: number, chart:readonly Pen[] = honolulu): Pen[][] {
+  const inks = chart.map(swatch);
+  const zones = rows.map(row => row.map(s=>target(s,inks)));
+  const choices = palette(zones.flat(), Math.max(3, Math.floor(limit) || 3), inks);
+  return zones.map(row => ramp(row, choices, inks, chart));
 }

@@ -1,3 +1,4 @@
+import { calibratedPens, type Profile } from '../calibration/profile.ts';
 import type { Difficulty, SceneSettings } from '../../scene/types';
 import type { MarkerCapture, MarkerSurface } from './capture';
 import type { Pen } from './honolulu';
@@ -14,6 +15,7 @@ export type Recipe = MarkerSurface & {
   count: number;
 };
 export type MarkerPlan = {
+  profile?: Profile;
   width: number;
   height: number;
   ids: Uint32Array;
@@ -135,10 +137,10 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
 }
 
 // Changing the budget reuses all GLB samples, even at a different zoom.
-export function planFor(data: ReturnType<typeof analyse>, limit: number): MarkerPlan {
+export function planFor(data: ReturnType<typeof analyse>, limit: number, profile?: Profile): MarkerPlan {
   const { width, height, ids, bands, groups } = data;
   const recipes: Recipe[] = [], used = new Set<Pen>();
-  const pens = match(groups.map(g => g.samples.filter(s => s.count)), limit);
+  const pens = match(groups.map(g => g.samples.filter(s => s.count)), limit, calibratedPens(profile));
   const indices = groups.map(({ surface, white, samples, difficulty, finish }, i) => {
     const steps: Step[] = [];
     if (white) steps.push({ pen: null, label: 'Høylys', count: white });
@@ -173,5 +175,5 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number): Marker
     if (ids[i] && bands[i] !== 255) zones[i] = indices[ids[i] - 1][bands[i]];
   }
   recipes.sort((a, b) => a.name.localeCompare(b.name, 'nb', {numeric:true}) || b.count - a.count);
-  return { width, height, ids, zones, tones: data.tones, recipes, pens: [...used].sort((a, b) => a.code.localeCompare(b.code)) };
+  return { profile, width, height, ids, zones, tones: data.tones, recipes, pens: [...used].sort((a, b) => a.code.localeCompare(b.code)) };
 }

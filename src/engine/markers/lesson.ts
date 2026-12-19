@@ -1,7 +1,7 @@
 import type { Recipe } from './markerEngine';
 import type { InkSettings } from './ink';
 
-export type Lesson = { overlap: number; text: string; codes: string[]; strip: string[] };
+export type Lesson = { overlap: number; text: string; codes: string[]; strip: string[]; measured?: string };
 
 export const glossyFinish = /messing|metall|keramikk|glass|sølv|krom|gull|porselen/i;
 
@@ -17,9 +17,9 @@ function stroke(finish: string) {
 }
 
 export function explain(r: Recipe, j: number, s: InkSettings,
-  edge: {width:number; caution:boolean; returnStroke:boolean; glaze?:boolean}, repeat:boolean, strip:string[]): Lesson {
+  edge: {width:number; caution:boolean; returnStroke:boolean; glaze?:boolean}, repeat:boolean): Lesson {
   const pen = r.steps[j].pen, prev = r.steps[j-1]?.pen;
-  if (!pen) return { overlap:0, codes:[], strip, text: r.steps.length === 1
+  if (!pen) return { overlap:0, codes:[], strip:[], text: r.steps.length === 1
     ? 'La hele feltet stå hvitt. Her er papiret lyst nok.'
     : 'Spar det markerte høylyset. Legg strøkene rundt det i alle de neste trinnene.' };
   const codes = [pen.code];
@@ -45,5 +45,5 @@ export function explain(r: Recipe, j: number, s: InkSettings,
       text += ' Bruk opptil ' + s.passes + ' lette lag med ' + pen.code + ' i det mørkeste partiet.';
     } else text += ' Legg ett lett lag med ' + pen.code + '.';
   }
-  return { overlap:0, codes, text, strip };
+  return { overlap:0, codes, text, strip:[] };
 }

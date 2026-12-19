@@ -1,0 +1,148 @@
+.profileButton{
+  display:flex;align-items:center;gap:8px;padding:9px 10px;margin:8px 0 12px;
+  color:#f0e4ed;background:#2d2d39;border:1px solid #514955;border-radius:9px;
+  font-size:13px;font-weight:600;width:100%;text-align:left;min-height:38px
+}
+.profileButton svg,.profileButton span{flex-shrink:0}
+.profileButton small{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#edbcd6;font-weight:500}
+.profileButton:hover{background:#413748}
+.measuredNote{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.measuredNote i{width:13px;height:13px;border:1px solid #fff6;border-radius:3px}
+body:has(.calibration[open]){overflow:hidden}
+.calibration{
+  padding:0;background:#20212b;border:1px solid #59505e;color:#f4eef3;
+  border-radius:18px;box-shadow:0 24px 90px #0008;
+  width:min(990px,96vw);max-width:100vw;max-height:94dvh;
+  font-size:14px;line-height:1.45;overflow:hidden;color-scheme:dark;
+  --pad:22px;--border:#4c4755;--muted:#c6c0cc;--accent:#e5b5cf;
+}
+.calibration[open]{display:flex;flex-direction:column}
+.calibration::backdrop{background:rgba(10,11,18,.79)}
+.calibration header,.calibration footer,.calNavigation,.calActions,.calPrompt,.calCheck,.calPen,.savedSample{
+  display:flex;gap:9px;align-items:center
+}
+.calibration header,.calibration footer{padding:13px var(--pad);background:#1c1d26}
+.calibration header{border-bottom:1px solid var(--border)}
+.calibration h2,.calibration h3,.calibration p{margin:0}
+.calibration h2{font-size:21px;letter-spacing:-.5px}
+.calibration h3{font-size:17px}
+.calibration p{font-size:13px;color:#dfd9e3;line-height:1.55}
+.calibration small{display:block;font-size:12px;color:var(--muted);line-height:1.5}
+.calibration header small{color:var(--accent);font-size:10px;letter-spacing:1.8px;font-weight:bold}
+.calibration button,.calibration input[type=text],.calibration select{
+  background:#30313d;border:1px solid #595563;color:inherit;border-radius:8px;
+  min-width:0;max-width:100%;padding:9px 12px;font-size:13px;line-height:1.35;min-height:40px;
+}
+.calibration button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600}
+.calibration button:hover:not(:disabled){border-color:#ddadca}
+.calibration button[aria-pressed=true]{background:#574155;border-color:#e1aec9;color:#ffe8f6}
+.calibration .calPrimary{background:#e0acc7;color:#282030;border-color:#e0acc7}
+.calibration .calPrimary:hover:not(:disabled){background:#ecc2d7}
+.calibration button svg{width:16px;height:16px;flex-shrink:0}
+.calibration .calUndo{margin-left:auto}
+.calibration .danger{color:#f9acb8;background:transparent;border-color:transparent;align-self:flex-start}
+.calibration input[type=checkbox]{accent-color:#e0acc7;width:17px;height:17px;flex-shrink:0;margin:0}
+.calibration select,.calibration input[type=text]{width:100%}
+.calibration label{font-size:13px;color:#e3dae7}
+.calCheck{cursor:pointer;min-height:32px}
+.calibration footer{border-top:1px solid var(--border);font-size:13px;justify-content:space-between;color:#d4eddd;overflow-wrap:anywhere}
+.calibration footer button{min-width:78px;color:#f9e6f3}
+.calScroll{overflow:auto;overscroll-behavior:contain;min-height:0}
+.calNavigation{padding:14px var(--pad);background:#252631;flex-wrap:wrap;gap:10px 22px}
+.calNavigation select{flex:1 1 150px}
+.calTabs{display:flex;gap:4px;border-radius:10px;background:#191a22;padding:3px}
+.calTabs button{flex:1;background:transparent;border-color:transparent;white-space:nowrap;padding:8px 9px}
+.calColumns,.paperEditor{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(304px,1fr);align-items:start}
+.calColumns>.calSetup,.calColumns>.calPhoto,.paperEditor>div{min-width:0;display:flex;flex-direction:column;gap:13px;padding:var(--pad)}
+.calSetup{border-left:1px solid var(--border)}
+.calActions{flex-wrap:wrap;font-size:13px;gap:7px}
+.calActions button{flex:auto}
+.calIntro{
+  display:grid;gap:16px;padding:clamp(16px,2.6vw,32px);background:#282935;
+  border:1px dashed #655a6d;border-radius:14px
+}
+.calIntro h3{font-size:21px;line-height:1.2;max-width:310px}
+.calChips{display:flex;gap:6px;transform:rotate(-4deg);margin:6px 0 14px;width:max-content}
+.calChips span{padding:33px 6px 4px;font-size:11px;text-shadow:0 1px 3px #171522;border-radius:5px;color:white}
+.calibration .calPrivacy{color:#b4afbf}
+.calibration i{display:inline-block;width:26px;height:26px;flex-shrink:0;border:1px solid #fff5;border-radius:6px}
+.calPen select{flex:1}
+.calibration .calWarn{color:#fcd192}
+.calibration .calError{color:#ffb6ba}
+.calReading{display:grid;gap:7px}
+.compareColors{display:flex;gap:9px;font-size:12px}
+.compareColors>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.calibration .compareColors i{display:block;width:100%;height:43px;margin:3px 0}
+.calibration code{font-size:12px;color:#ded8e3}
+.compareColors code{display:block}
+.calPrompt{font-size:13px;min-height:40px}
+.calPrompt b{margin-right:auto}
+.calPrompt button{padding:7px 9px}
+.photoBox{display:grid;place-items:center;min-width:0;background:#12141c;padding:10px;border-radius:10px}
+.photoTarget{display:block;width:fit-content;max-width:100%;min-width:0;position:relative}
+.photoTarget>canvas{display:block;max-width:100%;width:auto;height:auto;max-height:max(385px,52dvh);cursor:crosshair;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.photoTarget>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1px #121212)}
+.photoTarget>span{
+  width:20px;height:20px;position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+  background:#3a2331cf;border-radius:50%;border:1.5px solid white;color:white;text-align:center;font:bold 12px/17px sans-serif
+}
+.photoLens{position:absolute;pointer-events:none;top:4px;border:2px solid #fff;width:100px;height:100px;border-radius:50%;overflow:hidden;box-shadow:0 3px 18px #0009;background:#151621}
+.photoLens canvas{width:100%;height:100%}
+.photoLens:after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #242435}
+.calResults{max-height:32dvh;min-height:130px;overflow-y:auto;border:1px solid var(--border);padding:0 10px;border-radius:8px}
+.calResults label{padding:8px 0;overflow-wrap:anywhere}
+.calResults label+label,.savedSample+.savedSample{border-top:1px solid var(--border)}
+.paperEditor{grid-template-columns:1fr 1fr}
+.paperEditor input[type=text]{margin-top:6px}
+.paperEditor hr{width:100%;border:0;border-top:1px solid var(--border)}
+.savedSample{font-size:13px;overflow-wrap:anywhere;padding-top:7px}
+.savedSample code{margin-left:auto}
+.savedSample button{flex-shrink:0}
+@media(max-width:760px) {
+  .app:not(:has(.threeRoot)) .sidebar .sidebarGroup:has(.moods),.profileButton{grid-column:1/-1}
+  .profileButton{margin:3px 0 7px}
+  .calibration{--pad:14px;width:100%;max-height:100dvh;height:100dvh;border:none;border-radius:0}
+  .calibration header,.calibration footer{padding:8px var(--pad)}
+  .calibration footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .calibration header{padding-top:max(8px,env(safe-area-inset-top))}
+  .calNavigation{gap:6px;padding-block:9px}
+  .calNavigation .calTabs{width:100%}
+  .calibration button{padding:9px}
+  .calColumns,.paperEditor{grid-template-columns:minmax(0,1fr)}
+  .calColumns>.calSetup,.calColumns>.calPhoto,.paperEditor>div{gap:10px}
+  .calSetup{border:0;border-top:1px solid var(--border)}
+  .calIntro{gap:12px}
+  .calChips{display:none}
+  .calUndo span,.calibration header small{display:none}
+  .calPrompt{flex-wrap:wrap;gap:4px}
+  .calPrompt b{flex:1 1 140px}
+  .calibration input[type=text],.calibration select{font-size:16px}
+  .calTabs button{white-space:normal;overflow-wrap:anywhere}
+  .calResults{max-height:none}
+  .photoBox{padding:5px}
+  .calibration .calCheck{font-size:12px}
+  .calibration .calPrimary{min-height:44px}
+}
+@media(max-height:460px) {
+  .calibration header small,.calUndo span{display:none}
+  .calibration header,.calibration footer{padding-block:5px}
+  .calibration header h2{font-size:17px}
+  .calibration{max-height:100dvh}
+}
+.app:has(.calibration[open]){width:100vw;overflow:clip}
+.calibration .calReview{display:none}
+.calColumns{grid-template-rows:auto 1fr}
+.calPhoto{grid-column:1;grid-row:1/3}
+.calMethod{grid-column:2;margin:var(--pad) var(--pad) 0}
+.calSetup{grid-column:2;grid-row:2}
+@media(max-width:760px){
+  .calColumns{grid-template-rows:auto}
+  .calPhoto,.calSetup,.calMethod{grid-column:1;grid-row:auto}
+  .calibration:has([data-review=true]) footer .calReview{display:inline-flex;margin-right:auto}
+  .calibration:has([data-review=true]) footer:has(.calReview) span:not(.calError){display:none}
+  .calibration footer:has(.calError) .calReview{display:none}
+  .calibration .calMethod{margin-top:8px}
+  .calibration .calCheck{overflow-wrap:anywhere}
+  .calibration header,.calibration footer{flex-shrink:0}
+}
+.calRecovery{padding:var(--pad);display:grid;gap:10px}
