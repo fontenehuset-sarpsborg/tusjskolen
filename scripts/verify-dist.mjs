@@ -20,6 +20,6 @@ for (const url of assets) {
 }
 console.log('Verified all HTML-linked JS/CSS assets.');
 
-for (const path of ['assets/ThreeScene.js','assets/style.css','lineart/original.webp']) {
+for (const path of ['tusjskolen.svg','assets/ThreeScene.js','assets/style.css','lineart/original.webp']) {
   if (!readFileSync('dist/'+path).length) throw Error('Empty asset: '+path);
 }
