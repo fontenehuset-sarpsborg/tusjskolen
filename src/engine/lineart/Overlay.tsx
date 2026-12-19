@@ -9,7 +9,7 @@ export function Overlay({
   return (
     <div
       className={'inkFrame' + (calibrate ? ' calibrating' : '')}
-      style={{ transform: 'scale(var(--zoom,1))' }}
+      style={{ transform: 'translate(var(--pan-x,0%),var(--pan-y,0%)) scale(var(--zoom,1))' }}
     >
       <img
         alt=""

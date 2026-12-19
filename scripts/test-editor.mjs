@@ -149,3 +149,19 @@ test('late IndexedDB opens cannot undo a newer save or deletion', async () => {
     else delete globalThis.indexedDB;
   }
 });
+
+import { boundedPan } from '../src/scene/pan.ts';
+import { layout } from '../src/scene/view.ts';
+
+test('zoomed camera follows the ink offset and recenters at fit', () => {
+  const camera = new OrthographicCamera(-2, 2, 1, -1, .1, 100);
+  const style = { setProperty(key, value) { this[key] = value; } };
+  const pan = boundedPan(.25, -.9, 2);
+  layout(camera, { style }, 2.16, pan.x, pan.y);
+  const point = new Vector3(0, 0, -2).project(camera);
+  assert.ok(Math.abs(point.x / 2 - .25) < 1e-6);
+  assert.ok(Math.abs(-point.y / 2 + .5) < 1e-6);
+  assert.equal(style['--pan-x'], '25%');
+  assert.equal(style['--pan-y'], '-50%');
+  assert.deepEqual(boundedPan(.25, -.5, 1), { x: 0, y: 0 });
+});

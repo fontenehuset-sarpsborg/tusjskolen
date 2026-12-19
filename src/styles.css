@@ -118,3 +118,7 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 @media(max-height:500px) and (max-width:660px){
  .app:has(.threeRoot) .sidebar .moods{grid-template-columns:1fr}
 }
+
+.blenderCanvas[data-pannable=true]{touch-action:none;cursor:grab}
+.blenderCanvas[data-pannable=true]:active{cursor:grabbing}
+.blenderCanvas:focus-visible{outline:2px solid #d8a5c2;outline-offset:-3px}

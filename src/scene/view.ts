@@ -80,9 +80,14 @@ export function layout(
   camera: T.OrthographicCamera,
   root: HTMLElement,
   zoom: number,
+  panX = 0,
+  panY = 0,
 ) {
   camera.zoom = zoom;
-  camera.updateProjectionMatrix();
+  // Move the frustum opposite the visible image. Raycaster uses this same projection.
+  camera.setViewOffset(1, 1, -panX, -panY, 1, 1);
+  root.style.setProperty('--pan-x', panX * 100 + '%');
+  root.style.setProperty('--pan-y', panY * 100 + '%');
   root.style.aspectRatio = String(
     (camera.right - camera.left) / (camera.top - camera.bottom),
   );

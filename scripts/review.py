@@ -62,7 +62,7 @@ def review(page):
     print('PASS keyboard undo, inspector focus and Escape')
     assert not errors, errors
     if not args.glb:
-        print('SKIP private V7 checks (pass --glb)')
+        print('SKIP private bedroom checks (pass --glb)')
         return
 
     def shot(name):
@@ -107,6 +107,25 @@ def review(page):
     page.keyboard.press('Escape')
     page.get_by_title('Tilpass').click()
     shot('Tilpass')
+    for _ in range(5):
+        page.get_by_title('Zoom inn').click()
+    expect(page.get_by_title('Tilpass')).to_have_text('201%')
+    expect(loc('canvas')).to_have_attribute('data-pannable','true')
+    box = loc('canvas').bounding_box()
+    page.mouse.move(box['x']+.75*box['width'], box['y']+.75*box['height'])
+    page.mouse.down()
+    page.mouse.move(box['x']+.15*box['width'], box['y']+.15*box['height'], steps=6)
+    page.mouse.up()
+    expect(loc('.inspector')).to_have_count(0)
+    shot('Panorering')
+    pick(.60,.76,'Skuff')
+    page.keyboard.press('Escape')
+    load.set_input_files(dict(name='short.glb',buffer=b'glTF',mimeType='model/gltf-binary'))
+    expect(loc('.modelMessage')).to_contain_text('Ufullstendig GLB')
+    expect(page.get_by_title('Tilpass')).to_have_text('201%')
+    page.get_by_title('Tilpass').click()
+    expect(loc('canvas')).to_have_attribute('data-pannable','false')
+    print('PASS pan, click through ink and retain zoom after truncated import')
     pick(.3,.65,'Dyne • Fluffy')
     page.get_by_title('Lukk').click()
     pick(.45,.45,'Hode')
@@ -124,7 +143,7 @@ def review(page):
     page.get_by_title('Angre').click()
     print('PASS illustration camera, original line art, selection, locks and manual edits')
 
-    load.set_input_files(dict(name='broken.glb',buffer=b'glTF',mimeType='model/gltf-binary'))
+    load.set_input_files(dict(name='broken.glb',buffer=b'glTF'+bytes([2,0,0,0,24,0,0,0,4,0,0,0])+b'JSONnull',mimeType='model/gltf-binary'))
     expect(loc('.modelMessage')).to_contain_text('Ingen lagret modell ble erstattet')
     expect(loc('.zoom')).to_be_visible()
     page.reload()
@@ -197,6 +216,20 @@ def review(page):
     expect(loc('input[type=color]')).to_have_value('#6d91a4')
     assert not errors, errors
     print('PASS delayed startup restores the saved model after a failed import')
+    # Simulate another tab saving before its storage notification arrives.
+    page.evaluate('''() => {
+      const key = "tusjskolen-v01";
+      const saved = JSON.parse(localStorage.getItem(key));
+      saved.meshOverrides["Dyne • Fluffy"] = {color: "#7a748e"};
+      localStorage.setItem(key, JSON.stringify(saved));
+    }''')
+    page.get_by_title('#ad7ca6').click()
+    page.wait_for_function('''() => {
+      const edits = JSON.parse(localStorage.getItem("tusjskolen-v01")).meshOverrides;
+      return edits.Hode.color === "#ad7ca6" && edits["Dyne • Fluffy"].color === "#7a748e";
+    }''')
+    assert not errors, errors
+    print('PASS preserve another tab’s edit before storage notification')
 
 
 url = 'https://fontenehuset-sarpsborg.github.io/tusjskolen/'

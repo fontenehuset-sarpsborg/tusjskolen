@@ -31,3 +31,23 @@ V7-eksporten mangler kamera. Når appen kjenner igjen soverommet uten ortografis
 ## Redigering med tastatur
 
 Åpne **Vis objektliste** og bruk «Velg enkeltobjekt» for å finne et navngitt objekt i en kategori. De andre knappene i listen redigerer hele kategorier. Trykk Esc for å lukke objektvinduet og gå tilbake til valget. Ctrl+Z på Windows eller Cmd+Z på Mac angrer siste endring. Zoomknappene ligger over motivet.
+
+## Sovekrok V8
+
+Velg **Åpne GLB** og velg den private filen `Sovekrok_v8.glb`. Ved senere besøk åpnes den sist lagrede modellen i samme nettleser. Tidligere fargevalg følger Blender-navnene. Velg **Oppdater GLB** ved ny eksport.
+
+Zoom inn og dra med mus eller finger for å flytte utsnittet. Med fokus på lerretet kan du bruke piltastene. Trykk på prosenttallet for å gå tilbake til hele bildet. Panorering påvirker ikke kalibreringen. Ved avkortet fil med avvik i filhodet beholdes gjeldende visning.
+
+### Ny eksport fra Blender
+
+Arbeid videre i den private Blender-filen. Behold kameraet Illustrasjon ortografisk med utsnitt 2048 × 1941 og behold objektnavnene. Originalstreken er pakket som kamerabakgrunn. Vis hjelpelinjer med Overlays. Himling, Dørvegg og Frontvegg kan hentes frem i Outliner. Behold Subsurf på ørene.
+
+Kjør fra repoets rot med Blender på søkestien, og bruk et nytt filnavn utenfor repoet.
+
+```sh
+blender -b -Y ../Sovekrok_v8.blend --python-exit-code 1 -P scripts/export-bedroom.py -- ../Sovekrok_test.glb
+```
+
+Skriptet er tilpasset soverommet og testet i Blender 4.3.2. Det kjører i bakgrunnen og lagrer ingen endringer i Blender-kilden. Det velger Illustrasjon, tar med konstruksjonsflatene til feilsøking og prioriterer Fluffy når begge dyner finnes. Reserveobjekter og andre kameraer utelates. Tettheten reduseres på blant annet dyne, kurver og tøfler. Kontroller detaljene visuelt etter større endringer i modellen. Skriptet erstatter ingen eksisterende GLB.
+
+Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_test.glb --shots ../kontroll` med Playwright og Chromium installert. Ved 212 % zoom skal bakgrunnen utenfor venstre øre treffe pute eller gavl. Kontroller også at begge ørene fortsatt kan velges og at skuffen nås etter panorering.

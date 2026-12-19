@@ -62,3 +62,13 @@ Kontrollen av V7 ved 64 og 100 % zoom traff de samme fem referanseobjektene. Dag
 - Sammenlign ørets ytterkant mot puten ved 212 % zoom i en ny Blender-eksport. Modellens venstre øre stikker utenfor originalstreken i V7. Behold resten av strekens plassering.
 - Kontroller tastaturet med skjermleser og stor skrift på fysisk mobil. Test også når tastaturet på skjermen åpnes.
 - Test flere faner med samtidig lagring. Versjonskontrollen i denne runden gjelder én åpen app.
+
+## Runde 3 – Blender og arbeidsflate fra 88a259a
+
+- Årsaken til øreavviket var eksport uten Subsurf. Kameraet fantes også i Blender-kilden. En test med alle modifikatorer ga 872 942 trekanter. Den selektive eksporten beholder 121 mesh og 24 materialer med 250 134 trekanter, mot 373 552 i opprinnelig V7. Modellene forblir private.
+- Ved 212 % zoom i et lerret på 726 × 688 traff (229,140) nå Hodepute og (297,10) Hodegavl. Før traff begge Kaninøre. Begge ører kan fortsatt velges. Ved 100 % traff alle seks kontrollpunktene i V8.
+- Før åpnet et drag ved høy zoom objektvinduet. Kamera, klipping og strek deler nå samme forskyvning. Testen drar ved 201 %, velger Skuff og tilpasser. Chromium ble også kontrollert med simulert berøring.
+- En avkortet GLB kunne avbryte kalibrering. Filhodet kontrolleres før modellbytte. Testen dekker både avkortet fil og feil i selve JSON-innholdet.
+- Uendrede vindusskygger brukes på nytt. I Chromium med V7 falt antall WebGL-tegnekall ved fargeendring fra 266 til 133. Fem sammenligningsbilder var byteidentiske. Det er ingen måling av bildefrekvens.
+- Neste kontroll er sløyfekanten og høyre gavl mot originalstreken, samt panorering i Safari på fysisk mobil.
+- To faner kunne overskrive ulike objektvalg. Ved forsinket lagringshendelse leses siste lagrede tilstand før endringene flettes. Testet med Hode og Dyne i to Chromium-faner med og uten hendelsen, inkludert ny innlasting. Ved eksterne endringer tømmes gammel angrehistorikk. Samme felt følger siste lagring. Helt samtidige skrivinger er ikke transaksjonssikre.

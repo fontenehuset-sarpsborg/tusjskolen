@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent,
 import { ArrowLeft, ArrowRight, Dice5, Download, Layers3, Lightbulb, Lock, Upload, Palette, RotateCcw, SlidersHorizontal, Sparkles, Unlock, WandSparkles, X } from 'lucide-react';
 import type { ObjectSettings, SceneObjectId, SceneSettings } from './scene/types';
 import { allMaterials } from './engine/materials/library';
-import { loadScene, saveScene } from './state/storage';
+import { loadScene, saveScene, STORAGE_KEY } from './state/storage';
 import type { BlenderMeshSelection } from './components/ThreeScene';
 // The Blender engine is loaded only when a GLB is opened, keeping the atelier usable even if WebGL is unsupported.
 const ThreeScene = lazy(() => import('./components/ThreeScene'));
@@ -55,7 +55,26 @@ function App() {
   useEffect(()=>{const reset=()=>setPosition({x:0,y:0});window.addEventListener("resize",reset);return ()=>window.removeEventListener("resize",reset)},[]);
   const inspectorRef=useInspector(inspector,setPosition);
   const drag = useRef<{x:number;y:number;ox:number;oy:number}|null>(null);
-  useEffect(() => saveScene(scene), [scene]);
+  const lastScene = useRef(scene);
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key === STORAGE_KEY && event.newValue && event.storageArea === localStorage) {
+        // Trigger a fresh read without discarding pending local edits.
+        setScene(current => ({ ...current }));
+      }
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  useEffect(() => {
+    const saved = saveScene(scene, lastScene.current);
+    lastScene.current = saved;
+    if (saved !== scene) {
+      // Earlier undo snapshots predate another tab's changes.
+      setHistory([]);
+      setScene(saved);
+    }
+  }, [scene]);
   const selected = useMemo(() => scene.objects.find((item) => item.id === scene.selected)!, [scene]);
   const modelActive=Boolean(modelUrl && !v6Images.length);
   const target=modelActive?meshSelection:null;
@@ -106,10 +125,16 @@ function App() {
       setModelMessage('Velg en .glb-fil under 100 MB.');return;
     }
     const id=++importId.current;
-    const magic=await file.slice(0,4).text();
+    const header=new DataView(await file.slice(0,20).arrayBuffer());
     if(id!==importId.current)return;
-    if(magic!=='glTF') {
+    if(header.byteLength<4 || header.getUint32(0,true)!==0x46546c67) {
       setModelMessage('Filen ser ikke ut til å være en gyldig GLB. Eksporter som glTF Binary i Blender.');return;
+    }
+    // Reject truncated GLBs before unmounting the current camera and inspector.
+    if(header.byteLength<20 || header.getUint32(4,true)!==2 ||
+       header.getUint32(8,true)!==file.size || header.getUint32(16,true)!==0x4e4f534a ||
+       header.getUint32(12,true)>file.size-20){
+      setModelMessage('Ufullstendig GLB. Ingen lagret modell ble erstattet.');return;
     }
     pending.current={file,previous:pending.current?pending.current.previous:modelBlob};
     setMeshList([]);setInspector(false);setCalibrate(false);setModelBlob(file);setMeshSelection(null);setV6Images([]);

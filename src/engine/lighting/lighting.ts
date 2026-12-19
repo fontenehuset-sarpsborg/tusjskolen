@@ -49,6 +49,12 @@ export function rig(
     .multiplyScalar(size * 1.6)
     .add(focus);
   const shadow = windowLight.shadow;
+  // Each import creates a rig with fixed geometry and window direction.
+  // Camera zoom, opaque surface colours and light intensity do not change depth.
+  shadow.autoUpdate = false;
+  const casters = new Uint8Array(parts.length);
+  const invalidateShadow = () => { shadow.needsUpdate = true; };
+  renderer.domElement.addEventListener('webglcontextrestored', invalidateShadow);
   Object.assign(shadow.camera, {
     left: -size * 0.65,
     right: size * 0.65,
@@ -98,8 +104,19 @@ export function rig(
         shadow.map = null;
         shadow.mapSize.set(res, res);
       }
-      renderer.shadowMap.enabled = windowLight.castShadow =
-        s.shadows !== 'Av' && s.lights.window.enabled;
+      const enabled = s.shadows !== 'Av' && s.lights.window.enabled;
+      if (enabled) {
+        if (!shadow.map || !windowLight.castShadow) invalidateShadow();
+        for (let i = 0; i < parts.length; i++) {
+          const mesh = parts[i].mesh;
+          const casts = Number(mesh.visible && mesh.castShadow);
+          if (casters[i] !== casts) {
+            casters[i] = casts;
+            invalidateShadow();
+          }
+        }
+      }
+      renderer.shadowMap.enabled = windowLight.castShadow = enabled;
       fill.intensity = 0.14 + s.artistic * 0.008;
       renderer.toneMappingExposure = 0.48 + s.light * 0.009;
       lights.extra.position
@@ -146,6 +163,9 @@ export function rig(
           });
       }
     },
-    dispose: () => shadow.dispose(),
+    dispose() {
+      renderer.domElement.removeEventListener('webglcontextrestored', invalidateShadow);
+      shadow.dispose();
+    },
   };
 }

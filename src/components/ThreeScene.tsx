@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import type { SceneSettings } from '../scene/types';
 import { loadModel } from '../scene/model';
+import { bindPan, boundedPan } from '../scene/pan';
 import { describe, pick } from '../scene/pick';
 import { bedroomAnchors, cutaway, illustrationCamera, layout } from '../scene/view';
 import { Overlay } from '../engine/lineart/Overlay';
@@ -34,10 +35,14 @@ export default function ThreeScene({
   const [status, setStatus] = useState('Åpner modellen …');
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
+  const pan = useRef({ x: 0, y: 0 });
   function adjust(factor: number) {
-    zoomRef.current = factor
+    const next = factor
       ? T.MathUtils.clamp(zoomRef.current * factor, 0.45, 4)
       : 1;
+    const ratio = next / zoomRef.current;
+    zoomRef.current = Math.abs(next - 1) < 1e-8 ? 1 : next;
+    pan.current = boundedPan(pan.current.x * ratio, pan.current.y * ratio, zoomRef.current);
     setZoom(zoomRef.current);
     refresh.current();
   }
@@ -77,7 +82,7 @@ export default function ThreeScene({
     renderer.toneMapping = T.ACESFilmicToneMapping;
     const canvas = renderer.domElement;
     canvas.className = 'blenderCanvas';
-    canvas.setAttribute('aria-label','Kaninens soverom. Bruk objektlisten for å velge med tastatur.');
+    canvas.setAttribute('aria-label','Kaninens soverom. Zoom inn og dra eller bruk piltastene for å flytte utsnittet. Velg objekt med objektlisten.');
     el.prepend(canvas);
     loadModel(modelUrl)
       .then((asset) => {
@@ -104,12 +109,15 @@ export default function ThreeScene({
             frame = 0;
             const s = latest.current.settings;
             const scale = zoomRef.current * (s.illustration ? 1.08 : 1);
-            layout(camera, el, scale);
+            const { x, y } = pan.current;
+            layout(camera, el, scale, x, y);
+            canvas.dataset.pannable = String(zoomRef.current > 1);
+            canvas.tabIndex = zoomRef.current > 1 ? 0 : -1;
             // Distances from the center to the four ink borders in the V6 original.
-            const margin = (v: number) => Math.max(0, 50 - v * scale) + '%';
+            const margin = (v: number, shift: number) => Math.max(0, 50 - v * scale + shift * 100) + '%';
             canvas.style.clipPath = s.illustration
               ? 'inset(' +
-                [margin(44.9), margin(42.5), margin(45.4), margin(43.3)].join(
+                [margin(44.9, y), margin(42.5, -x), margin(45.4, -y), margin(43.3, x)].join(
                   ' ',
                 ) +
                 ')'
@@ -141,15 +149,16 @@ export default function ThreeScene({
           render();
         });
         observer.observe(el);
-        canvas.onclick = (e) => {
+        const unbindPan = bindPan(canvas, zoomRef, pan, render, (e) => {
           const hit = pick(e, canvas, camera, parts);
           if (hit) latest.current.onSelect(hit);
-        };
+        });
         canvas.onwheel = (e) => {
           e.preventDefault();
           adjust(Math.exp(-e.deltaY * 0.0015));
         };
         cleanup = () => {
+          unbindPan();
           observer.disconnect();
           lighting.dispose();
           asset.dispose();
