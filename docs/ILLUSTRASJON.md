@@ -2,7 +2,7 @@
 
 Nyeste publiserte modell åpnes automatisk. Under motivet står for eksempel **Standard · V10**. Ved neste besøk eller oppdatering av siden henter appen versjonsinformasjonen på nytt. Et pågående arbeid bytter dermed aldri modell midt i en økt.
 
-**Åpne GLB** lar deg prøve et eget utkast i denne økten. En vellykket import erstatter bare din tidligere lokale fil i IndexedDB. Når du åpner siden på nytt, finner du den igjen med **Åpne lokal modell**. Bruk **Til standardmodell** for å gå tilbake eller **Fjern lokal modell** for å slette den lokale kopien. Farger og innstillinger beholdes. V6-bilder er fortsatt en separat, statisk referanse.
+**Filer → Åpne GLB** lar deg prøve et eget utkast i denne økten. En vellykket import erstatter bare din tidligere lokale fil i IndexedDB. Når du åpner siden på nytt, finner du den igjen med **Åpne lokal modell**. Bruk **Til standardmodell** for å gå tilbake eller **Fjern lokal modell** for å slette den lokale kopien. Farger og innstillinger beholdes. V6-bilder er fortsatt en separat, statisk referanse.
 
 Hvis nedlastingen feiler, brukes den lagrede lokale modellen hvis den finnes. Ellers vises skissen. Velg **Prøv igjen** for å hente standardmodellen.
 
@@ -12,11 +12,11 @@ Bruk et ortografisk kamera med nodenavn «Illustrasjon». Ellers brukes første 
 
 Illustrasjonsmodus skjuler Himling, Dørvegg, Frontvegg og dørdelene foran motivet. Bakvegg og Vindusvegg beholdes. Slå av modusen for å se rått utsnitt uten strek. Rull eller bruk − og +. Trykk på prosenttallet for å tilpasse utsnittet.
 
-Originalstrek styrer synlighet fra 0 til 100 %. **Kalibrer strek** viser rutenett og rosa originalstrek. Start ved sløyfen og sammenlign så vinduskarm og lampefot. X og Y angir prosent av kameraets bredde og høyde. Skala endrer begge akser likt rundt midten. Avslutt med **Ferdig med kalibrering**. Justeringer lagres fortløpende. Nullstill strek gjenoppretter V6-verdiene. Lokale formavvik må korrigeres i Blender.
+Åpne **Visning og strek**. Originalstrek styrer synlighet fra 0 til 100 %. **Kalibrer strek** viser rutenett og rosa originalstrek. Start ved sløyfen og sammenlign så vinduskarm og lampefot. X og Y angir prosent av kameraets bredde og høyde. Skala endrer begge akser likt rundt midten. Avslutt med **Ferdig med kalibrering**. Justeringer lagres fortløpende. Nullstill strek gjenoppretter V6-verdiene. Lokale formavvik må korrigeres i Blender.
 
 ## Lys og skygger
 
-Start med **Skumring**. Åpne **Lyskilder og skygger** og slå av én lampe om gangen. Se på skuffen, sløyfen og veggen bak kaninen. Avkryssingen tenner eller slukker lyset. Knappen ved siden av velger hvilken kilde du justerer. Status over glidebryterne viser navnet og om kilden er på.
+Nye rom starter med **Dagslys**, nivå **Klassisk** og en grense på 18 tusjer. Lagrede rom beholder innstillingene sine. Velg **Skumring** for å se lyset fra lampene. Åpne **Lyskilder og skygger** og slå av én lampe om gangen. Se på skuffen, sløyfen og veggen bak kaninen. Avkryssingen tenner eller slukker lyset. Knappen ved siden av velger hvilken kilde du justerer. Status over glidebryterne viser navnet og om kilden er på.
 
 - **Vindu → Lysvinkel** flytter skyggene ved å endre høyden på den direkte lysstrålen. Sammenlign 5° og 65° i dagslys. Kamera og strek står stille.
 - **Intensitet** og **Temperatur** gjelder valgt kilde. Lampene har hver sin lysstyrke, fargetone og skygge. Fargen på lampeskjermen påvirker hvordan selve skjermen lyser.
@@ -38,14 +38,21 @@ Lys, indirekte refleksjoner og temperaturer er kunstneriske tilnærminger. Fylll
 
 ## Kast terningen
 
-**Kast terningen** står øverst i verktøypanelet. Du kan fortsette å kaste så lenge du vil. Appen setter sammen en ny palett for hvert kast med utgangspunkt i de digitale fargeprøvene for Ohuhu Honolulu 72. Du får nye forslag også etter kast nummer 12. Med et begrenset tusjsett kan en kombinasjon dukke opp igjen, særlig når du har låst mange flater.
+Trykk **Nye farger**. Finner du en dyne du liker, trykker du på **Dyne** under **Behold ved kast**. Kast en gang til for å prøve andre farger rundt den. Bruk **Angre** og **Gjør om** for å sammenligne de to forslagene. Du kan også bruke Ctrl eller Cmd + Z og legge til Shift for å gjøre om. På Windows virker Ctrl + Y også.
 
-Dyna gir hovedfargen. Sløyfa gir en kontrast som går igjen på veska, i bildet og på blomstene. Pute, seng og gardin henter roligere toner fra disse to fargene. Teksten under terningen beskriver dyna og sløyfa ved siste kast for hele rommet. De fem prikkene viser gjeldende grunnfarger på dyne, sløyfe, seng, pute og gardin før belysning. De følger også manuelle endringer.
+Første gang er bare **Farger** valgt. Åpne **Valg** ved terningen og kryss av for det du vil variere. Valgene huskes i nettleseren, også når du angrer et kast.
 
-- Velg **Lys** ved terningen for å beholde stemningen og alle lyskildene. Du kan for eksempel velge Natt, låse lyset og kaste igjen. Vanlige kast velger blant Morgen, Dagslys, Skumring og Julelys.
-- Klikk en del du vil beholde og lås den i objektvinduet. Prøv å låse fargen på dyna og kast på nytt. Appen bruker den låste fargen når den velger farger rundt den. Du kan fortsatt endre låste deler selv. Håndplukket messing er fortsatt mulig. Bruk **Randomiser ulåste valg** i objektvinduet for å prøve bare ett objekt eller én kategori.
-- Velg **Angre** for å gå tilbake ett kast. Fargevalg, låser og de siste kombinasjonene lagres i nettleseren. Eldre lagrede rom kan åpnes som før. Angreloggen gjelder den åpne økten.
-- Åpne **Tusjguide → Tusjlag** for å vurdere hvilke flater du kan spare som papir, og hvor fargene overlapper. Dyna og kaninen får normalt Klassisk, mindre detaljer får ofte Enkel. Lås vanskelighetsgraden for å beholde ditt eget valg. Grensen for antall tusjer beholdes gjennom alle kast.
+| Valg | Hva som kan endre seg |
+| --- | --- |
+| Farger | Nye kombinasjoner fra Ohuhu Honolulu 72. Dyna gir hovedfargen. Sløyfa gir en kontrast som går igjen i små detaljer. Med et begrenset sett og mange låser kan farger gjenta seg. |
+| Lys | En annen stemning med nye lampeinnstillinger. La dette være av hvis du har justert lyset selv. |
+| Materialer | Forslag som passer til flaten, for eksempel ulike tekstiler på dyna. Noen flater har bare ett anbefalt materiale. |
+| Nivå | Hvor mange tusjer guiden kan foreslå per flate. Grensen for hele motivet beholdes. |
+
+- **Alt** gir knappen **Overrask meg**. **Bare farger** tar deg tilbake til standarden. Velg **Ferdig** og trykk på terningen når du vil prøve.
+- De fem fargeprøvene viser grunnfarger før belysning. Trykk for å låse eller låse opp. **Sløyfe** omfatter begge halvdelene og knuten. **Seng** omfatter begge gavlene. Stiplet ramme betyr at bare noen deler eller egenskaper er låst. En kategorilås endres i objektvinduet under **Alle**.
+- Vil du bare endre én ting, trykk på den i bildet og velg **Ny farge**, **Nytt materiale** eller **Nytt nivå** i riktig fane. **Fra siste kast** lar deg hente en av fargene fra det siste fargeforslaget for rommet.
+- Åpne **Tusjguide → Tusjlag** for å se hvor fargene kan overlappe og hvilke flater du kan spare som papir. Trykk på en tusjkode for å gå direkte til det trinnet.
 
 Guiden velger tusjer ut fra lys, skygger, aktiv papirprofil og tusjgrense. Kodene i et forslag kan derfor avvike fra grunnfargene i 3D. Prøv fargene på eget papir før du fyller store områder.
 
@@ -94,7 +101,7 @@ Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_te
 3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Det lilla omrisset markerer feltet du skal arbeide med. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
 4. Spar markerte høylys. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Bruk det hvite papiret til høylys.
 5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av.
-6. Juster **Tusjgrense** fra 3 til 72 for hele bildet. En lav grense gjør at flere flater deler tusj, og noen trinn kan gå sammen. Åpne listen under glidebryteren for å finne tusjene. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
+6. Juster **Tusjgrense** fra 3 til 72 for hele bildet. En lav grense gjør at flere flater deler tusj, og noen trinn kan gå sammen. Åpne **Finn fram** for å se hele tusjlisten. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
 7. Velg **Tusjlag** (**Lag** på smal skjerm). Trykk direkte i motivet for å finne trinnet for akkurat det stedet. Bruk **Til trinn** og pilene for å bygge opp den valgte flaten. Resten av motivet forblir ferdig. **Overlapp** viser med lilla omriss hvor to tusjer legges over hverandre. Knappen vises bare hvis trinnet inneholder slike områder. **Ferdig** viser hele resultatet.
 8. **Last ned arbeidsark** gir en lokal HTML-fil med det ferdige motivet, en øvelse for valgt flate, tusjliste med avkryssing og rekkefølge for hver flate. Åpne filen i en nettleser og skriv ut med Ctrl+P eller Cmd+P. Skriv ut side 2 for bare øvelsen. Arket inneholder et bilde av motivet og navn fra modellen. GLB-filen følger ikke med. Last ned på nytt etter endringer.
 

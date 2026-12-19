@@ -79,7 +79,10 @@ def review(page):
     page.goto(url)
     loc = page.locator
     button = lambda name: page.get_by_role('button', name=name, exact=True)
+    button('Filer').click()
     expect(button('Åpne GLB')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(button('Filer')).to_be_focused()
     file = json.loads(Path('dist/models/latest.json').read_text())['file']
     version = file.split('_v')[1].split('-')[0]
     standard = 'Standard · V'+version
@@ -89,6 +92,7 @@ def review(page):
     expect(button('Åpne lokal modell')).to_have_count(0)
     if args.shots:
         page.set_viewport_size(dict(width=1440,height=900))
+        page.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))))")
         page.screenshot(path=args.shots / 'Standard.png')
     print('PASS automatic startup, '+standard+', camera and line art')
     for width in [320, 390, 844, 1440]:
@@ -111,35 +115,70 @@ def review(page):
         return page.evaluate('JSON.parse(localStorage.getItem("tusjskolen-v01"))')
 
     previous = settings()
-    light_lock = button('Behold lyset ved terningkast')
-    light_lock.click()
+    assert previous['mood'] == 'Dagslys' and previous['markerLimit'] == 18
+    assert all(o['difficulty']=='Klassisk' for o in previous['objects'])
+    cast = loc('.diceRow .fullButton')
+    expect(cast).to_have_text('Nye farger')
+    expect(loc('.anchorRow i')).to_have_count(5)
     for i in range(2):
-        button('Kast terningen for hele scenen').click()
-        expect(loc('.rollResult i')).to_have_count(5)
+        if i:
+            button('Valg for terningen').click()
+            for field in ['Materialer', 'Nivå']:
+                loc('#roll-options').get_by_label(field,exact=True).check()
+            button('Ferdig').click()
+        cast.click()
         page.wait_for_function('n=>JSON.parse(localStorage.getItem("tusjskolen-v01")).paletteHistory?.length===n',arg=i+1)
         rolled = settings()
-        assert rolled['materialOverrides']['rabbit'] == 'Pels'
-        assert rolled['lights'] == previous['lights']
-        assert rolled['markerLimit'] == previous['markerLimit']
+        if i:
+            assert rolled['materialOverrides']['rabbit'] == 'Pels'
+        else:
+            assert rolled.get('materialOverrides') == previous.get('materialOverrides')
+            assert [o['difficulty'] for o in rolled['objects']] == [o['difficulty'] for o in previous['objects']]
+        for field in ('lights','mood','markerLimit'):
+            assert rolled[field] == previous[field]
         assert len(set(rolled['paletteHistory'])) == i+1
         assert rolled['meshOverrides']['Lukkede øyne']['color'] is None
-        expect(loc('.rollResult span')).to_have_text(rolled['paletteTitle'])
+        expect(loc('.paletteHeading h2')).to_have_text(rolled['paletteTitle'])
         colors = rolled['colorOverrides']
         bow = rolled['meshOverrides']['Sløyfe']['color']
-        swatches = loc('.rollResult i').evaluate_all("els=>els.map(el=>el.title.split(' · ').pop())")
+        swatches = loc('.anchorRow button').evaluate_all("els=>els.map(el=>el.title.split(' · ').pop())")
         assert swatches == [colors['blanket'], bow, colors['bed'], colors['pillow'], colors['curtain']]
+    pin = button('Behold sløyfe ved kast')
+    pin.click()
+    expect(pin).to_have_attribute('aria-pressed','true')
+    pinned = settings()
+    button('Valg for terningen').click()
+    button('Bare farger').click()
+    button('Ferdig').click()
+    cast.click()
+    page.wait_for_function('()=>JSON.parse(localStorage.getItem("tusjskolen-v01")).paletteHistory.length===3')
+    after = settings()
+    for name in ['Sløyfe','Sløyfe.001','Sløyfeknute']:
+        assert after['meshOverrides'][name]['locked'] and after['meshOverrides'][name]['color']==bow
     if args.shots:
+        page.wait_for_timeout(300)
         page.screenshot(path=args.shots / 'Terning.png')
-    for _ in range(3):
-        page.get_by_title('Angre').click()
-    expect(light_lock).to_have_attribute('aria-pressed','false')
-    expect(loc('.rollResult')).to_have_count(0)
+    button('Angre').click()
+    assert settings() == pinned
+    button('Gjør om').click()
+    assert settings() == after
+    for _ in range(4):
+        button('Angre').click()
     assert settings() == previous
-    print('PASS two new palettes, protected details, light lock and exact undo')
+    expect(cast).to_have_text('Nye farger')
     button('Natt').click()
+    expect(button('Gjør om')).to_be_disabled()
     page.keyboard.press('Control+z')
-    expect(loc('.moods .active')).to_have_text('Skumring')
+    expect(loc('.moods .active')).to_have_text('Dagslys')
+    print('PASS colours only, opt-in fields, locks across bow parts, exact undo and redo')
+    button('Skumring').click()
     button('Vis objektliste').click()
+    button('Dyne').click()
+    button('Lås farge ved terningkast').click()
+    page.keyboard.press('Escape')
+    expect(button('Behold dyne ved kast')).to_have_attribute('aria-pressed','mixed')
+    button('Angre').click()
+    expect(button('Behold dyne ved kast')).to_have_attribute('aria-pressed','false')
     button('Kanin').focus()
     page.keyboard.press('Enter')
     expect(loc('.inspector')).to_be_focused()
@@ -311,7 +350,7 @@ def review(page):
         button(mood).click()
         shot(mood)
     button('Dagslys').click()
-    loc('summary').click()
+    page.get_by_text('Lyskilder og skygger',exact=True).click()
     shadow = loc('.controls select')
     shadow.select_option('Av')
     shot('Uten-skygger')
@@ -358,7 +397,7 @@ def review(page):
     shot('Vegglampe')
     shadow.select_option('Normal')
     contact.fill('74')
-    loc('summary').click()
+    page.get_by_text('Lyskilder og skygger',exact=True).click()
     print('PASS window angle, fixed ink, contact and two independent lamp shadows')
     button('Skumring').click()
     page.get_by_title('Zoom ut').click()
@@ -392,11 +431,11 @@ def review(page):
     button('Alle · Kanin').click()
     page.get_by_title('Lås objekt',exact=True).click()
     button('Kun dette objektet').click()
-    expect(button('Randomiser ulåste valg')).to_be_disabled()
+    expect(button('Ny farge')).to_be_disabled()
     page.get_by_title('#6d91a4').click()
     expect(loc('input[type=color]')).to_have_value('#6d91a4')
     page.get_by_title('Lukk').click()
-    button('Kast terningen for hele scenen').click()
+    cast.click()
     pick(.45,.45,'Hode')
     expect(loc('input[type=color]')).to_have_value('#6d91a4')
     page.get_by_title('Lukk').click()
@@ -422,6 +461,11 @@ def review(page):
 
     for width,height in [(320,568),(568,320)]:
         page.set_viewport_size(dict(width=width,height=height))
+        button('Valg for terningen').click()
+        expect(button('Ferdig')).to_be_in_viewport(ratio=.99)
+        expect(button('Alt')).to_be_in_viewport(ratio=.99)
+        page.keyboard.press('Escape')
+        expect(button('Valg for terningen')).to_be_focused()
         style = page.add_style_tag(content='*{font-size:22px!important}')
         assert loc('.sidebar').bounding_box()['height'] >= 120
         expect(loc('.sidebar')).to_be_in_viewport(ratio=.95)
@@ -445,12 +489,13 @@ def review(page):
         assert r['y'] >= -1 and r['y']+r['height'] <= height+1, r
         page.get_by_title('Lukk').click()
     page.set_viewport_size(dict(width=390,height=844))
+    page.get_by_text('Visning og strek',exact=True).click()
     button('Kalibrer strek').click()
     loc('[aria-label=Skala]').scroll_into_view_if_needed()
     expect(loc('.threeRoot')).to_be_in_viewport(ratio=.99)
     shot('Kalibrering')
     button('Ferdig med kalibrering').click()
-    loc('summary').click()
+    page.get_by_text('Lyskilder og skygger',exact=True).click()
     page.get_by_label('Ekstralys', exact=True).check()
     loc('[aria-label=Dybde]').scroll_into_view_if_needed()
     expect(loc('.threeRoot')).to_be_in_viewport(ratio=.99)

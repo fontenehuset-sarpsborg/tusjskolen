@@ -38,7 +38,7 @@ export const objectDefaults: ObjectSettings[] = [
     name: 'Kanin',
     color: '#d9bcae',
     material: 'Pels',
-    difficulty: 'Avansert',
+    difficulty: 'Klassisk',
     locked: { color: false, material: false, difficulty: false, all: false },
   },
   {
@@ -131,7 +131,7 @@ export const objectDefaults: ObjectSettings[] = [
   },
 ];
 export const defaultScene: SceneSettings = {
-  lights: preset('Skumring'),
+  lights: preset('Dagslys'),
   shadows: 'Normal',
   contact: 74,
   extraX: 30,
@@ -142,7 +142,7 @@ export const defaultScene: SceneSettings = {
   meshOverrides: {},
   colorOverrides: {},
   selected: 'blanket',
-  mood: 'Skumring',
+  mood: 'Dagslys',
   light: 65,
   artistic: 50,
   markerLimit: 18,

@@ -8,6 +8,7 @@ import type {
 import { detail, roomStyle, type Room } from './roomStyle.ts';
 import { lightingFor, nextPalette, surfaceName, type Palette, type Surface } from './palettes.ts';
 import { pick } from './harmony.ts';
+import { colorsOnly, type RollField, type RollPlan } from './dice.ts';
 import { preset } from '../engine/lighting/presets.ts';
 
 export const colorOptions = [
@@ -50,10 +51,10 @@ export function editGroup(
     const next = { ...override };
     if (rolling && override.locked) {
       // null preserves an unedited glTF slot, even when the group later has an override.
-      if (next.color === undefined) next.color = s.colorOverrides?.[id] ?? null;
-      if (next.material === undefined)
+      if (patch.color && next.color === undefined) next.color = s.colorOverrides?.[id] ?? null;
+      if (patch.material && next.material === undefined)
         next.material = s.materialOverrides?.[id] ?? null;
-      next.difficulty ??= s.objects.find((o) => o.id === id)?.difficulty;
+      if (patch.difficulty) next.difficulty ??= s.objects.find((o) => o.id === id)?.difficulty;
     } else {
       if (patch.color) delete next.color;
       if (patch.material) delete next.material;
@@ -79,69 +80,123 @@ export function allLocked(locks:Locks) {
   return locks.all || (locks.color && locks.material && locks.difficulty);
 }
 
-function unlocked(locks: Locks | undefined, style: MeshOverride) {
+function filterFields(locks:Locks, plan:RollPlan) {
   return {
-    ...(!locks?.color && {color:style.color}),
-    ...(!locks?.material && {material:style.material}),
-    ...(!locks?.difficulty && {difficulty:style.difficulty}),
+    color:plan.color && !locks.all && !locks.color,
+    material:plan.material && !locks.all && !locks.material,
+    difficulty:plan.difficulty && !locks.all && !locks.difficulty,
   };
 }
 
-function dress(s:SceneSettings, o:ObjectSettings, names:readonly string[], p:Palette, room:Room) {
-  const {id,locked} = o;
-  if (allLocked(locked)) return s;
-  const difficulty = id==='blanket' || id==='rabbit' ? 'Klassisk' :
-    pick(['Enkel','Klassisk'] as const);
-  const patch = {
-    ...(!locked.color && {color:room[id].color}),
-    ...(!locked.material && {material:room[id].material}),
-    ...(!locked.difficulty && {difficulty}),
+type Fields = ReturnType<typeof filterFields>;
+function selectedFields(active:Fields, style:MeshOverride):MeshOverride {
+  return {
+    ...(active.color && {color:style.color}),
+    ...(active.material && {material:style.material}),
+    ...(active.difficulty && {difficulty:style.difficulty}),
   };
-  const next = editGroup(s,id,patch,true);
-  // editGroup already cloned the individual edits in this category. Protect
-  // locked originals before filling special roles within the same group.
-  for (const name of names) {
-    if (classifyBlenderObject(name)!==id || next.meshOverrides[name]?.locked) continue;
-    const extra = detail(name,p);
+}
+
+// Compare the resolved values. Moving a value from a group to one mesh
+// should never consume an undo step or count as a fresh palette.
+function changed(a:SceneSettings, b:SceneSettings, id:SceneObjectId, name:string, field:RollField) {
+  function value(s:SceneSettings) {
+    const override=s.meshOverrides?.[name]?.[field];
+    if (override!==undefined) return override;
+    if (field==='color') return s.colorOverrides?.[id] ?? null;
+    if (field==='material') return s.materialOverrides?.[id] ?? null;
+    return s.objects.find(o=>o.id===id)?.difficulty;
+  }
+  return value(a)!==value(b);
+}
+
+function dress(s:SceneSettings, o:ObjectSettings, names:readonly string[], p:Palette, room:Room,
+               plan:RollPlan, singleGroup=false) {
+  const {id,locked}=o;
+  const active=filterFields(locked,plan);
+  const members=names.filter(n=>classifyBlenderObject(n)===id && !s.meshOverrides?.[n]?.locked);
+  if (!Object.values(active).some(Boolean) || (names.length && !members.length)) return s;
+  const difficulty=singleGroup ? nextLevel(o.difficulty) :
+    id==='blanket' || id==='rabbit' ? 'Klassisk' : pick(['Enkel','Klassisk'] as const);
+  const patch={
+    ...(active.color && {color:room[id].color}),
+    ...(active.material && {material:room[id].material}),
+    ...(active.difficulty && {difficulty}),
+  };
+  const next=editGroup(s,id,patch,true);
+  for (const name of members) {
+    const extra=detail(name,p);
     if (!extra) continue;
-    const fields = unlocked(locked,{...extra,difficulty:'Enkel'});
-    next.meshOverrides[name] = {...next.meshOverrides[name],...fields};
+    const fields=selectedFields(active,{...extra,difficulty:singleGroup?difficulty:'Enkel'});
+    next.meshOverrides[name]={...next.meshOverrides[name],...fields};
+  }
+  if (members.length && !members.some(name=>fields.some(f=>active[f] && changed(s,next,id,name,f)))) return s;
+  return next;
+}
+
+const fields:RollField[]=['color','material','difficulty'];
+const nextLevel=(current?:ObjectSettings['difficulty'])=>
+  pick((['Enkel','Klassisk','Avansert'] as const).filter(level=>level!==current));
+
+export function rollScene(s:SceneSettings, meshes:readonly Surface[] = [], plan:RollPlan=colorsOnly) {
+  const {chosen,title,history,primary,accent}=nextPalette({...s,keepLighting:!plan.lighting},meshes,
+    plan.color ? undefined : null);
+  const names=meshes.map(surfaceName);
+  let next=s;
+  if (plan.color || plan.material || plan.difficulty) {
+    const room=roomStyle(chosen,{},primary);
+    next=s.objects.reduce((state,o)=>dress(state,o,names,chosen,room,plan),s);
+  }
+  const freshColor=plan.color && next!==s && (!names.length ?
+    next.colorOverrides!==s.colorOverrides : names.some(name=>{
+      const id=classifyBlenderObject(name);
+      return id && changed(s,next,id,name,'color');
+    }));
+  if (freshColor) next={...next,paletteHistory:history,paletteTitle:title};
+  if (plan.lighting) {
+    let mood=lightingFor(primary,accent);
+    if (mood===s.mood) mood=mood==='Dagslys'?'Morgen':'Dagslys';
+    next={...next,mood,lights:preset(mood)};
   }
   return next;
 }
 
-export function rollScene(s:SceneSettings, meshes:readonly Surface[] = []) {
-  const {chosen,title,history,primary,accent} = nextPalette(s,meshes);
-  const names = meshes.map(surfaceName);
-  const room = roomStyle(chosen,{},primary);
-  const next = s.objects.reduce((state,o)=>dress(state,o,names,chosen,room),s);
-  const mood = lightingFor(primary,accent);
-  if (next===s && (s.keepLighting || mood===s.mood)) return s;
-  return {
-    ...next,
-    ...(next!==s && {paletteHistory:history,paletteTitle:title}),
-    ...(!s.keepLighting && {mood,lights:preset(mood)}),
-  };
+function currentMaterial(s:SceneSettings, group:ObjectSettings, surface?:Surface) {
+  const override=surface && s.meshOverrides?.[surfaceName(surface)]?.material;
+  const original=typeof surface==='object' && 'originalMaterial' in surface && typeof surface.originalMaterial==='string'
+    ? surface.originalMaterial : group.material;
+  return (override===undefined ? s.materialOverrides?.[group.id] : override) ?? original;
 }
 
-export function rollGroup(s:SceneSettings, id:SceneObjectId, meshes:readonly Surface[]) {
-  const o = s.objects.find(o=>o.id===id);
-  if (!o || allLocked(o.locked)) return s;
-  const {chosen,primary} = nextPalette(s,meshes,id);
-  return dress(s,o,meshes.map(surfaceName),chosen,roomStyle(chosen,s.colorOverrides,primary));
+export function rollGroup(s:SceneSettings, id:SceneObjectId, meshes:readonly Surface[], field:RollField='color') {
+  const o=s.objects.find(o=>o.id===id);
+  if (!o || o.locked.all || o.locked[field]) return s;
+  const {chosen,primary}=nextPalette({...s,keepLighting:true},meshes,id);
+  const plan={...colorsOnly,color:false,[field]:true};
+  // A prior single-mesh edit can differ from the category. Ignore fixed
+  // details such as embroidery when choosing the main fabric to replace.
+  const member=field==='material' ? meshes.find(m=>{
+    const name=surfaceName(m);
+    return classifyBlenderObject(name)===id && !s.meshOverrides?.[name]?.locked && !detail(name,chosen);
+  }) : undefined;
+  const material=field==='material' ? currentMaterial(s,o,member) : undefined;
+  return dress(s,o,meshes.map(surfaceName),chosen,roomStyle(chosen,s.colorOverrides,primary,material),plan,true);
 }
 
-export function rollMesh(s: SceneSettings, name: string, meshes:readonly Surface[] = []) {
-  const category = classifyBlenderObject(name);
-  const locks = s.objects.find(o => o.id === category)?.locked;
-  const current = s.meshOverrides?.[name];
-  if (current?.locked || (locks && allLocked(locks))) return s;
+export function rollMesh(s:SceneSettings,name:string,meshes:readonly Surface[]=[],field:RollField='color') {
+  const category=classifyBlenderObject(name);
+  const group=s.objects.find(o=>o.id===category);
+  const current=s.meshOverrides?.[name];
+  if (current?.locked || group?.locked.all || group?.locked[field]) return s;
+  if (field==='difficulty')
+    return editMesh(s,name,{difficulty:nextLevel(current?.difficulty??group?.difficulty)});
   const mesh=meshes.find(m=>surfaceName(m)===name);
   const original=typeof mesh==='object' ? mesh.originalColor : undefined;
   const previous=(current?.color!==undefined ? current.color : category && s.colorOverrides?.[category]) ?? original;
-  const {chosen:p,primary} = nextPalette(s,meshes,category,previous);
-  const style = detail(name,p) ?? (category ? roomStyle(p,{[category]:previous},primary)[category] : {color:pick(colorOptions),material:null});
-  const patch = unlocked(locks,{...style,difficulty:pick(['Enkel','Klassisk'] as const)});
-  return Object.entries(patch).every(([key,value])=>current?.[key as keyof MeshOverride]===value)
-    ? s : editMesh(s,name,patch);
+  const {chosen:p,primary}=nextPalette({...s,keepLighting:true},meshes,category,previous);
+  const material=field==='material' && group ? currentMaterial(s,group,mesh??name) : undefined;
+  const style=detail(name,p) ?? (category ? roomStyle(p,{[category]:previous},primary,material)[category] :
+    {color:pick(colorOptions),material:null});
+  const next=editMesh(s,name,{[field]:style[field]});
+  return category && !changed(s,next,category,name,field) ? s : next;
 }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { anchors, colorsOnly, everything, toggleAnchor } from '../src/state/dice.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { editGroup, editMesh, rollScene, rollGroup, rollMesh, visibleColor } from '../src/state/edit.ts';
 import { honolulu } from '../src/engine/markers/honolulu.ts';
@@ -18,7 +19,7 @@ test('a full shuffle keeps the portrait clear, preserves details and uses the 72
   let s = defaultScene;
   const blankets = new Set();
   for (let i=0;i<12;i++) {
-    s = rollScene(s,names);
+    s = rollScene(s,names,everything);
     const materials = s.materialOverrides;
     const colors = s.colorOverrides;
     assert.ok(['Bomull','Lin','Quilt'].includes(materials.blanket));
@@ -49,6 +50,7 @@ test('a full shuffle keeps the portrait clear, preserves details and uses the 72
 test('an individual throw respects the object, even without a previous scene throw', () => {
   let s=defaultScene;
   for(let i=0;i<40;i++){
+    s=rollMesh(s,'Hode',[],'material');
     s=rollMesh(s,'Hode');
     assert.equal(s.meshOverrides.Hode.material,'Pels');
     assert.ok(['#efe4c6','#f5f5f3','#e3e8ec','#d5ccc3'].includes(s.meshOverrides.Hode.color));
@@ -64,7 +66,7 @@ test('locked details, properties, manual choices, light and budget survive throw
   s=editGroup(s,'plant',{color:'#bb8842',locked:{...locks,color:true}});
   s=editGroup(s,'table',{locked:{...locks,all:true}});
   for(let i=0;i<30;i++){
-    s=rollScene(s,names);
+    s=rollScene(s,names,{...everything,lighting:false});
     assert.equal(s.meshOverrides.Sløyfe.color,'#5486b1');
     assert.equal(s.meshOverrides.Sløyfe.material,'Silke');
     assert.equal(s.materialOverrides.blanket,'Messing');
@@ -79,7 +81,7 @@ test('locked details, properties, manual choices, light and budget survive throw
 });
 
 test('category casts keep individual embroidery and all three locks prevent empty undo entries', () => {
-  const s=rollGroup(defaultScene,'rabbit',names);
+  const s=rollGroup(defaultScene,'rabbit',names,'material');
   assert.deepEqual(Object.keys(s.materialOverrides),['rabbit']);
   assert.equal(s.materialOverrides.rabbit,'Pels');
   assert.equal(s.meshOverrides['Lukkede øyne'].material,null);
@@ -181,4 +183,88 @@ test('a locked white quilt stays distinct from fur on scene, category and mesh t
   const mesh=rollMesh(group,'Hode',names);
   assert.ok(warmGreys.includes(mesh.meshOverrides.Hode.color));
   assert.notEqual(mesh.meshOverrides.Hode.color,group.colorOverrides.rabbit);
+});
+
+test('first throw changes only colours, retaining original material slots, techniques and custom light', () => {
+  let before=editMesh(defaultScene,'Dyne • Fluffy',{material:'Silke',difficulty:'Avansert'});
+  before={...before,lights:{...before.lights,extra:{...before.lights.extra,enabled:true}}};
+  const next=rollScene(before,names);
+  assert.equal(next.mood,'Dagslys');
+  assert.equal(next.lights,before.lights);
+  assert.ok(next.colorOverrides.blanket);
+  assert.equal(next.materialOverrides,before.materialOverrides);
+  for (const [name,mesh] of Object.entries(next.meshOverrides)) {
+    assert.equal(mesh.material,before.meshOverrides[name]?.material);
+    assert.equal(mesh.difficulty,before.meshOverrides[name]?.difficulty);
+  }
+  assert.deepEqual(next.objects.map(o=>o.difficulty),before.objects.map(o=>o.difficulty));
+});
+
+test('all 16 option combinations leave excluded fields and protected parts alone', () => {
+  const bow=names.filter(n=>anchors[1].match.test(n));
+  assert.equal(bow.length,3);
+  assert.ok(!bow.some(n=>n.includes('veske')));
+  const old=toggleAnchor(rollScene(defaultScene,names,everything),bow);
+  for (let flags=0;flags<16;flags++) {
+    const plan={color:!!(flags&1),material:!!(flags&2),difficulty:!!(flags&4),lighting:!!(flags&8)};
+    const next=rollScene(old,names,plan);
+    if (!flags) assert.equal(next,old);
+    if (!plan.color) {
+      assert.deepEqual(next.colorOverrides,old.colorOverrides);
+      assert.equal(next.paletteHistory,old.paletteHistory);
+      assert.equal(next.paletteTitle,old.paletteTitle);
+    }
+    if (!plan.material) assert.deepEqual(next.materialOverrides,old.materialOverrides);
+    if (plan.lighting) assert.notEqual(next.mood,old.mood);
+    else assert.equal(next.lights,old.lights);
+    assert.equal(next.markerLimit,old.markerLimit);
+    for (const k of ['color','material','difficulty']) {
+      if (!plan[k]) assert.deepEqual(next.objects.map(o=>o[k]),old.objects.map(o=>o[k]));
+      for (const name of bow) {
+        const effective=s=>s.meshOverrides[name]?.[k] ?? s.objects.find(o=>o.id==='decor')[k];
+        assert.equal(effective(next),effective(old));
+      }
+    }
+  }
+});
+
+test('no empty undo or new palette with every colour or all meshes locked', () => {
+  const s=rollScene(defaultScene,names);
+  const fixed={...s,objects:s.objects.map(o=>({...o,locked:{...locks,color:true}}))};
+  assert.equal(rollScene(fixed,names),fixed);
+  assert.equal(rollScene(fixed,names,everything).paletteHistory,s.paletteHistory);
+  const held=toggleAnchor(s,names);
+  assert.equal(rollScene(held,names,{...everything,lighting:false}),held);
+  assert.equal(rollGroup(held,'blanket',names),held);
+  const rabbit=rollGroup(s,'rabbit',names,'material');
+  assert.equal(rollGroup(rabbit,'rabbit',names,'material'),rabbit);
+});
+
+test('individual and category material throws skip the current fabric when possible', t => {
+  t.mock.method(Math,'random',()=>0);
+  const name='Dyne • Fluffy';
+  let s=editGroup(defaultScene,'blanket',{material:'Bomull'});
+  for (let i=0;i<8;i++) {
+    const before=s.meshOverrides[name]?.material ?? s.materialOverrides.blanket;
+    s=i%2===0 ? rollMesh(s,name,names,'material') : rollGroup(s,'blanket',names,'material');
+    const after=s.meshOverrides[name]?.material ?? s.materialOverrides.blanket;
+    assert.ok(['Bomull','Lin','Quilt'].includes(after));
+    assert.notEqual(after,before);
+  }
+  const fur=editMesh(s,'Hode',{material:'Pels'});
+  assert.equal(rollMesh(fur,'Hode',names,'material'),fur);
+});
+
+test('individual dice follow the selected tab independently of whole-room settings', () => {
+  const name='Dyne • Fluffy';
+  const s=editMesh(defaultScene,name,{color:'#123456',material:'Silke',difficulty:'Avansert'});
+  for (const key of ['color','material','difficulty']) {
+    const next=rollMesh(s,name,names,key);
+    for (const other of ['color','material','difficulty']) {
+      if(key===other) assert.notEqual(next.meshOverrides[name][other],s.meshOverrides[name][other]);
+      else assert.equal(next.meshOverrides[name][other],s.meshOverrides[name][other]);
+    }
+    assert.equal(next.lights,s.lights);
+  }
+  assert.equal(rollScene(s,names,{...colorsOnly,color:false}),s);
 });

@@ -19,8 +19,15 @@ function contrast(options:string[], neighbour:string, fallback:string, previous?
   return choices.length ? fresh(choices,previous) : fallback;
 }
 
-export function roomStyle(p: Palette, previous:Partial<Record<SceneObjectId,string>>={}, main?:Tone) {
-  const textile = pick(['Bomull','Lin','Bomull','Quilt']);
+export function roomStyle(p: Palette, previous:Partial<Record<SceneObjectId,string>>={}, main?:Tone, previousMaterial?:string) {
+  // Only targeted material throws exclude a finish. Keep repeats as weights.
+  function options(...materials:string[]) {
+    if (!previousMaterial) return materials;
+    const others=materials.filter(m=>m!==previousMaterial);
+    return others.length ? others : materials;
+  }
+  const vary=(code:string,...materials:string[])=>finish(code,...options(...materials));
+  const textile = pick(options('Bomull','Lin','Bomull','Quilt'));
   const rug = contrast([p.drape,p.pillow],p.ribbon,'E22',previous.rug);
   const slippers = contrast([p.quilt,p.pillow,p.drape],rug,rug==='E22' ? p.frame : 'WG10',previous.slippers);
   const table = contrast([p.frame,p.drape],p.wood,'E22',previous.table);
@@ -29,22 +36,22 @@ export function roomStyle(p: Palette, previous:Partial<Record<SceneObjectId,stri
   const fur=main && main.L>.90 ? ['YGY11','WG26'] : veryLight ? ['WG10','WG10','WG10','BV31'] : ['E22','WG10','WG10','BV31'];
   const coat=fresh(fur,previous.rabbit);
   return {
-    wall:finish(p.wall,'Matt maling','Kalkmaling'),
+    wall:vary(p.wall,'Matt maling','Kalkmaling'),
     window:finish(fresh(['E22','YGY11'],previous.window), 'Malt tre'),
     bed:finish(p.frame,'Malt tre'),
     blanket:finish(p.quilt,textile),
     rabbit:finish(coat, 'Pels'),
-    pillow:finish(p.pillow,'Bomull','Fløyel','Lin'),
-    table:finish(table,'Malt tre','Bjørk'),
+    pillow:vary(p.pillow,'Bomull','Fløyel','Lin'),
+    table:vary(table,'Malt tre','Bjørk'),
     lamp:finish(fresh(['E22','Y07','YR17'],previous.lamp), 'Tekstilskjerm'),
     plant:finish(p.leaf, 'Blader'),
-    towel:finish(fresh([p.pillow,p.drape],previous.towel), 'Frotté','Lin'),
-    slippers:finish(slippers, 'Pels','Ull'),
-    decor:finish(p.wood, 'Bjørk','Eik'),
-    bag:finish(bag, 'Bomull','Lin'),
-    rug:finish(rug, 'Ull','Bomull'),
-    curtain:finish(p.drape,'Lin','Bomull'),
-    floor:finish(p.wood,'Eik','Bjørk','Furu'),
+    towel:vary(fresh([p.pillow,p.drape],previous.towel), 'Frotté','Lin'),
+    slippers:vary(slippers, 'Pels','Ull'),
+    decor:vary(p.wood, 'Bjørk','Eik'),
+    bag:vary(bag, 'Bomull','Lin'),
+    rug:vary(rug, 'Ull','Bomull'),
+    curtain:vary(p.drape,'Lin','Bomull'),
+    floor:vary(p.wood,'Eik','Bjørk','Furu'),
   } satisfies Record<SceneObjectId,{color:string;material:string}>;
 }
 

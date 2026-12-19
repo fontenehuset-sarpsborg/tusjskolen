@@ -56,6 +56,8 @@ export function Controls({
   }
   return (
     <div className="controls">
+      <details className="lineDetails" onToggle={e=>{if(!e.currentTarget.open)setCalibrate(false);}}>
+        <summary>Visning og strek</summary>
       <label>
         <input
           type="checkbox"
@@ -114,6 +116,7 @@ export function Controls({
           )}
         </>
       )}
+      </details>
       <details>
         <summary>Lyskilder og skygger</summary>
         {(Object.keys(labels) as Source[]).map((key) => (

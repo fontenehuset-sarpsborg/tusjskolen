@@ -7,7 +7,9 @@ import { saveSheet } from '../engine/markers/sheet';
 import './markers.css';
 
 export function GuideButton({ open }: { open: () => void }) {
-  return <button className="guideOpen" onClick={open}><PenTool size={16} />Tusjguide<ArrowRight size={15}/></button>;
+  return <button className="guideOpen" aria-label="Tusjguide" title="Se tusjkoder og følg trinnene på papir" onClick={open}>
+    <PenTool size={16}/>Tusjguide<small>Se koder</small><ArrowRight size={15}/>
+  </button>;
 }
 
 export function GuideToolbar({ guide }: { guide: Guide }) {
@@ -17,8 +19,7 @@ export function GuideToolbar({ guide }: { guide: Guide }) {
     <button aria-label="Forrige trinn" disabled={!step} onClick={() => go(step-1)}><ArrowLeft size={16}/></button>
     {(['Trinn','Tusjlag','Alle tusjer','3D'] as const).map(v =>
       <button key={v} aria-label={v} aria-pressed={v === view} onClick={() => setView(v)}>
-        <span className="longLabel">{v}</span>
-        <span className="shortLabel">{v === 'Tusjlag' ? 'Lag' : v === 'Alle tusjer' ? 'Kart' : v}</span>
+        {v === 'Alle tusjer' ? <><span className="longLabel">{v}</span><span className="shortLabel">Kart</span></> : v}
       </button>)}
     <button aria-label="Neste trinn" disabled={step === recipe.steps.length-1} onClick={() => go(step+1)}><ArrowRight size={16}/></button>
   </div>;
@@ -68,13 +69,28 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
   const previewHint = guide.layerMode === 'progress' ? 'Valgt flate til og med trinn ' + (i+1) + '.' :
     guide.layerMode === 'overlap' ? 'Lilla omriss viser hvor fargene overlapper.' :
     'Simulert på papir. Trykk i bildet for å velge trinn.';
+  const area = Math.round(100 * current.count / r.count) || '<1';
+  const hint = layers ? previewHint : view === 'Trinn'
+    ? (pen ? 'Fargelegg' : 'Spar papiret') + ' innenfor lilla omriss · ' + area + ' %.'
+    : view === '3D' ? 'Du ser lyset i 3D. Velg Trinn for å fortsette.'
+    : 'Trykk på en flate i fargekartet for å se trinnene.';
   return <div className="markerGuide" ref={panel}>
-    <div className="guideTitle">OHUHU HONOLULU 72</div>
-    {paperButton}
-    <select aria-label="Velg flate" value={r.id} onChange={e => guide.select(plan.recipes.find(v => v.id === +e.target.value)!)}>
+    <div className="guideTitle">Ohuhu Honolulu 72<span>Trykk på en flate i bildet</span></div>
+    <select aria-label="Velg flate" title="Velg flate med originalmateriale" value={r.id} onChange={e => guide.select(plan.recipes.find(v => v.id === +e.target.value)!)}>
       {plan.recipes.map(v => <option key={v.id} value={v.id}>{v.name}{v.material && ' · ' + v.material}</option>)}
     </select>
-    <div className="guideMeta">{r.difficulty} · {r.finish || 'Original'} · {mood}</div>
+    <div className="guideMeta">{r.difficulty} · {r.finish || 'Original'}{r.finish && r.finish !== r.material && ' valgt'} · {mood}</div>
+    <div role="group" aria-label="Oppskrift" className="guideSteps">
+      {r.steps.map((s,j) => {
+        const code = s.pen?.code ?? 'Papir';
+        const label = `${j+1}. ${s.label} ${code}`;
+        return <button key={j} title={label} aria-label={label}
+          aria-pressed={(view === 'Trinn' || layers) && i === j} onClick={()=>guide.go(j)}>
+          <span>{j+1}<i style={{background:s.pen?.hex || '#fff'}}/></span>
+          <b>{code}</b>
+        </button>;
+      })}
+    </div>
     <div className="instruction" aria-live="polite">
       <div className="inkCard">
         <i style={{background:pen?.hex || '#fff'}}/>
@@ -89,24 +105,19 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
         {lesson.measured && <> · <i style={{background:lesson.measured}}/>Målt lagprøve</>}
       </small>}
       <p>{lesson.text}</p>
-      <small>{layers ? previewHint : view === 'Trinn' ? 'Lilla omriss · ' + (Math.round(100 * current.count / r.count) || '<1') + ' % av flaten.' : view === '3D' ? 'Du ser lyset i 3D. Velg Trinn for å fortsette.' : 'Hele motivet med foreslåtte tusjfarger.'}</small>
+      <small>{hint}</small>
     </div>
     {layers && <InkControls guide={guide} change={changeInk}/>}
-    <div role="group" aria-label="Oppskrift" className="guideSteps">
-      {r.steps.map((s,j) => <button key={j} aria-pressed={(view === 'Trinn' || layers) && i === j} onClick={()=>guide.go(j)}>
-        <i style={{background:s.pen?.hex || '#fff'}}/><span>{j+1}. {s.label}</span>
-        <b>{s.pen?.code ?? 'Papir'}</b>
-      </button>)}
-    </div>
     <div className="budget">
-      <label htmlFor="guideLimit">Tusjgrense <b>{limit}</b></label>
-      <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => change(+e.target.value)}/>
       <details>
-        <summary>{plan.pens.length} tusjer i hele motivet</summary>
+        <summary>Finn fram {plan.pens.length} {plan.pens.length===1 ? 'tusj' : 'tusjer'} til motivet</summary>
         <div className="penList">{plan.pens.map(p => <div key={p.code}><i style={{background:p.hex}}/><b>{p.code}</b><span>eldre {p.old}</span></div>)}</div>
       </details>
+      <label htmlFor="guideLimit">Tusjgrense <b>{limit}</b></label>
+      <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => change(+e.target.value)}/>
     </div>
     <button className="guideSave" onClick={()=>saveSheet(plan,mood,line,ink,r)}><Download size={15}/> Last ned arbeidsark</button>
+    {paperButton}
     <p className="caution">Prøv fargene på samme papir først. Skjermfargene er anslag. Blender 0 er fargeløs og kan flytte blekk. Spar hvitt papir til høylys.</p>
   </div>;
 }

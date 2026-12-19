@@ -172,3 +172,17 @@ Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekr
 **Feil rettet underveis.** Like tekstilvalg kunne gi tomt utvalg for tøflene. Låst hodegavl kunne binde fotgavlen ved enkeltkast. Ved låst lys dyne kunne pelsen få samme farge. Det finnes nå egne regresjonstester for disse situasjonene. 14 kast med låst rosa dyne og nattlys ga 14 ulike rom på mobil. På 480 × 320 var deler av motivet skjult bak panelet. Landskapsvisningen starter nå ved 480 piksler.
 
 **Neste runde.** Prøv kalibrerte farger på eget papir. Vurder spesielt overgangene i mørke scener med få tusjer. Ved låst Natt og seks tusjer fikk omtrent 31 % av dyna svart 120 i ett forsøk. Enkelte brune dyner og lyse gardiner kan fortsatt gi lignende uttrykk, selv om fargekodene er forskjellige.
+
+## 19. desember 2026 · arbeidsflate og terning fra 08224e8
+
+**Utgangspunkt.** I V10 endret første kast med startverdi 1234 grunnfargen på 88 av 112 synlige, kategoriserte objektdeler. Det endret også 81 materialer, 73 nivåer og lysriggen. Egen silke, avansert teknikk og ekstralys forsvant ved et nytt kast. På en skjerm på 390 × 844 lå de første tusjkodene i Tusjlag under skjermkanten.
+
+**Valgt standard.** Nye rom starter i Dagslys med Klassisk og opptil 18 tusjer. Eldre lagrede valg beholdes. Terningen starter med bare farger. Samme test ga igjen 88 fargeendringer, ingen material- eller nivåendringer og samme lys. Prøv også med egen lampe og manuelt valgt materiale. Å bytte terningvalg skal ikke ta en plass i angreloggen.
+
+**Fem gjennomganger.** Agentene undersøkte mobil og tastatur, utforsking og sammenligning av forslag, låser og lagring, tusjguide og 3D-treff. 384 testkast dekket alle 16 kombinasjoner av avkrysninger, inkludert tomt valg i motoren. Testen av et låst objekt ved kategorikast ble gjentatt for hvert felt. I en egen serie på 400 materialkast på flater med flere gyldige valg gikk antall umiddelbare gjentakelser fra 192 til 0. Hele rommet beholder de tidligere materialvektene når materialer er valgt.
+
+**Rettet underveis.** Ved 320 × 568 forsvant «Ferdig» utenfor synlig område. Ved 480 × 320 ble «Tusjguide» delt i tre. Valgene åpnes nå i et eget vindu, og knappene er kontrollert på nytt. En fargelås på kategorien Dyne så ulåst ut i hurtigvalget. Det vises nå en stiplet lås. Ved åpning av objektvinduet var det ingen overlapp med tegneflaten i de elleve skjermstørrelsene som ble kontrollert. Kontroll av 10 objektklikk og 32 treff i guiden ved to zoomnivåer med og uten skygger besto.
+
+**Gjenta.** Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekrok_v10.glb --shots /tmp/tusj-bilder`. Velg «Nye farger», lås sløyfa, kast igjen og sammenlign med «Angre» og «Gjør om». Begge halvdelene og knuten skal være bevart uten å låse veska. Prøv så «Valg», bare «Lys», lukk og last på nytt. Sammenlign lagret farge, materiale og nivå før og etter «Nytt lys».
+
+**Neste runde.** Prøv med nye brukere og en fysisk mobiltelefon. Undersøk om de finner avkrysningene og forstår forskjellen på stiplet og hel lås uten veiledning. På de minste mobilene må man fortsatt rulle i objektvinduet for å se alle fargene.

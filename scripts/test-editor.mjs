@@ -1,6 +1,7 @@
 // Run with node --experimental-strip-types --test scripts/test-editor.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { everything } from '../src/state/dice.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { editGroup, editMesh, rollScene } from '../src/state/edit.ts';
 import { cutaway } from '../src/scene/view.ts';
@@ -19,7 +20,7 @@ test('roll preserves original GLB slots and explicit choices independently', () 
     locked: true,
     material: 'Pels',
   });
-  const c = rollScene(b);
+  const c = rollScene(b,[],everything);
   assert.equal(c.meshOverrides['Kaninøre.001'].color, null);
   assert.equal(c.meshOverrides['Kaninøre.001'].material, null);
   assert.equal(c.meshOverrides.Hode.color, '#123456');
@@ -79,7 +80,7 @@ test('individual roll respects group locks and still permits manual edits', () =
   const a = editGroup(defaultScene,'rabbit',{locked});
   assert.equal(rollMesh(a,'Hode'),a);
   const b = editMesh(a,'Hode',{color:'#112233',difficulty:'Avansert'});
-  const c = rollMesh(editGroup(b,'rabbit',{locked:{...locked,all:false}}),'Hode');
+  const c = rollMesh(editGroup(b,'rabbit',{locked:{...locked,all:false}}),'Hode',[],'material');
   assert.equal(c.meshOverrides.Hode.color,'#112233');
   assert.equal(c.meshOverrides.Hode.difficulty,'Avansert');
   assert.ok(c.meshOverrides.Hode.material);

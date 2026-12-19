@@ -1,0 +1,116 @@
+/* Keep file operations out of the drawing and exploration loop. */
+.topbar .brandMark{display:grid;place-items:center;padding:10px;border-radius:13px}
+.headerActions button{min-height:40px;border-radius:10px}
+.headerActions button:hover:not(:disabled),.diceSettings:hover,.anchorRow button:hover:not(:disabled){background:#3c3646}
+.headerActions button:disabled{opacity:.42;cursor:default}
+.files{margin-left:6px}
+.files>button{color:#f1d4e6;background:#372c3b;border-color:#675167}
+#fileChoices{position:fixed;right:28px;top:62px;z-index:45;width:195px;background:#242531;border-radius:14px;box-shadow:0 14px 42px #0007;padding:5px;border:1px solid #514859}
+#fileChoices button{width:100%;background:transparent;border:0;font-size:13px;padding:12px}
+#fileChoices button:hover{background:#413547}
+.app:has(.threeRoot) .sidebar:not(:has(.markerGuide)){scrollbar-width:thin;scrollbar-color:#555263 transparent}
+.dicePanel{grid-column:1/-1;padding-bottom:12px;min-width:0}
+.dicePanel .sectionHead{font-size:10px;text-transform:uppercase;letter-spacing:1.6px}
+.dicePanel h2{font-size:23px;letter-spacing:-.7px;line-height:1.3;margin:5px 0 14px;color:#fff6f8}
+.diceRow{display:flex;align-items:stretch;gap:7px}
+.diceRow button{min-height:44px;align-self:stretch;display:flex;align-items:center;justify-content:center;border-radius:11px;gap:7px}
+.diceRow .fullButton{padding:9px 4px;flex:1;font-size:14px;color:#2f1e2a;background:#edb6d2}
+.diceRow .fullButton:disabled{opacity:.65;cursor:default}
+.diceRow .fullButton:hover:not(:disabled){background:#facde2}
+.diceRow .fullButton:active:not(:disabled){transform:scale(.97)}
+.diceSettings{background:#2d2b38;border:1px solid #565061;color:#f3e8f7;padding:0 12px;font-size:13px}
+.diceSettings[aria-expanded=true]{background:#574051;border-color:#e6aec9}
+.rollSummary,.rollNotice{font-size:12px;color:#e9cede;margin-top:7px;line-height:1.4}
+.rollOptions{width:min(370px,calc(100vw - 24px));max-height:calc(100dvh - 16px);margin:auto;padding:0;border:1px solid #57515e;border-radius:17px;color:#f5ebf2;background:#252531;box-shadow:0 20px 70px #08071477;font-size:16px}
+.rollOptions::backdrop{background:#0c0a16a8}
+.rollOptions>div{padding:19px}
+.rollChecks{display:grid;grid-template-columns:1fr 1fr;margin:15px 0 8px;gap:7px}
+.rollChecks label{display:flex;gap:8px;align-items:center;min-height:46px;border-radius:9px;background:#343441;padding:7px 11px;cursor:pointer;font-size:14px;border:1px solid #464652}
+.rollChecks label:has(input:checked){background:#503b4d;border-color:#d29bb7}
+.rollChecks input{accent-color:#ebadce;flex:none;width:18px;height:18px;margin:0}
+.rollOptions small{display:block;min-height:2.8em;color:#ded6e4;font-size:13px;line-height:1.4;margin:10px 0 14px}
+.rollPresets{display:flex;gap:6px}
+.rollPresets button,.doneOptions{color:#f3d4e8;background:#383240;border-radius:9px;padding:7px 12px;font-size:13px;min-height:40px}
+.rollPresets button:hover{background:#483d50}
+.doneOptions{width:100%;background:#edb6d2;color:#2f1e2a;font-weight:700;font-size:14px;min-height:44px}
+.holdHeading{display:flex;justify-content:space-between;align-items:center;color:#d8cedb;font-size:12px;margin:15px 0 6px;gap:5px;flex-wrap:wrap}
+.holdHeading span{display:flex;align-items:center;gap:5px}
+.holdHeading b{font-weight:600;color:#efc8db;display:none}
+.anchorRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0 -3px}
+.anchorRow button{position:relative;padding:4px 1px 5px;min-height:54px;color:#d7d3df;font-size:11px;line-height:1.25;border:1px solid transparent;border-radius:10px}
+.anchorRow button[aria-pressed=true],.anchorRow button[aria-pressed=mixed]{border-color:#e9bbd4;color:#ffe3f2;background:#443243}
+.anchorRow button[aria-pressed=mixed]{border-style:dashed}
+.anchorRow i{display:grid;place-items:center;width:min(35px,92%);height:29px;border-radius:9px;box-shadow:inset 0 0 0 1px #ffffff30;margin:auto auto 5px}
+.anchorRow i svg{color:#fff;background:#191523db;border-radius:50%;width:21px;height:21px;padding:4px;stroke-width:2.5}
+.anchorRow button[aria-pressed=mixed] i svg{opacity:.65}
+.app:has(.threeRoot) .sidebar>.moodBlock{margin:16px 0}
+.moodBlock>label{font-weight:600;font-size:13px}
+.moods button{display:flex;align-items:center;gap:7px;padding:10px 9px}
+.moods button svg{color:#cfbed2}
+.moods button.active svg{color:#ffd6a6}
+.controls details{margin-top:0;border-top:0}
+.controls details:first-child{border-top:1px solid #45424d}
+.controls summary{color:#ede4ef;font-size:13px}
+.sidebar .controls .lineDetails[open]{padding-bottom:14px}
+@media(min-width:1101px){
+ .app:has(.threeRoot) .sidebar:not(:has(.markerGuide)){width:298px;padding:24px 20px}
+ .app:has(.threeRoot) .sidebar:has(.markerGuide){width:298px}
+}
+@media(max-width:1100px){
+ .diceRow .fullButton{font-size:13px;gap:5px}
+ .diceSettings{padding:0 8px;font-size:12px}
+ .anchorRow{gap:1px}
+ .moods button{font-size:11px;gap:4px;padding:9px 6px}
+}
+@media(max-width:760px){
+ .topbar .brandMark{display:none}
+ .headerActions button{min-width:38px;justify-content:center}
+ #fileChoices{right:8px;top:49px}
+ .paletteHeading{display:none}
+ .holdHeading{margin:11px 0 3px}
+ .holdHeading b{display:block}
+ .dicePanel{padding-bottom:9px}
+ .anchorRow{gap:5px}
+ .anchorRow i{width:min(46px,95%);height:31px}
+ .anchorRow button{font-size:12px}
+ .diceSettings{min-width:76px}
+ .diceRow .fullButton{font-size:14px}
+ .moods button{font-size:12px;gap:7px;justify-content:center}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .app:has(.threeRoot) .v6Controls:not(:has(button)) .editHint{display:inline;color:#d0c7d2}
+ .app:has(.threeRoot) .sidebar:not(:has(.markerGuide)){padding:13px 15px}
+ .app:has(.threeRoot) .stage .modelPaper{width:min(100%,51dvh)}
+}
+@media(max-height:500px) and (min-width:480px){
+ .topbar .brandMark,.paletteHeading{display:none}
+ #fileChoices{right:9px;top:49px}
+ .sidebar .diceSettings{min-width:42px;flex-direction:column;gap:2px!important;padding:4px;font-size:10px}
+ .diceRow .fullButton{font-size:12px}
+ .diceRow .fullButton svg{width:15px}
+ .dicePanel{padding-bottom:6px}
+ .holdHeading{margin:10px 0 3px;font-size:11px}
+ .anchorRow{gap:0}
+ .holdHeading b{display:block}
+ .anchorRow button{padding-inline:0;font-size:9.5px;min-height:46px;white-space:nowrap}
+ .sidebar>.guideOpen small{display:none}
+ .anchorRow i{width:min(32px,95%);height:24px}
+ .moods button{font-size:11px;gap:4px}
+}
+@media(max-width:360px),(max-height:380px){
+ .rollOptions>div{padding:12px}
+ .rollChecks{margin:8px 0 6px;gap:5px}
+ .rollChecks label{min-height:40px;padding:7px;font-size:13px}
+ .rollOptions small{margin:6px 0;font-size:12px}
+}
+@media(max-height:620px) and (orientation:portrait){
+ .app:has(.threeRoot) .sidebar:not(:has(.markerGuide)){padding:9px 12px}
+ .holdHeading{margin:6px 0 2px}
+ .anchorRow button{padding:2px 0;min-height:49px}
+ .anchorRow i{height:27px;margin-bottom:3px}
+ .rollSummary{font-size:11px;margin-top:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .diceRow .fullButton,.anchorRow i{transition:transform .15s,background-color .18s}
+ .anchorRow button:hover i{transform:translateY(-1px)}
+}
