@@ -8,7 +8,7 @@ V0.7 har Tusjmotor 3.0 for Ohuhu Honolulu 72 Basic med nye og eldre koder. Velg 
 
 [Åpne Tusjskolen](https://fontenehuset-sarpsborg.github.io/tusjskolen/). Nyeste publiserte soverom åpnes automatisk. Du ser versjonen under motivet. **Åpne GLB** er valgfritt for egne utkast. Se [modellbytte og publisering](docs/BLENDER_IMPORT.md).
 
-Velg **Tusjguide → Tusjlag**. Trykk på en farge i motivet for å se hvilke tusjer du kan prøve og hvor de møtes. Last ned et arbeidsark med en øvelse for valgt flate. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
+Velg **[Kast terningen](docs/ILLUSTRASJON.md#kast-terningen)** for et nytt fargeforslag. Bruk låsen ved siden av for å beholde lyset. Velg **Tusjguide → Tusjlag**. Trykk på en farge i motivet for å se hvilke tusjer du kan prøve og hvor de møtes. Last ned et arbeidsark med en øvelse for valgt flate. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
 
 ## Lokal utvikling
 ```bash

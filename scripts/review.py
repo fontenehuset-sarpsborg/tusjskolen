@@ -106,6 +106,32 @@ def review(page):
     page.get_by_title('Angre').click()
     expect(slider).to_have_value(initial)
     print('PASS startup, widths, one drag = one undo')
+
+    def settings():
+        return page.evaluate('JSON.parse(localStorage.getItem("tusjskolen-v01"))')
+
+    previous = settings()
+    light_lock = button('Behold lyset ved terningkast')
+    light_lock.click()
+    for i in range(2):
+        button('Kast terningen for hele scenen').click()
+        expect(loc('.rollResult i')).to_have_count(5)
+        page.wait_for_function('n=>JSON.parse(localStorage.getItem("tusjskolen-v01")).paletteHistory?.length===n',arg=i+1)
+        rolled = settings()
+        assert rolled['materialOverrides']['rabbit'] == 'Pels'
+        assert rolled['lights'] == previous['lights']
+        assert rolled['markerLimit'] == previous['markerLimit']
+        assert len(set(rolled['paletteHistory'])) == i+1
+        assert rolled['meshOverrides']['Lukkede øyne']['color'] is None
+        expect(loc('.rollResult span')).to_have_text(rolled['paletteHistory'][-1])
+    if args.shots:
+        page.screenshot(path=args.shots / 'Terning.png')
+    for _ in range(3):
+        page.get_by_title('Angre').click()
+    expect(light_lock).to_have_attribute('aria-pressed','false')
+    expect(loc('.rollResult')).to_have_count(0)
+    assert settings() == previous
+    print('PASS two new palettes, protected details, light lock and exact undo')
     button('Natt').click()
     page.keyboard.press('Control+z')
     expect(loc('.moods .active')).to_have_text('Skumring')

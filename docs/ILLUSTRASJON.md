@@ -36,6 +36,17 @@ Begynn med Normal. Prøv Av hvis enheten reagerer tregt. Skyggekartene gjenbruke
 
 Lys, indirekte refleksjoner og temperaturer er kunstneriske tilnærminger. Fylllys kan passere gjennom gjenstander. Appen beregner ingen fysisk lysmåling eller nøyaktig farge på papir.
 
+## Kast terningen
+
+**Kast terningen** står øverst i verktøypanelet. Hvert kast velger en av tolv paletter fra de digitale fargeprøvene i Ohuhu Honolulu 72. Alle tolv brukes før serien starter på nytt. Fargen på dyna får stor plass i forslaget. Sløyfer, bilde og blomster gjentar en mindre aksentfarge. Fargeprikkene viser grunnfarger på dyne, seng, pute, gardin og vegg før belysning. Palettnavnet viser siste helkast, også etter manuelle endringer.
+
+- Velg **Lys** ved terningen for å beholde stemningen og alle lyskildene. Du kan for eksempel velge Natt, låse lyset og kaste igjen. Vanlige kast velger blant Morgen, Dagslys, Skumring og Julelys.
+- Klikk en del du vil beholde og lås den i objektvinduet. Deler du låser kan avvike fra paletten. Håndplukket messing er fortsatt mulig. Bruk **Randomiser ulåste valg** i objektvinduet for å prøve bare ett objekt eller én kategori.
+- Velg **Angre** for å gå tilbake ett kast. De siste fargevalgene, låsene og hvilke paletter som er brukt, lagres i nettleseren. Angreloggen gjelder den åpne økten.
+- Åpne **Tusjguide → Tusjlag** for å vurdere hvilke flater du kan spare som papir, og hvor fargene overlapper. Dyna og kaninen får normalt Klassisk, mindre detaljer får ofte Enkel. Lås vanskelighetsgraden for å beholde ditt eget valg. Grensen for antall tusjer beholdes gjennom alle kast.
+
+Guiden velger tusjer ut fra lys, skygger, aktiv papirprofil og tusjgrense. Kodene i et forslag kan derfor avvike fra grunnfargene i 3D. Prøv fargene på eget papir før du fyller store områder.
+
 ## Redigering
 
 Klikk i tegningen, velg **Kun dette objektet** eller **Alle** i kategorien. En manuell kategoriendring erstatter også individuelle valg for egenskapen. Låser gjelder terningkast. Bruk hengelåsen øverst for hele objektet. Dra i tittelen for å flytte vinduet eller lukk med ×. Angre henter tidligere innstillinger i denne økten, opptil 40 endringer. Modeller inngår ikke i angreloggen.

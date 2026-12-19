@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test scripts/test-editor.mjs scripts/test-lighting.mjs scripts/test-match.mjs scripts/test-markers.mjs scripts/test-ink.mjs scripts/test-sample.mjs scripts/test-chart.mjs scripts/test-measured.mjs scripts/test-profile.mjs scripts/test-bedroom.mjs",
+    "test": "node --experimental-strip-types --test scripts/test-editor.mjs scripts/test-lighting.mjs scripts/test-match.mjs scripts/test-markers.mjs scripts/test-ink.mjs scripts/test-sample.mjs scripts/test-chart.mjs scripts/test-measured.mjs scripts/test-profile.mjs scripts/test-bedroom.mjs scripts/test-roll.mjs",
     "check": "npm test && npm run build && node scripts/verify-dist.mjs"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { SceneDice } from './components/SceneDice';
 import { Calibration, ProfileButton } from './components/calibration/Calibration';
 import { usePapers } from './state/usePapers';
 import { useMarkerGuide } from './engine/markers/useMarkerGuide';
@@ -5,7 +6,7 @@ import { GuideButton, GuidePanel, GuideToolbar } from './components/MarkerGuide'
 import {useInspector} from './components/useInspector';
 import {Controls} from './components/Controls';
 import {preset} from './engine/lighting/presets';
-import {editGroup,editMesh,rollMesh,roll,rollScene as randomScene,colorOptions,moods} from './state/edit';
+import {editGroup,editMesh,rollMesh,rollGroup,allLocked,visibleColor,rollScene as randomScene,colorOptions,moods} from './state/edit';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type PointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Dice5, Download, Layers3, Lightbulb, Lock, Upload, Palette, RotateCcw, SlidersHorizontal, Sparkles, Unlock, WandSparkles, X } from 'lucide-react';
 import type { ObjectSettings, SceneObjectId, SceneSettings } from './scene/types';
@@ -92,9 +93,9 @@ function App() {
   const target=modelActive?meshSelection:null;
   const meshActive=group?null:target;
   const meshOverride=meshActive ? scene.meshOverrides?.[meshActive.name] : undefined;
-  const pickedColor=meshActive ? (meshOverride?.color===null?meshActive.originalColor:meshOverride?.color||(meshActive.category&&scene.colorOverrides?.[meshActive.category])||meshActive.originalColor) : selected.color;
+  const pickedColor=meshActive ? visibleColor(scene,meshActive) : selected.color;
   const finish=meshActive?(meshOverride?.material===null?'':meshOverride?.material||(meshActive.category&&scene.materialOverrides?.[meshActive.category])||''):modelActive?scene.materialOverrides?.[selected.id]||'':selected.material;
-  const categoryLocked=Boolean(meshActive?.category&&selected.locked.all);
+  const categoryLocked=Boolean(meshActive?.category&&allLocked(selected.locked));
   const pickedLocked=meshActive?Boolean(meshOverride?.locked):selected.locked.color;
   const rangeDrag=useRef<'idle'|'started'|'recorded'>('idle');
   useEffect(()=>{
@@ -154,9 +155,9 @@ function App() {
   function rollObject(){
     if(meshActive){
       update(s=>rollMesh(s,meshActive.name));
-    }else if(!selected.locked.all)update(s=>editGroup(s,selected.id,roll(selected.locked),true));
+    }else update(s=>rollGroup(s,selected.id,meshList.map(item=>item.name)));
   }
-  function rollScene(){update(randomScene)}
+  function rollScene(){update(s=>randomScene(s,meshList.map(item=>item.name)))}
   function undo(){
     const previous=history.at(-1);
     if(previous){setHistory(h=>h.slice(0,-1));setScene({...previous,selected:scene.selected})}
@@ -197,7 +198,11 @@ function App() {
     <main className="workspace">
       <aside ref={sidebar} className="sidebar">{!modelActive && loadError}{guide.active ?
         <GuidePanel paperButton={paperButton} guide={guide} limit={scene.markerLimit} mood={scene.mood} line={scene.line} changeInk={ink=>update(s=>({...s,ink}))} change={markerLimit=>update(s=>({...s,markerLimit}))}/> :
-        <><div className="sectionHead">ARBEIDSROM</div><h2>Finn din stemning</h2>{modelActive ? <GuideButton open={openGuide}/> : <p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}{paperButton}<div className="sidebarGroup"><label>Stemning</label><div className="moods">{moods.map(m=><button key={m} aria-pressed={scene.mood===m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m,lights:preset(m)}))}>{m}</button>)}</div></div><div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={scene} change={patch=>update(s=>({...s,...patch}))} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Tusjgrense <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div><button className="fullButton" onClick={rollScene}><Dice5 size={18}/> Kast terningen for hele scenen</button><div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
+        <><div className="sectionHead">ARBEIDSROM</div><h2>Finn din stemning</h2>
+        <SceneDice scene={scene} meshes={meshList} roll={rollScene}
+          disabled={bedroom.loading || (modelActive && !meshList.length)}
+          toggleLight={()=>update(s=>({...s,keepLighting:!s.keepLighting}))}/>
+        {modelActive ? <GuideButton open={openGuide}/> : <p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}{paperButton}<div className="sidebarGroup"><label>Stemning</label><div className="moods">{moods.map(m=><button key={m} aria-pressed={scene.mood===m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m,lights:preset(m)}))}>{m}</button>)}</div></div><div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={scene} change={patch=>update(s=>({...s,...patch}))} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Tusjgrense <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div><div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
       <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · 3D':bedroom.loading?'Åpner soverommet …':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}{guide.active ? <button className="guideClose" onClick={guide.close}><ArrowLeft size={15}/>Til atelieret</button> :
         <button aria-expanded={advanced&&!inspector} onClick={()=>{if(inspector){setInspector(false);setAdvanced(true);}else setAdvanced(v=>!v)}}><SlidersHorizontal size={16}/> {advanced&&!inspector?'Skjul valg':'Vis objektliste'}</button>}</div>{advanced&&<div hidden={inspector} className="objectChips">{modelActive&&meshList.length>0&&<select aria-label="Blender-objekt" value="" onChange={e=>{
         const item=meshList.find(m=>m.name===e.target.value);
@@ -236,7 +241,7 @@ function App() {
  const material=e.target.value;
  if(meshActive)update(s=>editMesh(s,meshActive.name,{material:material||null}));
  else updateObject(selected.id,{material});
-}}>{modelActive&&<option value="" disabled={!meshActive}>GLB · {meshActive?.originalMaterial||'Original'}</option>}{allMaterials.map(m=><option key={m}>{m}</option>)}</select><p className="helper">Overflaten endrer glans og lysrespons i 3D. Fargen kan justeres separat.</p></div>}{tab==='Teknikk'&&<div className="property"><div className="propLabel"><b>Vanskelighetsgrad</b>{!meshActive&&<button title="Lås vanskelighetsgrad" onClick={()=>lock('difficulty')}>{selected.locked.difficulty?<Lock size={15}/>:<Unlock size={15}/>}</button>}</div><div className="difficulty">{(['Enkel','Klassisk','Avansert'] as const).map(d=><button key={d} className={(meshOverride?.difficulty??selected.difficulty)===d?'active':''} onClick={()=>meshActive?update(s=>editMesh(s,meshActive.name,{difficulty:d})):updateObject(selected.id,{difficulty:d})}>{d}</button>)}</div><p className="helper">{modelActive ? 'Enkel gir inntil to tusjer per flate, Klassisk tre og Avansert fire. Velg én flate i guiden.' : 'Åpne en GLB-fil for å se tusjforslag.'}</p>{modelActive&&<GuideButton open={openGuide}/>}</div>}</div><div className="inspectorFoot"><button disabled={meshActive?categoryLocked||pickedLocked:selected.locked.all} onClick={rollObject}><Dice5 size={16}/> Randomiser ulåste valg</button><span>{meshActive?(categoryLocked?'Kategori låst':pickedLocked?'Objekt låst':'Valgt objekt'):(selected.locked.all?'Objekt låst':'Lås per kategori')}</span></div></div>}
+}}>{modelActive&&<option value="" disabled={!meshActive}>GLB · {meshActive?.originalMaterial||'Original'}</option>}{allMaterials.map(m=><option key={m}>{m}</option>)}</select><p className="helper">Overflaten endrer glans og lysrespons i 3D. Fargen kan justeres separat.</p></div>}{tab==='Teknikk'&&<div className="property"><div className="propLabel"><b>Vanskelighetsgrad</b>{!meshActive&&<button title="Lås vanskelighetsgrad" onClick={()=>lock('difficulty')}>{selected.locked.difficulty?<Lock size={15}/>:<Unlock size={15}/>}</button>}</div><div className="difficulty">{(['Enkel','Klassisk','Avansert'] as const).map(d=><button key={d} className={(meshOverride?.difficulty??selected.difficulty)===d?'active':''} onClick={()=>meshActive?update(s=>editMesh(s,meshActive.name,{difficulty:d})):updateObject(selected.id,{difficulty:d})}>{d}</button>)}</div><p className="helper">{modelActive ? 'Enkel gir inntil to tusjer per flate, Klassisk tre og Avansert fire. Velg én flate i guiden.' : 'Åpne en GLB-fil for å se tusjforslag.'}</p>{modelActive&&<GuideButton open={openGuide}/>}</div>}</div><div className="inspectorFoot"><button disabled={meshActive?categoryLocked||pickedLocked:allLocked(selected.locked)} onClick={rollObject}><Dice5 size={16}/> Randomiser ulåste valg</button><span>{meshActive?(categoryLocked?'Kategori låst':pickedLocked?'Objekt låst':'Valgt objekt'):(allLocked(selected.locked)?'Alle valg låst':'Lås per kategori')}</span></div></div>}
     </main><footer><span>Beslutning C: originaltegningen beholdes · {v6Images.length?'Originale V6-bilder er statiske referanser.':modelActive?'Ekte Blender-geometri · rask Three.js-forhåndsvisning, ennå ikke marker- eller lyskalibrert.':'Dette er en illustrativ startskisse. Åpne en GLB for ekte 3D.'}</span><span><ArrowLeft size={14}/> Arbeidsversjon <ArrowRight size={14}/></span></footer>
   </div>;
 }

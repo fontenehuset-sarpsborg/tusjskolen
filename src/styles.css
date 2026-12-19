@@ -157,3 +157,18 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 @media (max-width:499px){
   .v6Controls:has(button+button) .sourceLabel{display:none}
 }
+
+.diceRow,.rollResult{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.diceRow .fullButton{padding:10px 5px;flex:1;align-self:stretch;min-height:42px}
+.diceRow .fullButton:hover{background:#edc6dc}
+.diceRow .fullButton:active{background:#bd90ac}
+.diceRow .lightLock{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #514352;border-radius:10px;padding:0 9px;align-self:stretch;font-size:12px}
+.rollResult{justify-content:space-between;color:#edd8e7;font-size:13px;font-weight:600;margin-top:-2px}
+.rollResult div{display:flex;gap:3px}
+.rollResult i{display:block;flex:none;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff2e}
+@media(max-height:500px) and (orientation:landscape){
+ .diceRow .lightLock{flex-direction:column;gap:1px;padding:4px;font-size:10px;min-width:40px}
+ .diceRow .fullButton{gap:4px;padding-inline:2px;font-size:11px}
+ .rollResult{font-size:12px}
+ .rollResult i{width:11px;height:11px}
+}

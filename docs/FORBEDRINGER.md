@@ -146,3 +146,15 @@ Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekr
 - Sammenlign med den samme GLB-en importert i forrige versjon. Tre agentkontroller dekket blant annet 21 pikselidentiske bilder og 32 korrekte objektvalg ved to zoomnivåer, oppgradering med lagret modell, treg import, blokkert lagring og nettfeil.
 - Ved utilgjengelig standardmodell lå **Prøv igjen** nedenfor skjermen på mobil. Knappen står nå først i sidepanelet når ingen modell kan åpnes. Test ved 320 × 568, 390 × 844 og 844 × 390. Tastaturfokus skal følge knappen ved bytte mellom standard og lokal modell.
 - Byggkontrollen sammenligner manifest og modell med godkjent eksport. Pages-kontrollen sammenligner begge filene byte for byte etter publisering. Neste kontroll ved en ny eksport er å åpne med eksisterende V10-innstillinger og sjekke om objektnavn, materialer og strek fortsatt stemmer.
+
+## 19. desember 2026 · terningkast fra f18f7a3
+
+**Utgangspunkt.** Den gamle terningen valgte blant sju materialer uansett hva objektet var. Med V10 i Chromium ga tre av tolv kast messingdyne, og tre andre ga messingkanin. Med tusjgrensen 18 og uten egen papirprofil anbefalte «Alle tusjer» svart 120 på over halve hodet i åtte kast og over halve dyna i seks.
+
+**Fremgangsmåte.** Fem uavhengige vurderinger dekket fargeharmoni, 3D-materialer, gjennomførbarhet med tusj, arbeidsflyt på mobil og redigering med låser. Sammenlign tolv kast fra ren lagring på samme V10, ved 100 % zoom med originalstreken. For å gjenta rekkefølgen i testen ble kun knappeklikket gitt en repeterbar tallfølge. Start med 1234, oppdater n til `(Math.imul(1664525,n)+1013904223)>>>0` per trekk og returner `n/4294967296`. Appen bruker vanlig tilfeldighet.
+
+**Endringer.** Tolv paletter, myk pels, lyse ansikter, tekstildyner og felles aksenter. Egne regler for ansiktsdetaljer, skjerm, bladverk, sømmer og beslag. Brukeren kan låse lyset. Fargeprikkene følger også individuelle låser og manuelle endringer. Den første prøveversjonen ga for mange røde sløyfer. «Tusjlag» viste at noen av de påfølgende blågrønne tonene ble nesten svarte. Siste runde lysnet disse og justerte lyset i Markjordbær.
+
+**Kontroller.** Modellens flate-ID-er innenfor illustrasjonsutsnittet ga i snitt 12,73 % synlig metall før og 0,52 % etter, med små originale beslag bevart. Dette måler flater med metallmateriale, ikke glans. Ingen av 1 200 ekstra kast fra standardinnstillingene gjentok dynas farge direkte eller ga metall på dyna eller kaninen. Test 320 × 568, 390 × 844, 568 × 320, 844 × 390 og skrivebord. Lås lys, kast to ganger, angre tre ganger. Hele tilstanden skal stemme. Lås farge, materiale og vanskelighetsgrad hver for seg. Terningen i objektvinduet skal være deaktivert. Se `scripts/test-roll.mjs` og `scripts/review.py`.
+
+**Neste runde.** Test med målte farger på papir, lavere tusjgrenser, låst nattlys og mettede, låste farger. Se spesielt på kontrast mellom forgrunnsplante og fotgavl i Fersken. Vurderingene gjelder digitale forslag.

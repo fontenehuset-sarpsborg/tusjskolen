@@ -1,5 +1,6 @@
 # Arkitektur i V0.7
 
+- `src/state/palettes.ts` velger en ny palett blant de ubrukte og foretrekker tydelige skifter mellom kast. `roomStyle.ts` fordeler farge og materiale etter kategori og Blender-navn. `edit.ts` anvender valgene på innlastede objekt- og kategorinavn med eksisterende låser og historikk. Den samme effektive grunnfargen brukes i objektvinduet og på fargeprikkene. Den vanlige tusjguiden beregner en ny oppskrift fra det lyssatte bildet.
 - React håndterer arbeidsflaten. SceneSettings inneholder redigering, lys og tusjgrense. Innstillinger lagres i localStorage og den lokale GLB-filen i IndexedDB. Ingen bildefiler eller markeringskart sendes til en tjeneste.
 - Vite bruker `scripts/published-model.mjs` til å velge høyeste godkjente versjon i `published-models/`. Bare én GLB med innholdsavhengig navn og `models/latest.json` genereres i bygget. `src/scene/bedroom.ts` leser manifestet uten nettleserbuffer og godtar bare filnavn på samme nettsted. `useBedroom` holder standardmodellen og den private importen atskilt. Bare en vellykket lokal import kan overskrive IndexedDB.
 - ThreeScene åpner den valgte modellen via GLTFLoader. Moduler for kamera, objektvalg, overflater, lys og originalstrek er skilt fra appen. SVG-skissen og statiske V6-bilder er for visning uten den levende scenen.

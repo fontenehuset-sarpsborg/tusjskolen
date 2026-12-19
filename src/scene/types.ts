@@ -51,6 +51,8 @@ export interface SceneSettings {
   objects: ObjectSettings[];
   selected: SceneObjectId;
   mood: string;
+  paletteHistory?: string[];
+  keepLighting?: boolean;
   light: number;
   artistic: number;
   markerLimit: number;
