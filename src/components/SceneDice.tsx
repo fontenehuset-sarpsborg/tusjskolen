@@ -4,8 +4,8 @@ import type { BlenderMeshSelection } from './ThreeScene';
 import { visibleColor } from '../state/edit';
 
 const samples: [SceneObjectId, string][] = [
-  ['blanket','Dyne • Fluffy'], ['bed','Hodegavl'], ['pillow','Hodepute'],
-  ['curtain','Gardin'], ['wall','Bakvegg'],
+  ['blanket','Dyne • Fluffy'], ['decor','Sløyfe'], ['bed','Hodegavl'], ['pillow','Hodepute'],
+  ['curtain','Gardin'],
 ];
 
 export function SceneDice({scene, meshes, disabled, roll, toggleLight}:{
@@ -15,7 +15,7 @@ export function SceneDice({scene, meshes, disabled, roll, toggleLight}:{
   roll: ()=>void;
   toggleLight: ()=>void;
 }) {
-  const title = scene.paletteHistory?.at(-1);
+  const title = scene.paletteTitle ?? scene.paletteHistory?.at(-1);
   return <>
     <div className="diceRow">
       <button className="fullButton" aria-label="Kast terningen for hele scenen"
@@ -29,7 +29,7 @@ export function SceneDice({scene, meshes, disabled, roll, toggleLight}:{
       </button>
     </div>
     {title && <div className="rollResult" role="status">
-      <span>{title}</span>
+      <span title="Hovedfarge og aksent ved siste kast">{title}</span>
       <div aria-hidden="true">{samples.map(([id,name])=>{
         const mesh=meshes.find(m=>m.name===name) ?? meshes.find(m=>m.category===id);
         const object=scene.objects.find(o=>o.id===id);

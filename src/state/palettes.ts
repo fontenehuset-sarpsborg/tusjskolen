@@ -1,68 +1,133 @@
-import { honolulu } from '../engine/markers/honolulu.ts';
-import type { SceneSettings } from '../scene/types';
+import type { SceneObjectId, SceneSettings } from '../scene/types';
+import {
+  accents, between, colorName, cushions, drapes, frames, ink,
+  leaves, matchTone, pick, quilts, separation, timber, tone, walls,
+  type Ink, type Tone,
+} from './harmony.ts';
 
-// Unlit starting colours. The guide still matches the lit scene against the
-// user's paper profile and marker budget, including paper and shadow areas.
-const chips = new Map(honolulu.map(p => [p.code, p.hex.toLowerCase()]));
-export function chip(code: string) {
-  const value = chips.get(code);
-  if (!value) throw Error('Ukjent Honolulu-kode '+code);
-  return value;
-}
-export function pick<T>(items: readonly T[]) {
-  return items[Math.floor(Math.random()*items.length)];
-}
+export type Surface = string | {name:string; originalColor:string};
+export const surfaceName = (s:Surface)=>typeof s==='string' ? s : s.name;
 
-function palette(name: string, quilt: string, frame: string, pillow: string,
-                 ribbon: string, wall: string, drape: string, wood: string) {
-  return { name, quilt, frame, pillow, ribbon, wall, drape, wood };
-}
-export type Palette = ReturnType<typeof palette>;
-
-// Give the duvet the biggest colour field. Repeat a contrasting accent on
-// the two bows, the framed picture and the flowers, leaving the face light.
-export const palettes = [
-  palette('Havbris',     'BG114','BV29', 'YR39', 'R412', 'E22', 'B02', 'Y216'),
-  palette('Markjordbær', 'R210', 'G113', 'G114', 'R014', 'G43', 'E22', 'YR313'),
-  palette('Solblomst',   'Y26',  'BV310','G113', 'BG311', 'G43', 'YR17','Y216'),
-  palette('Blåbær',      'BV310','BV29', 'V18',  'Y111', 'V13', 'BV38','YR313'),
-  palette('Skogstur',    'G113', 'E415', 'Y216', 'YR112','E22', 'G112','YR313'),
-  palette('Lavendel',    'V010', 'BV29', 'R46',  'RV311','V13', 'V18', 'YR39'),
-  palette('Fersken',     'YR17', 'G113', 'G114', 'BG311', 'B02', 'YR07','Y216'),
-  palette('Vinterlys',   'BV38', 'BV310','V18',  'R46',  'BV31','B02', 'E415'),
-  palette('Rosehage',    'RV08', 'V010', 'G113', 'BV38', 'E22', 'V13', 'YR39'),
-  palette('Valmue',      'R013', 'BGY24','B08',  'BG114', 'E22', 'Y07', 'YR313'),
-  palette('Eplehage',    'G36',  'G114', 'R46',  'R412', 'YG06','E22', 'Y216'),
-  palette('Aprikos',     'Y213', 'BV29', 'BV38', 'BG114', 'E22', 'B02', 'YR313'),
-];
-
-// A simple separation heuristic for adjacent draws, not a colour measurement.
-function distinct(a:string,b:string) {
-  const x = Number.parseInt(chip(a).slice(1),16);
-  const y = Number.parseInt(chip(b).slice(1),16);
-  return [16,8,0].some(shift=>Math.abs(((x>>shift)&255)-((y>>shift)&255))>65);
+// Read a lock as the user actually sees it. A null mesh edit means the
+// original glTF colour even when the category has subsequently changed.
+function references(s:SceneSettings, meshes:readonly Surface[], target?:SceneObjectId|null) {
+  const read = (id:SceneObjectId, pattern:RegExp) => {
+    // A locked sibling stays put in dress(), but must not dictate every
+    // throw for the selected mesh in that same category.
+    if (target===id) return;
+    const group=s.objects.find(o=>o.id===id);
+    const surface=meshes.find(m=>pattern.test(surfaceName(m)));
+    const name=surface ? surfaceName(surface) : Object.keys(s.meshOverrides??{}).find(n=>pattern.test(n));
+    const edit=name ? s.meshOverrides?.[name] : undefined;
+    const fixed = group?.locked.all || group?.locked.color || edit?.locked;
+    // For an individual throw, use the rest of the current room as context.
+    if (!fixed && target===undefined) return;
+    const original=typeof surface==='object' ? surface.originalColor : undefined;
+    const color=(edit?.color!==undefined ? edit.color : s.colorOverrides?.[id]) ?? original ?? group?.color;
+    return color && /^#[a-f\d]{6}$/i.test(color) ? tone(color) : undefined;
+  };
+  return {
+    quilt:read('blanket',/^Dyne/), frame:read('bed',/^Hodegavl/),
+    pillow:read('pillow',/^Hodepute/), drape:read('curtain',/^Gardin(?:\.|$)/),
+    wall:read('wall',/^Bakvegg/), ribbon:read('decor',/^(Sløyfe|Hårsløyfe)$/),
+    rabbit:read('rabbit',/^Hode$/), plant:read('plant',/^Planteblad/),
+  };
 }
 
-export function nextPalette(s: SceneSettings) {
-  // Deal every family once before repeating. A saved scene and undo also
-  // restore the draw history. Ignore unfamiliar names from older releases.
-  const seen = Array.isArray(s.paletteHistory) ? s.paletteHistory : [];
-  const unused = palettes.filter(p => !seen.includes(p.name));
-  const pool = unused.length ? unused : palettes.filter(p => p.name !== seen.at(-1));
-  const previous = s.colorOverrides?.blanket;
-  const fresh = pool.filter(p => chip(p.quilt) !== previous);
-  const last = palettes.find(p=>p.name===seen.at(-1));
-  const contrast = last && fresh.filter(p=>distinct(p.quilt,last.quilt));
-  const varied = contrast?.filter(p=>last && p.frame!==last.frame && p.ribbon!==last.ribbon);
-  const chosen = pick(varied?.length ? varied : contrast?.length ? contrast : fresh.length ? fresh : pool);
-  const history = [...(unused.length ? seen.slice(-palettes.length) : []),chosen.name];
-  return {chosen,history};
+type Fixed = ReturnType<typeof references>;
+const offset = ()=>pick([-1,1])*between(115,185);
+const apart = (pool:Ink[],except?:string)=>pool.filter(p=>p.hex!==except?.toLowerCase());
+const present = (...tones:(Tone|undefined)[])=>tones.filter((t):t is Tone=>!!t);
+
+// A locked colour can be outside the chart. Reuse its closest suitable pen
+// on related details, but keep the original swatch for lighting and history.
+function echoInk(pool:Ink[], anchor:Tone) {
+  return pool.reduce((a,b)=>separation(b,anchor)<separation(a,anchor)?b:a);
 }
 
-export function lightingFor(p: Palette) {
-  // Very deep night often collapses both the face and quilt to black 120.
-  // Keep it available as an explicit choice, including with the light lock.
-  if (p.name==='Vinterlys') return pick(['Skumring','Julelys','Dagslys']);
-  if (['Valmue','Blåbær','Solblomst','Markjordbær'].includes(p.name)) return pick(['Morgen','Dagslys']);
+function compose(s:SceneSettings, fixed:Fixed, previous:Tone[], current:Partial<Record<SceneObjectId,string>>, target?:SceneObjectId|null) {
+  const dark=s.keepLighting && ['Natt','Skumring','Julelys'].includes(s.mood);
+  const lowLight=dark && s.mood==='Natt' && s.markerLimit<=8;
+  const other=[fixed.ribbon,fixed.frame,fixed.pillow,fixed.drape,fixed.wall].find(t=>t && t.chroma>.035);
+  const hue=other ? other.hue+offset() : between(0,360);
+  const safe=apart(quilts,current.blanket).filter(p=>!dark || p.L>=(lowLight ? .755 : .71));
+  const recent=previous.slice(-Math.min(12,safe.length-1));
+  const unused=safe.filter(p=>!recent.some(t=>t.hex===p.hex));
+  const base=fixed.quilt ? echoInk(quilts,fixed.quilt) :
+    matchTone(unused,hue,between(.64,.81),between(.069,.135),present(previous.at(-1),fixed.frame,fixed.ribbon),.145);
+  const main=fixed.quilt ?? base;
+  const root=main.chroma>.025 ? main.hue : hue;
+  const accent=fixed.ribbon ? echoInk(accents,fixed.ribbon) :
+    matchTone(apart(accents,current.decor).filter(p=>!dark || p.L>=.71),
+      root+offset(),between(.655,.765),.12,present(main,fixed.rabbit),.16);
+  const pop=fixed.ribbon ?? accent;
+  const echo=()=>pick([root,pop.chroma>.025 ? pop.hue : root])+between(-28,28);
+  const bed=fixed.frame ? echoInk(frames,fixed.frame) :
+    matchTone(apart(frames,current.bed),echo(),between(.56,.66),.065,present(main,fixed.plant),.13);
+  const frame=fixed.frame ?? bed;
+  const leaf=matchTone(apart(leaves,current.plant),between(128,182),between(.62,.79),.077,[frame],.17);
+  const cushion=fixed.pillow ? echoInk(cushions,fixed.pillow) :
+    matchTone(apart(cushions,current.pillow),echo(),between(.65,.755),.064,present(main,frame,pop,fixed.rabbit),.115);
+  const wall=fixed.wall ? echoInk(walls,fixed.wall) :
+    matchTone(apart(walls,current.wall),echo(),.90,.038);
+  const drape=fixed.drape ? echoInk(drapes,fixed.drape) :
+    matchTone(apart(drapes,current.curtain),echo(),between(.75,.87),.069,[fixed.wall??wall,fixed.pillow??cushion],.09);
+  const wood=matchTone(apart(timber,target ? current[target] : undefined),between(40,71),between(.58,.765),.09,[frame,drape],.105);
+  return {quilt:base.code,frame:bed.code,pillow:cushion.code,drape:drape.code,
+    wall:wall.code,ribbon:accent.code,wood:wood.code,leaf:leaf.code};
+}
+
+export type Palette = ReturnType<typeof compose>;
+const roles=['quilt','frame','pillow','drape','wall','ribbon'] as const;
+
+// Leave out legacy preset names. Keep true visible colours, including custom
+// locks, so reloading and undo also restore the most recent comparisons.
+function historyOf(s:SceneSettings) {
+  return Array.isArray(s.paletteHistory) ? s.paletteHistory.slice(-48)
+    .filter(k=>typeof k==='string' && /^#[\da-f]{6}(\/#[\da-f]{6}){5}$/i.test(k)) : [];
+}
+
+export function nextPalette(s:SceneSettings, meshes:readonly Surface[] = [],
+                            target?:SceneObjectId|null, activeColor?:string) {
+  const fixed=references(s,meshes,target);
+  const current={...s.colorOverrides};
+  if (target && activeColor) current[target]=activeColor;
+  const seen=historyOf(s);
+  const recent=seen.slice(-24).map(k=>k.split('/').map(tone));
+  const previous=recent.map(row=>row[0]);
+  const candidate=()=>{
+    const chosen=compose(s,fixed,previous,current,target);
+    const colors=roles.map(role=>fixed[role]??ink(chosen[role]));
+    const [primary,frame,,,,accent]=colors;
+    const title=colorName(primary)+' + '+colorName(accent).toLowerCase();
+    const key=colors.map(c=>c.hex).join('/');
+    // The duvet covers more of the drawing than either the bow or bed.
+    // Prefer different foregrounds. With many locks, prefer changing the
+    // remaining visible fields over the impossible task of changing a lock.
+    let penalty=0;
+    if (target===undefined) {
+      const big=key.slice(0,key.lastIndexOf('/'));
+      if (seen.some(k=>k.startsWith(big))) penalty+=100;
+      if (title===s.paletteTitle) penalty+=4;
+      for (const [q,b,,,,r] of recent) {
+        const gap=2*separation(q,primary)+separation(b,frame)+separation(r,accent);
+        penalty+=Math.max(0,.26-gap);
+      }
+    }
+    return {chosen,primary,accent,title,history:[...seen.slice(-47),key],penalty};
+  };
+  let best=candidate();
+  for (let i=0;best.penalty>0 && i<7;i++) {
+    const next=candidate();
+    if (next.penalty<best.penalty) best=next;
+  }
+  return best;
+}
+
+export function lightingFor(quilt:Tone, accent:Tone) {
+  if (Math.min(quilt.L,accent.L)<.68) return pick(['Morgen','Dagslys']);
+  const contrast=separation(quilt,accent);
+  if (quilt.L>.73 && accent.L>.70 && contrast>.16)
+    return pick(['Morgen','Dagslys','Skumring','Julelys']);
   return pick(['Dagslys','Dagslys','Morgen','Morgen','Skumring']);
 }

@@ -154,10 +154,10 @@ function App() {
   function lock(key: keyof ObjectSettings['locked']) { updateObject(selected.id, {locked:{...selected.locked,[key]:!selected.locked[key]}}); }
   function rollObject(){
     if(meshActive){
-      update(s=>rollMesh(s,meshActive.name));
-    }else update(s=>rollGroup(s,selected.id,meshList.map(item=>item.name)));
+      update(s=>rollMesh(s,meshActive.name,meshList));
+    }else update(s=>rollGroup(s,selected.id,meshList));
   }
-  function rollScene(){update(s=>randomScene(s,meshList.map(item=>item.name)))}
+  function rollScene(){update(s=>randomScene(s,meshList))}
   function undo(){
     const previous=history.at(-1);
     if(previous){setHistory(h=>h.slice(0,-1));setScene({...previous,selected:scene.selected})}

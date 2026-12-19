@@ -6,7 +6,8 @@ import type {
   SceneObjectId,
 } from '../scene/types';
 import { detail, roomStyle, type Room } from './roomStyle.ts';
-import { lightingFor, nextPalette, palettes, pick, type Palette } from './palettes.ts';
+import { lightingFor, nextPalette, surfaceName, type Palette, type Surface } from './palettes.ts';
+import { pick } from './harmony.ts';
 import { preset } from '../engine/lighting/presets.ts';
 
 export const colorOptions = [
@@ -109,33 +110,37 @@ function dress(s:SceneSettings, o:ObjectSettings, names:readonly string[], p:Pal
   return next;
 }
 
-export function rollScene(s:SceneSettings, names:readonly string[] = []) {
-  const {chosen,history} = nextPalette(s);
-  const room = roomStyle(chosen);
+export function rollScene(s:SceneSettings, meshes:readonly Surface[] = []) {
+  const {chosen,title,history,primary,accent} = nextPalette(s,meshes);
+  const names = meshes.map(surfaceName);
+  const room = roomStyle(chosen,{},primary);
   const next = s.objects.reduce((state,o)=>dress(state,o,names,chosen,room),s);
-  const mood = lightingFor(chosen);
+  const mood = lightingFor(primary,accent);
   if (next===s && (s.keepLighting || mood===s.mood)) return s;
   return {
     ...next,
-    ...(next!==s && {paletteHistory:history}),
+    ...(next!==s && {paletteHistory:history,paletteTitle:title}),
     ...(!s.keepLighting && {mood,lights:preset(mood)}),
   };
 }
 
-export function rollGroup(s:SceneSettings, id:SceneObjectId, names:readonly string[]) {
+export function rollGroup(s:SceneSettings, id:SceneObjectId, meshes:readonly Surface[]) {
   const o = s.objects.find(o=>o.id===id);
   if (!o || allLocked(o.locked)) return s;
-  const p = pick(palettes);
-  return dress(s,o,names,p,roomStyle(p));
+  const {chosen,primary} = nextPalette(s,meshes,id);
+  return dress(s,o,meshes.map(surfaceName),chosen,roomStyle(chosen,s.colorOverrides,primary));
 }
 
-export function rollMesh(s: SceneSettings, name: string) {
+export function rollMesh(s: SceneSettings, name: string, meshes:readonly Surface[] = []) {
   const category = classifyBlenderObject(name);
   const locks = s.objects.find(o => o.id === category)?.locked;
   const current = s.meshOverrides?.[name];
   if (current?.locked || (locks && allLocked(locks))) return s;
-  const p = pick(palettes);
-  const style = detail(name,p) ?? (category ? roomStyle(p)[category] : {color:pick(colorOptions),material:null});
+  const mesh=meshes.find(m=>surfaceName(m)===name);
+  const original=typeof mesh==='object' ? mesh.originalColor : undefined;
+  const previous=(current?.color!==undefined ? current.color : category && s.colorOverrides?.[category]) ?? original;
+  const {chosen:p,primary} = nextPalette(s,meshes,category,previous);
+  const style = detail(name,p) ?? (category ? roomStyle(p,{[category]:previous},primary)[category] : {color:pick(colorOptions),material:null});
   const patch = unlocked(locks,{...style,difficulty:pick(['Enkel','Klassisk'] as const)});
   return Object.entries(patch).every(([key,value])=>current?.[key as keyof MeshOverride]===value)
     ? s : editMesh(s,name,patch);

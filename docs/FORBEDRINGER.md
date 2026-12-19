@@ -158,3 +158,17 @@ Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekr
 **Kontroller.** Modellens flate-ID-er innenfor illustrasjonsutsnittet ga i snitt 12,73 % synlig metall før og 0,52 % etter, med små originale beslag bevart. Dette måler flater med metallmateriale, ikke glans. Ingen av 1 200 ekstra kast fra standardinnstillingene gjentok dynas farge direkte eller ga metall på dyna eller kaninen. Test 320 × 568, 390 × 844, 568 × 320, 844 × 390 og skrivebord. Lås lys, kast to ganger, angre tre ganger. Hele tilstanden skal stemme. Lås farge, materiale og vanskelighetsgrad hver for seg. Terningen i objektvinduet skal være deaktivert. Se `scripts/test-roll.mjs` og `scripts/review.py`.
 
 **Neste runde.** Test med målte farger på papir, lavere tusjgrenser, låst nattlys og mettede, låste farger. Se spesielt på kontrast mellom forgrunnsplante og fotgavl i Fersken. Vurderingene gjelder digitale forslag.
+
+## 19. desember 2026 · genererte fargekombinasjoner fra 91760be
+
+**Utgangspunkt.** I 1 200 kast med V10 ga den forrige utgaven bare 12 ulike kombinasjoner på dyne, hodegavl, pute, gardin og bakvegg. Å låse dyna til en egendefinert farge påvirket ikke de andre valgene. I tillegg ønsket vi å beholde kontrasten mellom plante og fotgavl.
+
+**Endring.** Terningen komponerer farger etter flatenes rolle. Den velger blant tusjene i Honolulu 72, tilpasser omgivelsene til låste flater og sammenligner med nylige kast. Sløyfa er med blant de fem prikkene. Det er fortsatt mulig å gå tilbake til et eldre rom med navngitt palett. Se [brukerveiledningen](ILLUSTRASJON.md#kast-terningen) og [arkitekturen](ARCHITECTURE.md).
+
+**Gjenta målingen.** Bruk standardinnstillinger og den samme tallfølgen med startverdi 1234 som i forrige runde. Les de fem grunnfargene i rekkefølgen over etter hvert helkast. Tell unike rekker uten å ta med lys, materiale eller smådetaljer. Sammenlign med de 50 foregående kastene. Første 100 var ulike. I 1 200 kast fant vi 1 165 ulike rekker og ingen eksakt gjentakelse innen 50 kast. Dette er et utvalg. Antall unike kombinasjoner begrenses av tusjene og låsene. Den faste testen i `scripts/test-roll.mjs` bruker 180 kast og gjenåpner lagret tilstand mellom kastene.
+
+**Fem gjennomganger.** Fargeharmoni, variasjon, 3D, tusjlag og brukergrensesnitt ble kontrollert separat. I første utkast lignet ni av 24 forgrunner på en tidligere i serien. Etter endringene var det to. Her regnet vi to ganger OKLab-avstanden på dyna pluss avstanden på senga og sløyfa, med en samlet grense på 0,26. Alle 24 par av dyne og seng var forskjellige. På V10 fulgte strek og klikk kamerautsnittet ved 100 og 212 % med skygger på og av. Minste målte avstand mellom blad og fotgavl økte fra 0,025 i forrige runde til 0,086 i denne.
+
+**Feil rettet underveis.** Like tekstilvalg kunne gi tomt utvalg for tøflene. Låst hodegavl kunne binde fotgavlen ved enkeltkast. Ved låst lys dyne kunne pelsen få samme farge. Det finnes nå egne regresjonstester for disse situasjonene. 14 kast med låst rosa dyne og nattlys ga 14 ulike rom på mobil. På 480 × 320 var deler av motivet skjult bak panelet. Landskapsvisningen starter nå ved 480 piksler.
+
+**Neste runde.** Prøv kalibrerte farger på eget papir. Vurder spesielt overgangene i mørke scener med få tusjer. Ved låst Natt og seks tusjer fikk omtrent 31 % av dyna svart 120 i ett forsøk. Enkelte brune dyner og lyse gardiner kan fortsatt gi lignende uttrykk, selv om fargekodene er forskjellige.

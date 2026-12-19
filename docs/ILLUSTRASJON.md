@@ -38,11 +38,13 @@ Lys, indirekte refleksjoner og temperaturer er kunstneriske tilnærminger. Fylll
 
 ## Kast terningen
 
-**Kast terningen** står øverst i verktøypanelet. Hvert kast velger en av tolv paletter fra de digitale fargeprøvene i Ohuhu Honolulu 72. Alle tolv brukes før serien starter på nytt. Fargen på dyna får stor plass i forslaget. Sløyfer, bilde og blomster gjentar en mindre aksentfarge. Fargeprikkene viser grunnfarger på dyne, seng, pute, gardin og vegg før belysning. Palettnavnet viser siste helkast, også etter manuelle endringer.
+**Kast terningen** står øverst i verktøypanelet. Du kan fortsette å kaste så lenge du vil. Appen setter sammen en ny palett for hvert kast med utgangspunkt i de digitale fargeprøvene for Ohuhu Honolulu 72. Du får nye forslag også etter kast nummer 12. Med et begrenset tusjsett kan en kombinasjon dukke opp igjen, særlig når du har låst mange flater.
+
+Dyna gir hovedfargen. Sløyfa gir en kontrast som går igjen på veska, i bildet og på blomstene. Pute, seng og gardin henter roligere toner fra disse to fargene. Teksten under terningen beskriver dyna og sløyfa ved siste kast for hele rommet. De fem prikkene viser gjeldende grunnfarger på dyne, sløyfe, seng, pute og gardin før belysning. De følger også manuelle endringer.
 
 - Velg **Lys** ved terningen for å beholde stemningen og alle lyskildene. Du kan for eksempel velge Natt, låse lyset og kaste igjen. Vanlige kast velger blant Morgen, Dagslys, Skumring og Julelys.
-- Klikk en del du vil beholde og lås den i objektvinduet. Deler du låser kan avvike fra paletten. Håndplukket messing er fortsatt mulig. Bruk **Randomiser ulåste valg** i objektvinduet for å prøve bare ett objekt eller én kategori.
-- Velg **Angre** for å gå tilbake ett kast. De siste fargevalgene, låsene og hvilke paletter som er brukt, lagres i nettleseren. Angreloggen gjelder den åpne økten.
+- Klikk en del du vil beholde og lås den i objektvinduet. Prøv å låse fargen på dyna og kast på nytt. Appen bruker den låste fargen når den velger farger rundt den. Du kan fortsatt endre låste deler selv. Håndplukket messing er fortsatt mulig. Bruk **Randomiser ulåste valg** i objektvinduet for å prøve bare ett objekt eller én kategori.
+- Velg **Angre** for å gå tilbake ett kast. Fargevalg, låser og de siste kombinasjonene lagres i nettleseren. Eldre lagrede rom kan åpnes som før. Angreloggen gjelder den åpne økten.
 - Åpne **Tusjguide → Tusjlag** for å vurdere hvilke flater du kan spare som papir, og hvor fargene overlapper. Dyna og kaninen får normalt Klassisk, mindre detaljer får ofte Enkel. Lås vanskelighetsgraden for å beholde ditt eget valg. Grensen for antall tusjer beholdes gjennom alle kast.
 
 Guiden velger tusjer ut fra lys, skygger, aktiv papirprofil og tusjgrense. Kodene i et forslag kan derfor avvike fra grunnfargene i 3D. Prøv fargene på eget papir før du fyller store områder.

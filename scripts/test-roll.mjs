@@ -99,13 +99,86 @@ test('swatches reflect the visible mesh, including locked original and manual co
   assert.equal(visibleColor(manual,mesh),'#ffcc88');
 });
 
-test('restoring a saved series avoids repeating a palette across the cycle boundary', () => {
-  let s=defaultScene;
-  for (let i=0;i<36;i++) {
+test('restored scenes keep drawing new visible colour combinations beyond the previous deck', t => {
+  let n=1234;
+  t.mock.method(Math,'random',()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296));
+  let s={...defaultScene,paletteHistory:['Havbris','Lavendel']};
+  const rows = new Set(), quilts = new Set(), recent=[];
+  for (let i=0;i<180;i++) {
     const next=rollScene(JSON.parse(JSON.stringify(s)),names);
-    assert.notEqual(next.paletteHistory.at(-1),s.paletteHistory?.at(-1));
-    assert.equal(next.paletteHistory.length,i%12+1);
-    assert.equal(new Set(next.paletteHistory).size,next.paletteHistory.length);
+    const c=next.colorOverrides;
+    const key=[c.blanket,c.bed,c.pillow,c.curtain,c.wall].join(',');
+    assert.ok(!recent.slice(-32).includes(key));
+    assert.notEqual(c.blanket,s.colorOverrides?.blanket);
+    assert.equal(next.paletteHistory.length,Math.min(i+1,48));
+    assert.equal(next.paletteHistory.at(-1),[c.blanket,c.bed,c.pillow,c.curtain,c.wall,next.meshOverrides['Sløyfe'].color].join('/'));
+    rows.add(key);
+    quilts.add(c.blanket);
+    recent.push(key);
     s=next;
   }
+  assert.ok(rows.size>170,rows.size+' colour combinations');
+  assert.ok(quilts.size>20,quilts.size+' distinct duvet colours');
+});
+
+test('a locked duvet influences unlocked neighbours without losing its custom colour', t => {
+  function draw(hex) {
+    const s=editMesh(defaultScene,'Dyne • Fluffy',{color:hex,locked:true});
+    const result=rollScene(s,names);
+    assert.equal(result.meshOverrides['Dyne • Fluffy'].color,hex);
+    assert.equal(result.paletteHistory.at(-1).split('/')[0],hex);
+    const c=result.colorOverrides;
+    return [c.bed,c.pillow,c.curtain,result.meshOverrides['Sløyfe'].color];
+  }
+  t.mock.method(Math,'random',()=>.5);
+  assert.notDeepEqual(draw('#db3863'),draw('#37b2e8'));
+});
+
+test('similar fabric choices cannot empty the slipper colour pool', async () => {
+  const {roomStyle}=await import('../src/state/roomStyle.ts');
+  const room=roomStyle({quilt:'RV08',pillow:'RV08',drape:'RV08',ribbon:'RV08',
+    frame:'V010',wall:'E22',wood:'YR313',leaf:'G113'});
+  assert.ok(chips.has(room.slippers.color));
+  assert.notEqual(room.slippers.color,room.rug.color);
+});
+
+test('throwing one fabric or bed mesh uses its own previous edit', t => {
+  let n=220;
+  t.mock.method(Math,'random',()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296));
+  for (const name of ['Dyne • Fluffy','Hodegavl','Hodepute','Hode','Sløyfe']) {
+    let s=rollScene(defaultScene,names);
+    for(let i=0;i<25;i++) {
+      const prev=s.meshOverrides[name]?.color ?? s.colorOverrides[classifyBlenderObject(name)];
+      s=rollMesh(s,name,names);
+      assert.notEqual(s.meshOverrides[name].color,prev,name);
+    }
+  }
+});
+
+test('a locked sibling does not pin the unlocked member of the same category', t => {
+  let n=335;
+  t.mock.method(Math,'random',()=>((n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296));
+  for (const [first,second] of [['Hodegavl','Fotgavl'],['Sløyfe','Sløyfe.001'],['Bakvegg','Vindusvegg']]) {
+    let s=editMesh(defaultScene,first,{locked:true,color:'#377ea4'});
+    const results=new Set();
+    for(let i=0;i<25;i++) {
+      s=rollMesh(s,second,names);
+      results.add(s.meshOverrides[second].color);
+      assert.equal(s.meshOverrides[first].color,'#377ea4');
+    }
+    assert.ok(results.size>=3,second);
+  }
+});
+
+test('a locked white quilt stays distinct from fur on scene, category and mesh throws', () => {
+  const locked=editMesh(defaultScene,'Dyne • Fluffy',{color:'#f5f5f3',locked:true});
+  const warmGreys=['#d5ccc3','#bdb5b3'];
+  const scene=rollScene(locked,names);
+  assert.ok(warmGreys.includes(scene.colorOverrides.rabbit));
+  const group=rollGroup(scene,'rabbit',names);
+  assert.ok(warmGreys.includes(group.colorOverrides.rabbit));
+  assert.notEqual(group.colorOverrides.rabbit,scene.colorOverrides.rabbit);
+  const mesh=rollMesh(group,'Hode',names);
+  assert.ok(warmGreys.includes(mesh.meshOverrides.Hode.color));
+  assert.notEqual(mesh.meshOverrides.Hode.color,group.colorOverrides.rabbit);
 });

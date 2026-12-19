@@ -72,7 +72,7 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 @media(min-width:761px){
  .inspector{top:min(110px,8dvh);max-height:calc(100dvh - min(110px,8dvh) - 8px)}
 }
-@media(max-height:500px) and (min-width:500px){
+@media(max-height:500px) and (min-width:480px){
  .app:has(.threeRoot) .workspace{flex-direction:row;height:calc(100dvh - 52px);flex:none}
  .app:has(.threeRoot) .sidebar{width:210px;flex:0 0 210px;max-height:100%;overflow:auto;order:0}
  .app:has(.threeRoot) .stage{flex:1;padding:4px;overflow:auto}
@@ -98,7 +98,7 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
  .stageTop:has(.zoomHost){gap:4px;flex-wrap:wrap}
  .zoomHost{margin-left:0}
 }
-@media(max-height:500px) and (min-width:500px){
+@media(max-height:500px) and (min-width:480px){
  .app:has(.threeRoot) .stage{max-height:100%}
  .app:has(.threeRoot) .sidebar{padding:10px;width:clamp(176px,32vw,248px);flex:0 0 clamp(176px,32vw,248px)}
  .app:has(.threeRoot) .moods{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -126,7 +126,7 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 /* Keep the source name beside its sliders as the settings panel scrolls. */
 .lightStatus{position:sticky;top:0;z-index:1;background:#1b1d27;color:#efc4dc;font-weight:600;padding:7px 0}
 .lightSettings input{scroll-margin-block-start:4em}
-@media(max-height:500px) and (min-width:500px) and (max-width:1100px){
+@media(max-height:500px) and (min-width:480px) and (max-width:1100px){
  .app:has(.threeRoot) .inspector{left:8px;right:auto;width:min(280px,43vw)}
  .zoomHost{margin-left:auto}
 }
@@ -170,5 +170,6 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
  .diceRow .lightLock{flex-direction:column;gap:1px;padding:4px;font-size:10px;min-width:40px}
  .diceRow .fullButton{gap:4px;padding-inline:2px;font-size:11px}
  .rollResult{font-size:12px}
+ .rollResult div{gap:2px}
  .rollResult i{width:11px;height:11px}
 }

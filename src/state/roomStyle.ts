@@ -1,29 +1,47 @@
 import type { SceneObjectId } from '../scene/types';
-import { chip, pick, type Palette } from './palettes.ts';
+import type { Palette } from './palettes.ts';
+import { ink, pick, separation, type Tone } from './harmony.ts';
 
 function finish(code: string, ...materials: string[]) {
-  return { color:chip(code), material:pick(materials) };
+  return { color:ink(code).hex, material:pick(materials) };
 }
 
-export function roomStyle(p: Palette) {
+function fresh(options:string[], previous?:string) {
+  const others=options.filter(code=>ink(code).hex!==previous?.toLowerCase());
+  return pick(others.length ? others : options);
+}
+
+// Locked fabrics can all map to the same pen. Always have a contrasting
+// fallback even if every first choice coincides with the neighbouring mesh.
+function contrast(options:string[], neighbour:string, fallback:string, previous?:string) {
+  const choices=options.filter(code=>separation(ink(code),ink(neighbour))>=.07);
+  if (choices.length && choices.every(code=>ink(code).hex===previous?.toLowerCase())) return fallback;
+  return choices.length ? fresh(choices,previous) : fallback;
+}
+
+export function roomStyle(p: Palette, previous:Partial<Record<SceneObjectId,string>>={}, main?:Tone) {
   const textile = pick(['Bomull','Lin','Bomull','Quilt']);
-  const rug = pick([p.drape,p.pillow]);
-  const slippers = pick([p.quilt,p.pillow,p.drape].filter(code=>code!==rug));
-  const table = p.name==='Vinterlys' ? 'B02' : pick([p.frame,p.drape]);
+  const rug = contrast([p.drape,p.pillow],p.ribbon,'E22',previous.rug);
+  const slippers = contrast([p.quilt,p.pillow,p.drape],rug,rug==='E22' ? p.frame : 'WG10',previous.slippers);
+  const table = contrast([p.frame,p.drape],p.wood,'E22',previous.table);
+  const bag = contrast([p.frame,p.quilt],p.ribbon,'E22',previous.bag);
+  const veryLight=ink(p.quilt).L>.778 || ink(p.pillow).L>.757;
+  const fur=main && main.L>.90 ? ['YGY11','WG26'] : veryLight ? ['WG10','WG10','WG10','BV31'] : ['E22','WG10','WG10','BV31'];
+  const coat=fresh(fur,previous.rabbit);
   return {
     wall:finish(p.wall,'Matt maling','Kalkmaling'),
-    window:finish(pick(['E22','YGY11']), 'Malt tre'),
+    window:finish(fresh(['E22','YGY11'],previous.window), 'Malt tre'),
     bed:finish(p.frame,'Malt tre'),
     blanket:finish(p.quilt,textile),
-    rabbit:finish(pick(['E22','WG10','WG10','BV31']), 'Pels'),
+    rabbit:finish(coat, 'Pels'),
     pillow:finish(p.pillow,'Bomull','Fløyel','Lin'),
     table:finish(table,'Malt tre','Bjørk'),
-    lamp:finish(pick(['E22','Y07','YR17']), 'Tekstilskjerm'),
-    plant:finish(pick(['G113','G114','G310']), 'Blader'),
-    towel:finish(pick([p.pillow,p.drape]), 'Frotté','Lin'),
+    lamp:finish(fresh(['E22','Y07','YR17'],previous.lamp), 'Tekstilskjerm'),
+    plant:finish(p.leaf, 'Blader'),
+    towel:finish(fresh([p.pillow,p.drape],previous.towel), 'Frotté','Lin'),
     slippers:finish(slippers, 'Pels','Ull'),
     decor:finish(p.wood, 'Bjørk','Eik'),
-    bag:finish(pick([p.frame,p.quilt]), 'Bomull','Lin'),
+    bag:finish(bag, 'Bomull','Lin'),
     rug:finish(rug, 'Ull','Bomull'),
     curtain:finish(p.drape,'Lin','Bomull'),
     floor:finish(p.wood,'Eik','Bjørk','Furu'),

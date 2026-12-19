@@ -123,7 +123,11 @@ def review(page):
         assert rolled['markerLimit'] == previous['markerLimit']
         assert len(set(rolled['paletteHistory'])) == i+1
         assert rolled['meshOverrides']['Lukkede øyne']['color'] is None
-        expect(loc('.rollResult span')).to_have_text(rolled['paletteHistory'][-1])
+        expect(loc('.rollResult span')).to_have_text(rolled['paletteTitle'])
+        colors = rolled['colorOverrides']
+        bow = rolled['meshOverrides']['Sløyfe']['color']
+        swatches = loc('.rollResult i').evaluate_all("els=>els.map(el=>el.title.split(' · ').pop())")
+        assert swatches == [colors['blanket'], bow, colors['bed'], colors['pillow'], colors['curtain']]
     if args.shots:
         page.screenshot(path=args.shots / 'Terning.png')
     for _ in range(3):
