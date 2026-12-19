@@ -21,6 +21,10 @@ export function pick(
   );
   const part = parts.find((p) => p.mesh === hit?.object);
   if (!part) return;
+  return describe(part);
+}
+
+export function describe(part: Part) {
   const mat = part.originals[0];
   return {
     name: part.name,

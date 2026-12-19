@@ -49,6 +49,17 @@ def review(page):
     page.get_by_title('Angre').click()
     expect(slider).to_have_value(initial)
     print('PASS startup, widths, one drag = one undo')
+    button('Natt').click()
+    page.keyboard.press('Control+z')
+    expect(loc('.moods .active')).to_have_text('Skumring')
+    button('Vis objektliste').click()
+    button('Kanin').focus()
+    page.keyboard.press('Enter')
+    expect(loc('.inspector')).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(button('Kanin')).to_be_focused()
+    button('Skjul valg').click()
+    print('PASS keyboard undo, inspector focus and Escape')
     assert not errors, errors
     if not args.glb:
         print('SKIP private V7 checks (pass --glb)')
@@ -66,15 +77,34 @@ def review(page):
 
     load = loc('input[accept^=".glb"]')
     load.set_input_files(args.glb)
-    expect(loc('.modelMessage')).to_contain_text('lagret lokalt')
+    expect(loc('.modelMessage')).to_contain_text('lagret lokalt',timeout=30000)
     expect(loc('.threeRoot')).to_have_attribute('data-camera','Illustrasjon')
     loc('.inkFrame img').evaluate('img=>img.decode()')
     assert loc('.inkFrame img').evaluate('img=>img.naturalWidth') == 2048
+    button('Vis objektliste').click()
+    chooser = page.get_by_label('Blender-objekt',exact=True)
+    chooser.focus()
+    chooser.select_option(label='Kaninøre.001')
+    expect(loc('h3')).to_have_text('Kaninøre.001')
+    page.keyboard.press('Escape')
+    expect(chooser).to_be_focused()
+    button('Skjul valg').click()
     for mood in ['Dagslys','Natt','Skumring']:
         button(mood).click()
         shot(mood)
+    button('Dagslys').click()
+    loc('summary').click()
+    shadow = loc('.controls select')
+    shadow.select_option('Av')
+    shot('Uten-skygger')
+    shadow.select_option('Normal')
+    shot('Med-skygger')
+    loc('summary').click()
+    button('Skumring').click()
     page.get_by_title('Zoom ut').click()
     shot('Zoom')
+    pick(.5-.05/1.15,.5-.05/1.15,'Hode')
+    page.keyboard.press('Escape')
     page.get_by_title('Tilpass').click()
     shot('Tilpass')
     pick(.3,.65,'Dyne • Fluffy')
@@ -92,7 +122,7 @@ def review(page):
     expect(loc('input[type=color]')).to_have_value('#6d91a4')
     page.get_by_title('Lukk').click()
     page.get_by_title('Angre').click()
-    print('PASS V7 camera, original line art, selection, locks and manual edits')
+    print('PASS illustration camera, original line art, selection, locks and manual edits')
 
     load.set_input_files(dict(name='broken.glb',buffer=b'glTF',mimeType='model/gltf-binary'))
     expect(loc('.modelMessage')).to_contain_text('Ingen lagret modell ble erstattet')
@@ -104,18 +134,31 @@ def review(page):
     page.get_by_title('Lukk').click()
     print('PASS previous model and settings survive broken import and reload')
 
-    for width,height in [(844,390),(390,844)]:
+    for width,height in [(320,568),(568,320)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        style = page.add_style_tag(content='*{font-size:22px!important}')
+        assert loc('.sidebar').bounding_box()['height'] >= 120
+        expect(loc('.sidebar')).to_be_in_viewport(ratio=.95)
+        style.evaluate('el=>el.remove()')
+    for width,height in [(844,390),(390,844),(1440,900)]:
         page.set_viewport_size(dict(width=width,height=height))
         shot('screen-'+str(width))
+        pick(.8,.88,'Skuff')
+        page.keyboard.press('Escape')
         pick(.45,.45,'Hode')
+        button('Materiale').click()
         h = loc('.inspectorHead').bounding_box()
         page.mouse.move(h['x']+30,h['y']+12)
         page.mouse.down()
-        page.mouse.move(h['x']+30,height-5,steps=4)
+        page.mouse.move(h['x']+30,5 if width==390 else height-5,steps=4)
         page.mouse.up()
+        button('Farge').focus()
+        page.keyboard.press('Enter')
+        shot('panel-'+str(width))
         r = loc('.inspector').bounding_box()
         assert r['y'] >= -1 and r['y']+r['height'] <= height+1, r
         page.get_by_title('Lukk').click()
+    page.set_viewport_size(dict(width=390,height=844))
     button('Kalibrer strek').click()
     loc('[aria-label=Skala]').scroll_into_view_if_needed()
     expect(loc('.threeRoot')).to_be_in_viewport(ratio=.99)
@@ -128,6 +171,32 @@ def review(page):
     shot('Ekstralys')
     assert not errors, errors
     print('PASS mobile inspector, preview during calibration and lighting')
+
+    # Delay the initial database read until after a failed user import.
+    page.add_init_script("""{
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function(...args) {
+        const request = open.apply(this,args);
+        if (args[0] !== 'tusjskolen-local-model-v1') return request;
+        IDBFactory.prototype.open = open;
+        let ready;
+        Object.defineProperty(request,'onsuccess',{set(fn){ready=fn;}});
+        request.addEventListener('success', event => {
+          window.resumeStartup = () => ready.call(request,event);
+        });
+        return request;
+      };
+    }""")
+    page.reload()
+    page.wait_for_function('typeof window.resumeStartup === "function"')
+    load.set_input_files(dict(name='incomplete.glb',buffer=b'glTF',mimeType='model/gltf-binary'))
+    expect(loc('.modelMessage')).to_contain_text('Ingen lagret modell ble erstattet', timeout=30000)
+    page.evaluate('window.resumeStartup()')
+    expect(loc('.zoom')).to_be_visible(timeout=30000)
+    pick(.45,.45,'Hode')
+    expect(loc('input[type=color]')).to_have_value('#6d91a4')
+    assert not errors, errors
+    print('PASS delayed startup restores the saved model after a failed import')
 
 
 url = 'https://fontenehuset-sarpsborg.github.io/tusjskolen/'

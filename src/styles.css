@@ -20,8 +20,8 @@
 .inkFrame img{height:auto;top:50%;translate:0 calc((100cqh - 100%)/2)}
 .inkFrame{container-type:size}
 .calibrating{background:repeating-linear-gradient(90deg,#0fc8 0 1px,transparent 1px 10%),repeating-linear-gradient(#0fc8 0 1px,transparent 1px 10%)}
-.zoom{position:absolute;bottom:6px;right:6px;background:#15131cce;border-radius:9px;font-size:12px}
-.zoom button{padding:8px}
+.zoom{display:flex;align-items:center;background:#15131cce;border-radius:9px;font-size:12px}
+.stageTop .zoom button{padding:6px 10px;justify-content:center;min-width:32px;min-height:32px;border:0;font-size:13px}.zoomHost{margin-left:auto}.zoom button:hover{background:#574455}
 .controls{font-size:13px;accent-color:#d8a5c2}
 .controls label{display:block;margin:12px 0}
 .controls strong{float:right;color:#e7b4d0}
@@ -72,7 +72,7 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
 @media(min-width:761px){
  .inspector{top:min(110px,8dvh);max-height:calc(100dvh - min(110px,8dvh) - 8px)}
 }
-@media(max-height:500px) and (min-width:600px){
+@media(max-height:500px) and (min-width:500px){
  .app:has(.threeRoot) .workspace{flex-direction:row;height:calc(100dvh - 52px);flex:none}
  .app:has(.threeRoot) .sidebar{width:210px;flex:0 0 210px;max-height:100%;overflow:auto;order:0}
  .app:has(.threeRoot) .stage{flex:1;padding:4px;overflow:auto}
@@ -80,4 +80,41 @@ button[aria-pressed=true]{background:#554154;color:#ffe7f3;border-color:#d6abc4}
  .app:has(.threeRoot) .topbar{height:52px}
  .app:has(.threeRoot) .v6Controls{padding:0;gap:5px}
  .app:has(.threeRoot) .v6Controls>span{display:none}
+}
+.objectChips select{max-width:100%;min-width:0;padding:6px 10px;border-radius:8px;background:#302e3a;border:1px solid #786575;color:#fff;font-size:13px}
+.inspector:focus{outline:none}
+.inspector:focus-visible{outline:2px solid #d8a5c2}
+.inspectorHead>div:first-child{min-width:0}
+.inspectorHead .headBtns{flex-shrink:0}
+
+@media(max-width:760px){
+ .app:has(.threeRoot) .stage{max-height:calc(100dvh - 194px);overflow:auto;justify-content:flex-start}
+ .app:has(.threeRoot) .stage>*{flex-shrink:0}
+ .app:has(.threeRoot) .sidebar{min-height:130px}
+ .app:has(.threeRoot) .artWrap{flex:none}
+}
+@media(max-width:920px){
+ .stageTop:has(.zoomHost)>div:first-child{display:none}
+ .stageTop:has(.zoomHost){gap:4px;flex-wrap:wrap}
+ .zoomHost{margin-left:0}
+}
+@media(max-height:500px) and (min-width:500px){
+ .app:has(.threeRoot) .stage{max-height:100%}
+ .app:has(.threeRoot) .sidebar{padding:10px;width:clamp(176px,32vw,248px);flex:0 0 clamp(176px,32vw,248px)}
+ .app:has(.threeRoot) .moods{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app:has(.threeRoot) .brand small,.app:has(.threeRoot) .headerActions span{display:none}
+ .app:has(.threeRoot) .headerActions button{padding:6px 9px}
+ .app:has(.threeRoot) .artWrap{padding:3px 0}
+ .app:has(.threeRoot) .modelMessage{margin-bottom:0}
+}
+@media(max-width:380px){
+ .topbar{overflow-x:auto;flex-shrink:0}
+ .headerActions{flex-shrink:0}
+ .moods{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.sidebar,.controls,.sidebar button{overflow-wrap:anywhere}
+.sidebar button,.controls select,.controls input[type=range]{min-width:0;max-width:100%}
+.sidebarGroup>label{flex-wrap:wrap}
+@media(max-height:500px) and (max-width:660px){
+ .app:has(.threeRoot) .sidebar .moods{grid-template-columns:1fr}
 }

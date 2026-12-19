@@ -1,25 +1,30 @@
+import { createPortal } from 'react-dom';
 import { applyMaterials } from '../engine/materials/apply';
 import { rig } from '../engine/lighting/lighting';
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import type { SceneSettings } from '../scene/types';
 import { loadModel } from '../scene/model';
-import { pick } from '../scene/pick';
+import { describe, pick } from '../scene/pick';
 import { bedroomAnchors, cutaway, illustrationCamera, layout } from '../scene/view';
 import { Overlay } from '../engine/lineart/Overlay';
 
 export type BlenderMeshSelection = NonNullable<ReturnType<typeof pick>>;
 interface Props {
+  zoomHost: HTMLDivElement | null;
   modelUrl: string;
   settings: SceneSettings;
   onSelect: (mesh: BlenderMeshSelection) => void;
+  onObjects: (objects: BlenderMeshSelection[])=>void;
   onResult: (ok:boolean)=>void;
   calibrate?: boolean;
 }
 export default function ThreeScene({
+  zoomHost,
   modelUrl,
   settings,
   onSelect,
+  onObjects,
   onResult,
   calibrate = false,
 }: Props) {
@@ -72,6 +77,7 @@ export default function ThreeScene({
     renderer.toneMapping = T.ACESFilmicToneMapping;
     const canvas = renderer.domElement;
     canvas.className = 'blenderCanvas';
+    canvas.setAttribute('aria-label','Kaninens soverom. Bruk objektlisten for å velge med tastatur.');
     el.prepend(canvas);
     loadModel(modelUrl)
       .then((asset) => {
@@ -91,6 +97,7 @@ export default function ThreeScene({
         stage.add(model, camera);
         stage.background = new T.Color('#ede9df');
         const lighting = rig(stage, renderer, parts, camera);
+        let listedMode: boolean | undefined;
         function render() {
           if (frame) return;
           frame = requestAnimationFrame(() => {
@@ -114,6 +121,15 @@ export default function ThreeScene({
                   !(v7Helpers && p.name === 'Icosphere') &&
                   !(hasFluffy && p.name === 'Dyne • Klassisk'));
             });
+            if (listedMode !== s.illustration) {
+              listedMode = s.illustration;
+              const items = new Map<string,BlenderMeshSelection>();
+              for (const p of parts) {
+                if (p.mesh.visible && p.category && !items.has(p.name))
+                  items.set(p.name,describe(p));
+              }
+              onObjects([...items.values()].sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true})));
+            }
             applyMaterials(parts, s);
             lighting.apply(s);
             renderer.render(stage, camera);
@@ -164,7 +180,7 @@ export default function ThreeScene({
           {settings.illustration && (
             <Overlay line={settings.line} calibrate={calibrate} />
           )}
-          <div className="zoom">
+          {zoomHost && createPortal(<div className="zoom" role="group" aria-label="Zoom">
             <button title="Zoom ut" onClick={() => adjust(1 / 1.15)}>
               −
             </button>
@@ -174,7 +190,7 @@ export default function ThreeScene({
             <button title="Zoom inn" onClick={() => adjust(1.15)}>
               +
             </button>
-          </div>
+          </div>,zoomHost)}
         </>
       )}
     </div>

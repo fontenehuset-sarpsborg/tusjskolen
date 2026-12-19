@@ -5,6 +5,9 @@
 const DB_NAME = 'tusjskolen-local-model-v1';
 const STORE = 'models';
 const KEY = 'active';
+// A slow open() may resolve after a newer save or delete. Only validated
+// models enter the write sequence. Failed imports never cancel valid writes.
+let writeVersion = 0;
 
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -20,7 +23,12 @@ function openDB(): Promise<IDBDatabase> {
 }
 
 async function transaction<T>(mode: IDBTransactionMode, makeRequest: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const version = mode === 'readwrite' ? ++writeVersion : undefined;
   const db = await openDB();
+  if (version !== undefined && version !== writeVersion) {
+    db.close();
+    throw new DOMException('Nyere modellvalg', 'AbortError');
+  }
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, mode);
     const request = makeRequest(tx.objectStore(STORE));

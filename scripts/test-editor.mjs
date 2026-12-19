@@ -109,3 +109,43 @@ test('renamed window and uniform export scale leave V7 head projection intact', 
   room.position.set(3,0,4);
   assert.ok(before.distanceTo(projected())<1e-5);
 });
+
+import { saveLocalModel, forgetLocalModel } from '../src/scene/modelStore.ts';
+
+test('late IndexedDB opens cannot undo a newer save or deletion', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+  const pending = [];
+  let active;
+  const db = {
+    close() {},
+    transaction() {
+      const tx = {objectStore: () => ({
+        put(value) {active = value; return {};},
+        delete() {active = undefined; return {};},
+      })};
+      queueMicrotask(() => tx.oncomplete());
+      return tx;
+    },
+  };
+  Object.defineProperty(globalThis, 'indexedDB', {configurable:true, value:{
+    open() {
+      const request = {result:db};
+      pending.push(() => request.onsuccess());
+      return request;
+    },
+  }});
+  try {
+    for (const action of [saveLocalModel, forgetLocalModel]) {
+      const first = saveLocalModel('A');
+      const last = action('B');
+      pending.pop()();
+      await last;
+      pending.shift()();
+      await assert.rejects(first, {name:'AbortError'});
+      assert.equal(active, action === saveLocalModel ? 'B' : undefined);
+    }
+  } finally {
+    if (original) Object.defineProperty(globalThis,'indexedDB',original);
+    else delete globalThis.indexedDB;
+  }
+});
