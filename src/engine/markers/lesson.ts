@@ -23,6 +23,8 @@ function stroke(finish: string) {
 export function explain(r: Recipe, j: number, s: InkSettings,
   edge: {width:number; caution:boolean; returnStroke:boolean; glaze?:boolean}, repeat:boolean, undercoat = false): Lesson {
   const pen = r.steps[j].pen, prev = r.steps[j-1]?.pen;
+  if (!pen && r.name === 'Himmel' && r.material === 'Bakgrunn' && r.steps.length > 1)
+    return { overlap:0, codes:[], strip:[], text:'La stjernene stå hvite. Bruk den smale spissen rundt dem før du fyller resten av himmelen.' };
   if (!pen) return { overlap:0, codes:[], strip:[], text: r.steps.length === 1
     ? 'La hele feltet stå hvitt. Her er papiret lyst nok.'
     : 'Spar det markerte høylyset. Legg strøkene rundt det i alle de neste trinnene.' };

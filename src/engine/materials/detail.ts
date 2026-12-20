@@ -1,3 +1,4 @@
+import type { Illustration } from './illustration';
 import * as T from 'three';
 
 // Texture coordinates are absent on most Blender parts. Measure the local
@@ -5,7 +6,7 @@ import * as T from 'three';
 // unit conversion can then make the fabric slide or change thread density.
 export const weave = 1, nap = 2, grain = 3, velvet = 4;
 
-const shader = /* glsl */ `
+const shader = (hasInk:boolean) => /* glsl */ `
   if ( surfacePattern.x > 0.0 ) {
     vec3 p = vSurfacePoint.xyz;
     float height;
@@ -46,7 +47,8 @@ const shader = /* glsl */ `
     }
     // Fade subpixel threads before they alias. Vary diffuse reflection and
     // gloss on the same pattern, leaving the stored colour and maps intact.
-    float relief = height * visibility * surfacePattern.z;
+    // Reduce the weave beneath ink to prevent moiré at high zoom.
+    float relief = height * visibility * surfacePattern.z${hasInk ? ' * (wash.x > .5 ? .16 : 1.)' : ''};
     diffuseColor.rgb *= 1.0 + relief;
     roughnessFactor = clamp(roughnessFactor - 0.4 * relief, 0.04, 1.0);
     if (vSurfacePoint.w >= 0.0) totalEmissiveRadiance *= 1.0 - 0.52 * relief;
@@ -74,7 +76,7 @@ function shadeHeight(mesh: T.Mesh, name: string) {
 
 // Each editable glTF slot shares the same program across finishes.
 // No generated textures or extra UV sets, including when a mesh uses AO.
-export function installDetail(m: T.MeshPhysicalMaterial, mesh: T.Mesh, name: string) {
+export function installDetail(m: T.MeshPhysicalMaterial, mesh: T.Mesh, name: string, art?: Illustration) {
   const shade = shadeHeight(mesh, name);
   const pattern = new T.Vector4(0, 0, 0, 1);
   m.onBeforeCompile = (program) => {
@@ -91,9 +93,10 @@ export function installDetail(m: T.MeshPhysicalMaterial, mesh: T.Mesh, name: str
     );
     program.fragmentShader = header + program.fragmentShader.replace(
       '#include <normal_fragment_maps>',
-      '#include <normal_fragment_maps>\n' + shader,
+      '#include <normal_fragment_maps>\n' + shader(!!art),
     );
+    art?.install(program);
   };
-  m.customProgramCacheKey = () => 'tusjskolen-surface-1';
+  m.customProgramCacheKey = () => art ? 'tusjskolen-ink-1' : 'tusjskolen-surface-1';
   return pattern;
 }

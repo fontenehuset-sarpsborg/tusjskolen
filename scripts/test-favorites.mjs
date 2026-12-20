@@ -46,6 +46,8 @@ test('a failed write or invalid record does not erase earlier favorites', () => 
   saveFavorite(store,scene,'A',colors);
   const [a] = readFavorites(store).items;
   store.set(a.key+'broken','{');
+  saveFavorite(store,{...scene,stil:{bad:true}},'Invalid style',colors);
+  saveFavorite(store,{...scene,door:'0'},'Invalid door',colors);
   store.setItem = () => { throw Error('quota'); };
   assert.throws(()=>saveFavorite(store,{...scene,light:0},'B',colors),/quota/);
   const result = readFavorites(store);
@@ -58,4 +60,15 @@ test('a restored room stays marked as a favorite regardless of optional key orde
   const settings=favoriteSettings({...defaultScene,paletteHistory:[],paletteTitle:'Blå + gul'});
   const restored=restoreSettings(defaultScene,{settings});
   assert.equal(favoriteSignature(favoriteSettings(restored)),favoriteSignature(settings));
+});
+
+test('previously saved favorites keep the 3D style and are still recognised on reopening', () => {
+  const store=new Store();
+  const old={...favoriteSettings(defaultScene),stil:undefined,door:undefined};
+  saveFavorite(store,old,'Dagslys',colors);
+  const [fav]=readFavorites(store).items;
+  const restored=restoreSettings({...defaultScene,door:50,stil:'Blåtime'},fav);
+  assert.equal(restored.stil,'3D');
+  assert.equal(restored.door,0);
+  assert.equal(favoriteSignature(fav.settings),favoriteSignature(favoriteSettings(restored)));
 });

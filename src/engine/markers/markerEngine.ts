@@ -20,7 +20,7 @@ export type MarkerPlan = {
   height: number;
   ids: Uint32Array;
   zones: Uint8Array;
-  /** Original softened brightness, before quantization into marker bands. */
+  /** Softened tone, including local warm/cool contrast, before quantization. */
   tones: Uint8Array;
   recipes: Recipe[];
   pens: Pen[];
@@ -85,6 +85,9 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
   if (sky) surfaces.push({ id: sky, name: 'Himmel', category: null, material: 'Bakgrunn' });
   const ids = capture.ids.slice();
   const light = new Uint8Array(ids.length);
+  const contrast = surfaces.map(() => ({
+    warm: new Uint32Array(16), cool: new Uint32Array(16), count: 0,
+  }));
   for (let i = 0; i < ids.length; i++) {
     if (!ids[i] && !sky) continue;
     const x = (i % width + .5) / width, y = (Math.floor(i / width) + .5) / height;
@@ -97,10 +100,32 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
     // Keep strongly coloured lights (especially yellows) distinct from bare paper.
     const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
     light[i] = Math.round(.21 * r + .60 * g + .09 * b + .10 * Math.min(r, g, b));
+    if (light[i] >= paper) continue;
+    const stats = contrast[ids[i] - 1];
+    stats.count++;
+    if (r - b >= 40) stats.warm[light[i] >> 4]++;
+    if (b - r >= 40) stats.cool[light[i] >> 4]++;
   }
   const values = soften(soften(light, ids, 1, width), ids, width, height);
+  // A yellow beam and a blue shadow can have nearly identical brightness.
+  // Separate them by up to one band each only when both cover real areas of
+  // the same material slot. Keep the RGB targets and paper reserves intact.
+  const split = contrast.map(({ warm, cool, count }) => {
+    const min = Math.max(8, .03 * count);
+    // Look across adjoining 16-level bins so a boundary cannot hide a match.
+    return warm.some((n, k) => k > 0 && n + warm[k - 1] >= min && cool[k] + cool[k - 1] >= min);
+  });
   const hist = surfaces.map(() => new Uint32Array(256));
-  for (let i = 0; i < ids.length; i++) if (ids[i]) hist[ids[i] - 1][values[i]]++;
+  for (let i = 0; i < ids.length; i++) if (ids[i]) {
+    const slot = ids[i] - 1;
+    // The sky is a clean wash. Smoothing it would erase tiny reserved stars.
+    if (ids[i] === sky) values[i] = light[i];
+    else if (split[slot] && values[i] < paper) {
+      const shift = Math.max(-16, Math.min(16, Math.round((rgba[i * 4] - rgba[i * 4 + 2]) / 5)));
+      values[i] = Math.max(0, Math.min(paper - 1, values[i] + shift));
+    }
+    hist[slot][values[i]]++;
+  }
   const groups = surfaces.map((surface, i) => {
     const { name, category, material } = surface;
     const edit = surface.id === sky ? undefined : settings.meshOverrides?.[name];

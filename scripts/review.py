@@ -9,6 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
+from review_style import check_art_style
 from review_mobile import check_panel_rotation
 
 parser = argparse.ArgumentParser()
@@ -249,6 +250,7 @@ def review(page):
     print('PASS keyboard undo, inspector focus and Escape')
     calibration(page,button)
     recovery(page,button,settings)
+    check_art_style(page,settings,args.shots)
     assert not errors, errors
     if not args.glb:
         print('SKIP private bedroom checks (pass --glb)')

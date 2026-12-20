@@ -1,3 +1,4 @@
+import { doorMood } from '../engine/lighting/presets.ts';
 import type { SceneObjectId, SceneSettings } from '../scene/types';
 import {
   accents, between, colorName, cushions, drapes, frames, ink,
@@ -46,8 +47,9 @@ function echoInk(pool:Ink[], anchor:Tone) {
 }
 
 function compose(s:SceneSettings, fixed:Fixed, previous:Tone[], current:Partial<Record<SceneObjectId,string>>, target?:SceneObjectId|null) {
-  const dark=s.keepLighting && ['Natt','Skumring','Julelys'].includes(s.mood);
-  const lowLight=dark && s.mood==='Natt' && s.markerLimit<=8;
+  const night=s.mood==='Natt' || s.mood===doorMood;
+  const dark=s.keepLighting && (night || s.mood==='Skumring' || s.mood==='Julelys');
+  const lowLight=dark && night && s.markerLimit<=8;
   const other=[fixed.ribbon,fixed.frame,fixed.pillow,fixed.drape,fixed.wall].find(t=>t && t.chroma>.035);
   const hue=other ? other.hue+offset() : between(0,360);
   const safe=apart(quilts,current.blanket).filter(p=>!dark || p.L>=(lowLight ? .755 : .71));

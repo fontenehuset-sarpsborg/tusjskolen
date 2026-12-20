@@ -1,4 +1,4 @@
-import { preset } from '../engine/lighting/presets.ts';
+import { moodSettings } from '../engine/lighting/presets.ts';
 import type { ObjectSettings, SceneSettings } from './types';
 export const objectDefaults: ObjectSettings[] = [
   {
@@ -131,7 +131,8 @@ export const objectDefaults: ObjectSettings[] = [
   },
 ];
 export const defaultScene: SceneSettings = {
-  lights: preset('Dagslys'),
+  ...moodSettings('Dagslys'),
+  stil: 'Tusj',
   shadows: 'Normal',
   contact: 74,
   extraX: 30,
@@ -142,7 +143,6 @@ export const defaultScene: SceneSettings = {
   meshOverrides: {},
   colorOverrides: {},
   selected: 'blanket',
-  mood: 'Dagslys',
   light: 65,
   artistic: 50,
   markerLimit: 18,

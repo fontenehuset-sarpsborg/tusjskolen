@@ -7,10 +7,10 @@ import { ObjectInspector, type Tab } from './components/ObjectInspector';
 import { AtelierHeader } from './components/AtelierHeader';
 import type { RollPlan } from './state/dice';
 import {Controls} from './components/Controls';
-import {preset} from './engine/lighting/presets';
-import {rollMesh,rollGroup,rollScene as randomScene,moods} from './state/edit';
+import { SceneLook } from './components/SceneLook';
+import {rollMesh,rollGroup,rollScene as randomScene} from './state/edit';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { ArrowLeft, ArrowRight, Dice5, Layers3, Lightbulb, Palette, SlidersHorizontal, Sparkles, WandSparkles, Sunrise, Sun, Sunset, MoonStar } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dice5, Layers3, Lightbulb, Palette, SlidersHorizontal, Sparkles, Sun, WandSparkles } from 'lucide-react';
 import type { SceneObjectId, SceneSettings } from './scene/types';
 
 import { useStoredScene } from './state/useStoredScene';
@@ -25,7 +25,6 @@ const ThreeScene = lazy(() => import('./components/ThreeScene').catch(() => ({
 })));
 import { useBedroom } from './scene/useBedroom';
 
-const moodIcons=[Sunrise,Sun,Sunset,MoonStar,Sparkles];
 const v6Names = ['Åpen dør','Dag','Direkte','Indirekte','Fluffy','Klassisk','Veske','Fra siden','Kanin','Nattbord','Rom','Vegglampe','Gardin'];
 function App() {
   const storage=useStoredScene();
@@ -80,6 +79,13 @@ function App() {
     }
     wasGuiding.current = guide.active;
   }, [guide.active]);
+  function showLook() {
+    setInspector(false);
+    setAdvanced(false);
+    const block = sidebar.current?.querySelector('.moodBlock');
+    block?.scrollIntoView({ block:'start' });
+    block?.querySelector<HTMLButtonElement>('.lookStyles [aria-pressed=true],.showIllustration')?.focus({ preventScroll:true });
+  }
   function openGuide() {
     setInspector(false);
     setAdvanced(false);
@@ -206,8 +212,14 @@ function App() {
         <GuidePanel paperButton={paperButton} guide={guide} limit={scene.markerLimit} mood={scene.mood} line={line} changeInk={ink=>update(s=>({...s,ink}))} change={markerLimit=>update(s=>({...s,markerLimit}))}/> :
         <>{!v6Images.length && <SceneDice scene={scene} meshes={meshList} roll={rollScene}
           disabled={bedroom.loading || (modelActive && !meshList.length)} change={next=>update(()=>next)}/>}
-        {modelActive ? <GuideButton open={openGuide}/> : v6Images.length?<p>V6 viser et statisk bilde. Gå tilbake til 3D for å prøve nye farger.</p>:<p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}<div className="sidebarGroup moodBlock"><label>Stemning</label><div className="moods">{moods.map((m,i)=>{const Icon=moodIcons[i];return <button key={m} aria-pressed={scene.mood===m} className={scene.mood===m?'active':''} onClick={()=>update(s=>({...s,mood:m,lights:preset(m)}))}><Icon size={16}/>{m}</button>})}</div></div><div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={displayed} change={applyControls} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Maks tusjer i guiden <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div>{paperButton}<div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
-      <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · 3D':bedroom.loading?'Åpner soverommet …':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}{guide.active ? <button className="guideClose" onClick={guide.close}><ArrowLeft size={15}/>Til atelieret</button> :
+        {modelActive ? <GuideButton open={openGuide}/> : v6Images.length?<p>V6 viser et statisk bilde. Gå tilbake til 3D for å prøve nye farger.</p>:<p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}
+        <SceneLook scene={scene} live={modelActive} change={applyControls}/>
+        <div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={displayed} change={applyControls} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Maks tusjer i guiden <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div>{paperButton}<div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
+      <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · '+(scene.illustration ? scene.stil : 'Hele modellen'):bedroom.loading?'Åpner soverommet …':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}
+        {modelActive && !guide.active && <button className="lookJump" onClick={showLook}>
+          <Sun size={15} aria-hidden="true"/>Stil og lys
+        </button>}
+        {guide.active ? <button className="guideClose" onClick={guide.close}><ArrowLeft size={15}/>Til atelieret</button> :
         <button aria-expanded={advanced&&!inspector} onClick={()=>{if(inspector){setInspector(false);setAdvanced(true);}else setAdvanced(v=>!v)}}><SlidersHorizontal size={16}/> {advanced&&!inspector?'Skjul valg':'Vis objektliste'}</button>}</div>{advanced&&<div hidden={inspector} className="objectChips">{modelActive&&meshList.length>0&&<select aria-label="Blender-objekt" value="" onChange={e=>{
         const item=meshList.find(m=>m.name===e.target.value);
         if(item)selectBlenderMesh(item);

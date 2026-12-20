@@ -64,42 +64,50 @@ export function rig(
       focus.clone().add(new T.Vector3(0, 0.36, -0.1).multiplyScalar(size)),
     ),
   );
-  // Offset the beam from the mullion. Its horizontal bearing follows
-  // the model, even if the room is moved or scaled on re-export.
+  // Steer the sun clear of the mullion and across the quilt. Use a
+  // horizontal basis relative to the opening, not fixed GLB coordinates.
+  const up = new T.Vector3(0, 1, 0);
   const bearing = windowPos.clone().sub(focus);
   bearing.y = 0;
   if (bearing.lengthSq() < 1e-10) bearing.set(-1, 0, 0);
-  bearing.normalize().applyAxisAngle(new T.Vector3(0, 1, 0), .21);
-  const ground = new T.Color(0xe4baa9);
+  bearing.normalize().applyAxisAngle(up, -.305);
+  const across = up.clone().cross(bearing);
+  const ground = new T.Color(0xe4c8bd);
   const fill = new T.AmbientLight(0xe4e8ff);
-  // A broad contribution from the opening lifts curved surfaces even
-  // outside the direct beam. Both are tied to the same window control.
-  const sky = new T.PointLight(0xffffff, 0, size * 1.2, 1.45);
-  sky.position.copy(windowPos).lerp(focus, .16);
-  const reflected = new T.PointLight(0xffffff, 0, size * .68, 1.3);
-  const shadows = setupShadows(renderer, parts, lights, size);
+  // A broad, shadowed cone just inside the high corner of the window
+  // gives a readable silhouette even outside the direct sun. A single
+  // cached 2D map covers it, rather than the six faces of a point light.
+  const sky = new T.SpotLight(0xffffff, 0, size * 1.3, 1.22, .4, 1.5);
+  sky.position.copy(windowPos).lerp(focus, .2)
+    .addScaledVector(up, size * .218).addScaledVector(across, size * .135);
+  sky.target.position.copy(focus);
+  const reflected = new T.PointLight(0xffffff, 0, size * .56, 1.85);
+  const shadows = setupShadows(renderer, parts, { ...lights, sky }, size);
   const contact = setupContact(scene, renderer, parts, camera);
   const environment = renderer.extensions.has('EXT_color_buffer_float') ? roomReflections() : null;
   scene.environment = environment;
   const background = new T.Color();
   const night = new T.Color(0x1d2c57);
-  const moon = new T.Color(0x9ab5ff);
-  const paper = new T.Color(0xfff7f0);
+  const moon = new T.Color(0x78b0ff);
+  const paper = new T.Color(0xc1daff);
   scene.background = background;
-  scene.add(...Object.values(lights), windowLight.target, fill, sky, reflected);
+  scene.add(...Object.values(lights), windowLight.target, fill, sky, sky.target, reflected);
 
-  // Locate light just inside the hem. A short warm spill towards the bed
-  // approximates the light reflected by the tabletop and wall.
-  lights.table.position.y -= size * .033;
-  lights.wall.position.y -= size * .022;
+  // An off-centre bulb makes the stem cast a visible shadow on the tabletop.
+  lights.table.position.y -= size * .047;
+  lights.table.position.lerp(focus, .07).addScaledVector(across, size * .039);
+  lights.wall.position.y -= size * .025;
+  lights.wall.position.addScaledVector(across, size * .017);
   lights.table.decay = lights.wall.decay = 1.5;
   lights.table.distance = .82 * size;
   lights.wall.distance = .7 * size;
-  reflected.position.copy(lights.table.position).lerp(focus, .39);
-  reflected.position.y += size * .025;
+  // Suggest warm reflected light along the pillow and the folds on the
+  // near side of the duvet. Rapid falloff protects the far side and stand.
+  reflected.position.copy(lights.table.position).lerp(focus, .49)
+    .addScaledVector(across, size * .083).addScaledVector(up, size * .022);
   const gain = {
-    ambient: .98, window: 2.2,
-    table: .134 * size ** 1.5, wall: .078 * size ** 1.5,
+    ambient: .87, window: 4.25,
+    table: .26 * size ** 1.5, wall: .122 * size ** 1.5,
     extra: .12 * size ** 2,
   };
   const shades = parts.flatMap(({ name, materials, originals }) => {
@@ -123,7 +131,10 @@ export function rig(
   return {
     apply(s: SceneSettings) {
       const angle = windowAngle(s.mood, s.lights.window.elevation);
-      windowLight.position.copy(bearing);
+      // Low morning light reaches the back wall. At night a sliver
+      // reaches the pillow instead of duplicating the noon pattern.
+      const azimuth = s.mood === 'Morgen' ? .66 : s.mood === 'Natt' ? .15 : 0;
+      windowLight.position.copy(bearing).applyAxisAngle(up, azimuth);
       windowLight.position.y = Math.tan(T.MathUtils.degToRad(angle));
       windowLight.position.normalize().multiplyScalar(size * 1.6).add(focus);
       lights.extra.position.copy(focus).add(
@@ -139,13 +150,13 @@ export function rig(
       const table = lights.table.intensity / gain.table;
       const wall = lights.wall.intensity / gain.wall;
       sky.color.copy(windowLight.color);
-      sky.intensity = day * .218 * size ** sky.decay;
+      sky.intensity = day * .44 * size ** sky.decay;
       reflected.color.copy(lights.table.color);
-      reflected.intensity = table * .054 * size ** reflected.decay;
+      reflected.intensity = table * .109 * size ** reflected.decay;
       lights.ambient.groundColor.copy(lights.ambient.color).multiply(ground);
       fill.color.copy(moon).lerp(paper, Math.min(1, lights.ambient.intensity));
-      fill.intensity = .12 + s.artistic * .0056;
-      scene.environmentIntensity = .055 + day * .21 + (table + wall) * .043 + lights.ambient.intensity * .09;
+      fill.intensity = .19 + s.artistic * .006;
+      scene.environmentIntensity = .055 + day * .156 + (table + wall) * .036 + lights.ambient.intensity * .09;
       renderer.toneMappingExposure = .44 + s.light * .009;
       background.copy(night).lerp(windowLight.color, Math.min(1, day * .88));
       for (const update of shades) update();

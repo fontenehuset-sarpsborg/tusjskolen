@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {defaultScene} from '../src/scene/defaults.ts';
-import {saveScene} from '../src/state/storage.ts';
+import {loadScene,saveScene} from '../src/state/storage.ts';
 import {activeLine,adjustLine,readSceneFile,restoreScene,sceneFile} from '../src/state/sceneFile.ts';
 import {rollScene, editMesh} from '../src/state/edit.ts';
 import {everything} from '../src/state/dice.ts';
@@ -59,4 +59,34 @@ test('guide brings a real part of a split step into view only when hidden',()=>{
   const pan=revealStep(plan,zones,7,0,origin,3);
   assert.ok(Math.abs(pan.x)>.8 && Math.abs(pan.y)>.8 && pan.x*pan.y>0);
   assert.equal(revealStep(plan,zones,7,0,pan,3),pan);
+});
+
+test('style and door survive JSON without invalidating pre-style backups', () => {
+  assert.equal(defaultScene.stil,'Tusj');
+  assert.equal(defaultScene.door,0);
+  const edited={...defaultScene,mood:'Dør på gløtt',stil:'Blåtime',door:68};
+  assert.deepEqual(readSceneFile(sceneFile(edited)),edited);
+  const old=readSceneFile(sceneFile({...defaultScene,stil:undefined,door:undefined}));
+  assert.equal(old.stil,'3D');
+  assert.equal(old.door,0);
+  for (const bad of [{stil:'Ukjent'},{door:'10'},{door:null},{door:101},{door:-1}])
+    assert.throws(()=>readSceneFile(sceneFile({...edited,...bad})));
+});
+
+test('automatic startup offers Tusj while preserving a returning user’s colors', t => {
+  const stored={...defaultScene,stil:undefined,door:undefined,colorOverrides:{blanket:'#719999'}};
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(stored)}});
+  t.after(()=>{
+    if (previous) Object.defineProperty(globalThis,'localStorage',previous);
+    else delete globalThis.localStorage;
+  });
+  const opened=loadScene();
+  assert.equal(opened.stil,'Tusj');
+  assert.equal(opened.door,0);
+  assert.deepEqual(opened.colorOverrides,stored.colorOverrides);
+  stored.stil='Blåtime';
+  stored.door=53;
+  assert.equal(loadScene().stil,'Blåtime');
+  assert.equal(loadScene().door,53);
 });

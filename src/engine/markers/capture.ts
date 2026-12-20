@@ -54,6 +54,7 @@ export function captureMarkers(
   const mip = renderer.getActiveMipmapLevel();
   const { autoUpdate, needsUpdate } = renderer.shadowMap;
   const background = scene.background;
+  const skyTransform = background instanceof T.Texture ? background.matrix.clone() : null;
   const floatBuffer = renderer.extensions.has('EXT_color_buffer_float') ||
     renderer.extensions.has('EXT_color_buffer_half_float');
   const hdr = new T.WebGLRenderTarget(width, height, {
@@ -63,9 +64,11 @@ export function captureMarkers(
   const output = new OutputPass();
   try {
     renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+    // The guide samples the full sheet, even if the atelier is panned.
+    if (background instanceof T.Texture) background.matrix.identity();
     renderer.setRenderTarget(hdr);
     renderer.render(scene, view);
-    // Ordinary render targets are linear. Apply the same ACES exposure and
+    // Ordinary render targets are linear. Apply the selected display exposure and
     // display transform as the canvas, once, before reading colour samples.
     output.render(renderer, bytes, hdr, 0, false);
     renderer.readRenderTargetPixels(bytes, 0, 0, width, height, rgba);
@@ -113,6 +116,7 @@ export function captureMarkers(
     }
     return { width, height, rgba, ids, surfaces };
   } finally {
+    if (skyTransform && background instanceof T.Texture) background.matrix.copy(skyTransform);
     for (const [mesh, material] of saved) mesh.material = material;
     scene.background = background;
     renderer.shadowMap.autoUpdate = autoUpdate;

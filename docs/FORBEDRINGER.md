@@ -214,3 +214,17 @@ Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekr
 **Gjenta kontrollene.** Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekrok_v10.glb --shots ../kontroll`. Tester for lagringssvikt, JSON, favoritter, rotasjon, omriss ved zoom og utskriftsgrunnlag inngår. Kontroller deretter `bash scripts/verify-pages.sh` og bruk `--live` i nettlesertesten.
 
 **Neste kontroll.** Prøv fysisk telefon og utskrift med ekte tusjer. Undersøk mørke partier i Natt med tre tusjer og avvik i pastellfarger. Skuffefronten og blomsten deler fortsatt objekt når man fargelegger i atelieret. Vurder eget valg for hver materialflate.
+
+## 20. desember 2026 · skygger, dørlys og tusjpreg fra 611af99
+
+Seks agenter undersøkte lysriggen, referansene, tusjstrøk, stilvalg, tusjguiden og verktøyene. Alle bilder og målinger kom fra V10 med originalstrek. Referansebildene er inspirasjon og inngår ikke i prosjektfilene.
+
+**Kastskygger.** Velg 3D og Dagslys, sett kontaktskygger til 0 og sammenlign Skygger av med Normal. I et Chromium-vindu på 1190 × 716 målte vi andelen piksler som ble minst 25 av 255 lyshetstrinn mørkere. Utsnittet var illustrasjonen uten de ytterste 35 pikslene på hver side og 20 øverst og nederst. I denne prøven gikk andelen fra 0,7 % til 18,9 %. Vinduet har nå en egen skygge for det brede lyset. Se etter formen av vegglampen på veggen og skyggen fra skaftet på nattbordet om natten.
+
+**Dør.** Velg Dør på gløtt. Ved 48 % skal det varme lyset nå kinnet, høyre del av dynen og tøflene. Ved 0 % forsvinner det. Et eget kamera ser inn i rommet gjennom døråpningen. Et lagret dybdekart stopper lyset mot modellen. Den første prøven ga striper på gulv og dyne. Forskyvning etter dybdehelning og filtrering av sammenligninger dempet stripene. Kjennemerker og skala testes ved å flytte modellen, endre størrelse og zoome. Blink mellom 100 % og 201 % zoom. Sammenlign lys og originalstrek og klikk på hodet ved begge utsnitt.
+
+**Fargestil.** Tusj er standard. Blåtime samler skyggene i blåtoner. 3D beholder glans og opprinnelig materialrespons med den nye lysriggen. Etter fem strøkprøver valgte vi korte merker på tekstil, overlappende strøk og spredte lyspunkter i vinduet. På mobil tar Stil og lys deg til dørkontrollen. Testene omfattet blant annet 320 × 568, 390 × 844, 568 × 320, 844 × 390 og 1440 × 900 i Chromium.
+
+**På papir.** Med like lyse blå og gule prøver på samme flate kunne guiden foreslå én grønn tusj. Vi skiller nå også mellom varmt og kaldt i slike felt og gir små, varme lyskilder større vekt i kjølige rom med få tusjer. I tre V10-prøver med Tusj og Dør på gløtt, Blåtime og Dør på gløtt samt Tusj og Natt beholdt alle 48 kombinasjoner med 3–18 tusjer både varme og kalde farger. Lyse stjerner markeres som papir. Resultatene er digitale anslag.
+
+**Gjenta.** Kjør kontrollene øverst i loggen. Nettlesertesten måler lysendring i bildet ved tre åpninger og sammenligner stilene. Den sjekker også at en endret åpning alene oppdaterer tusjkartet, at en JSON-eksport er riktig, at endringer kan angres og at kontrollene er synlige på mobil. Neste steg er fysisk utskrift og prøver med tre og seks tusjer, en måling av mobilrespons med Høy og kontroll av dørplassering når et nytt GLB-utkast kommer.

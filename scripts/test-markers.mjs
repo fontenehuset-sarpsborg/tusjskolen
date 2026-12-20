@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { honolulu } from '../src/engine/markers/honolulu.ts';
 import { analyse, planFor } from '../src/engine/markers/markerEngine.ts';
+import { renderInk } from '../src/engine/markers/ink.ts';
 
 function chart(colors) {
   const width = colors.length * 16, height = 16;
@@ -79,4 +80,51 @@ test('outside of ink frame stays empty, bedroom sky is optional and does not mut
   assert.equal(f.ids[0], 1);
   assert.equal(f.ids[26+f.width*8], 0);
   assert.equal(f.surfaces.length, 1);
+});
+
+function litFabric(codes) {
+  const frame = chart(codes.map(() => 0));
+  const colors = codes.map(code => {
+    const rgb = parseInt(honolulu.find(p => p.code === code).hex.slice(1), 16);
+    return [rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255];
+  });
+  for (let i = 0; i < frame.ids.length; i++)
+    frame.rgba.set(colors[Math.floor((i % frame.width) / 16)], 4*i);
+  return frame;
+}
+
+test('warm light and a cool shadow of similar brightness remain separate on one cloth', () => {
+  for (const codes of [['Y26','B08'], ['YR17','B08'], ['Y26','B08','V416']]) {
+    const frame = litFabric(codes);
+    const data = analyse(frame, settings);
+    for (const limit of [3, 6, 12, 18]) {
+      const plan = planFor(data, limit);
+      const at = i => plan.recipes[0].steps[plan.zones[8+16*i]].pen.code;
+      assert.deepEqual(codes.map((_, i) => at(i)), codes);
+      assert.ok(plan.pens.length <= limit);
+    }
+  }
+});
+
+test('warm and cool colours on separate material slots keep their unmodified brightness', () => {
+  const frame = litFabric(['Y26','B08']);
+  frame.surfaces.push({ ...frame.surfaces[0], id:2, material:'Kant' });
+  for (let i=0; i<frame.ids.length; i++) if (i % frame.width >= 16) frame.ids[i] = 2;
+  const data = analyse(frame, settings);
+  assert.deepEqual([...new Set(data.tones)], [188,179]);
+});
+
+test('pinpoints of starlight stay bare paper in the sky and in the marker layers', () => {
+  const frame = chart([45,45,45]);
+  frame.ids.fill(0);
+  const star = 8 * frame.width + 24;
+  frame.rgba.set([255,243,206,255], 4 * star);
+  const plan = planFor(analyse({ ...frame, windowSky:true }, defaultScene), 3);
+  const sky = plan.recipes[0];
+  assert.equal(sky.name, 'Himmel');
+  assert.equal(sky.steps[0].pen, null);
+  assert.equal(sky.steps[0].count, 1);
+  const ink = renderInk(plan, defaultScene.ink);
+  assert.deepEqual([...ink.rgba.slice(star*4, star*4+4)], [255,253,250,255]);
+  assert.match(ink.lessons.get(sky.id)[0].text, /stjerne/);
 });

@@ -16,6 +16,22 @@ Illustrasjonsmodus skjuler Himling, Dørvegg, Frontvegg og dørdelene foran moti
 
 Åpne **Visning og strek**. Originalstrek styrer synlighet fra 0 til 100 %. **Kalibrer strek** viser rutenett og rosa originalstrek. Start ved sløyfen og sammenlign så vinduskarm og lampefot. X og Y angir prosent av kameraets bredde og høyde. Skala endrer begge akser likt rundt midten. Avslutt med **Ferdig med kalibrering**. Appen husker strekinnstillingene separat for hver publiserte versjon og hver ny lokal import. Velg **Åpne lokal modell** for å bruke den lagrede kopien med samme justering. Eldre felles innstillinger følger V10. **Nullstill strek** gjenoppretter utgangspunktet på modellen du ser. Lokale formavvik må korrigeres i Blender.
 
+## Fargestil og lys fra gangen
+
+Velg **Tusj → Dør på gløtt**. På mobil tar **Stil og lys** deg til valgene under bildet. Start på 48 % og prøv 0 %, 25 % og 85 %. Se hvordan lyset følger kaninens kinn, dynen og tøflene. Dørbladet er utenfor illustrasjonen. Skyggene kommer fra gjenstandene i det levende rommet.
+
+| Fargestil | Hva du kan øve på |
+|---|---|
+| Tusj | Fargelegg store felt, bygg opp skyggen med overlappende strøk og spar små høylys. Dette er standarden. |
+| Blåtime | Prøv **Natt** og se hvor lyset går fra gyllent til blått. Bruk verdiforskjeller i de blå feltene til å skille gjenstandene. |
+| 3D | Studer hvor lyset treffer og se hvordan materialene reagerer før du forenkler bildet med tusjer. |
+
+**Døråpning** kan justeres fra 0 til 100 % uansett stemning. Velg for eksempel **Natt** først for å kombinere dørlyset med lampen. Hvis du velger en ny stemning, stilles åpningen til 48 % for **Dør på gløtt** og 0 % for de andre. Stil og grunnfarger beholdes. **Nye farger** lar stilen og lyset stå med standardvalgene for terningen.
+
+**Tusjguide** bruker det valgte lyset og stilen. Den forsøker å beholde varme og kjølige felt på samme flate selv ved lik lyshet. Små lysområder får ekstra vekt i kjølige rom med få tusjer. Se etter trinnet **Papir** for de lyse stjernene i vinduet i mørke scener. Dette er en forenkling av motivet. Tusjvalg og overganger påvirkes av antall tusjer og papirprofil.
+
+Favoritter og JSON lagrer både stil og døråpning. Eldre favoritter og JSON-filer uten stil åpnes med **3D**. Ved vanlig oppstart med eldre automatisk lagring vises **Tusj** med de lagrede fargene. Slå på illustrasjonsmodus for å bruke stilene med kameraet i modellen.
+
 ## Lys og skygger
 
 Nye rom starter med **Dagslys**, nivå **Klassisk** og en grense på 18 tusjer. Lagrede rom beholder innstillingene sine. Velg **Skumring** for å se lyset fra lampene. Åpne **Lyskilder og skygger** og slå av én lampe om gangen. Se på skuffen, sløyfen og veggen bak kaninen. Avkryssingen tenner eller slukker lyset. Knappen ved siden av velger hvilken kilde du justerer. Status over glidebryterne viser navnet og om kilden er på.
@@ -26,13 +42,13 @@ Nye rom starter med **Dagslys**, nivå **Klassisk** og en grense på 18 tusjer. 
 - **Lysstyrke** styrer eksponeringen for hele bildet. **Løft mørke partier** gir ekstra lys i skyggene. Et svakt grunnlys holder rommet lesbart også når alle kildene er av.
 - **Kontaktskygger** understreker sømmer, folder og overganger mellom gjenstander. Ved 0 % beholder du skyggene fra lyskildene. Standard er 74 %. Kontrollen krever illustrasjonsmodus og skygger på.
 
-Ny stemning tilbakestiller kildenes brytere, intensiteter, temperaturer og lysvinkelen. Individuelle farger og materialer bevares. Angre for å gå tilbake. Lysvinklene som følger stemningene er 14° for morgen, 31° for dagslys, 12° for skumring, 35° for natt og 22° for julelys.
+Ny stemning tilbakestiller kildenes brytere, intensiteter, temperaturer og lysvinkelen. Individuelle farger og materialer bevares. Angre for å gå tilbake. Lysvinklene som følger stemningene er 14° for morgen, 31° for dagslys, 12° for skumring, 35° for natt og dør på gløtt og 22° for julelys.
 
-| Skygger | Vindu | Per side i lampens skyggekart | Kontaktskygger |
-|---|---|---|---|
-| Av | Av | Av | Av |
-| Normal | 1024 × 1024 | 256 × 256 | 896 piksler bredt |
-| Høy | 2048 × 2048 | 512 × 512 | 1536 piksler bredt |
+| Skygger | Direkte sol | Vindusfyll og dør, hver | Hver side av lampens skyggekart | Kontaktskygger |
+|---|---|---|---|---|
+| Av | Av | Av | Av | Av |
+| Normal | 1024 × 1024 | 512 × 512 | 256 × 256 | 896 piksler bredt |
+| Høy | 2048 × 2048 | 1024 × 1024 | 512 × 512 | 1536 piksler bredt |
 
 Begynn med Normal. Prøv Av hvis enheten reagerer tregt. Skyggekartene gjenbrukes når du redigerer en farge eller zoomer. Første åpning og bytte av skyggekvalitet kan ta ekstra tid. Kontaktskyggene beregnes fra synlige flater i hele kamerautsnittet og følger det ved zoom og panorering. Delte geometrier, eksisterende skyggeteksturer og enkelte spesialmaterialer får ikke dette laget. Små detaljer kan forsvinne eller gi en svak skyggekant.
 
@@ -76,7 +92,7 @@ Velg fanen **Materiale**. Prøv bomull og fløyel på dynen eller messing og ker
 
 Valget **GLB** på enkeltobjektet går tilbake til modellens utgangspunkt med appens standard overflatebehandling. Kjente, uteksturerte materialer får ekstra struktur. Blomstens sentrum i V10 deler messing med lampefoten. Standardvisningen bruker fargen fra modellen og gir blomsten matt overflate. Velg Messing eksplisitt for metallglans. Endringer i appen lagres lokalt og endrer aldri Blender-filen.
 
-Behold objektnavn for å videreføre endringer. Nye navn kan knyttes til kategorier i src/scene/blenderMapping.ts. Lysriggen finner Vindussprosse, Lampeskjerm, Vegglampeskjerm og Hode ved navn. Kontroller lys og kalibrering ved større endringer av modell eller kamera.
+Behold objektnavn for å videreføre endringer. Nye navn kan knyttes til kategorier i src/scene/blenderMapping.ts. Lysriggen finner Vindussprosse, Lampeskjerm, Vegglampeskjerm og Hode ved navn. Dørlyset bruker Hengseltapp, Dørvegg og Dørblad med samme orientering som i V10. Hvis de mangler, anslås plasseringen ut fra hodet eller kameraet. Kontroller lys og kalibrering ved større endringer av modell eller kamera.
 
 ## Sovekrok V7
 

@@ -29,7 +29,7 @@ export function useMarkerGuide(s: SceneSettings, url: string | null, profile?: P
   const last = useRef<{ url:string | null; surface:Target; scene:SceneSettings; profile?:Profile } | null>(null);
   const [result, setResult] = useState<Result>();
   // Neither navigating the recipe nor reducing the palette needs another GPU read.
-  const key = active ? JSON.stringify([url, s.lights, s.mood, s.light, s.artistic, s.shadows,
+  const key = active ? JSON.stringify([url, s.stil, s.door, s.lights, s.mood, s.light, s.artistic, s.shadows,
     s.contact, s.extraX, s.extraZ, s.meshOverrides, s.colorOverrides, s.materialOverrides]) : '';
   const frame = result?.key === key ? result.frame : undefined;
   const data = useMemo(() => frame ? analyse(frame, { ...s, illustration:true }) : null,

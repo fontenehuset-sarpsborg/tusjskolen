@@ -1,3 +1,4 @@
+import type { Illustration } from './illustration';
 import * as T from 'three';
 import type { Part } from '../../scene/model';
 import type { SceneSettings } from '../../scene/types';
@@ -76,7 +77,7 @@ const slots = new WeakMap<T.MeshPhysicalMaterial, {
   pattern: T.Vector4;
 }>();
 
-export function applyMaterials(parts: Part[], s: SceneSettings, frameWidth = 7.3) {
+export function applyMaterials(parts: Part[], s: SceneSettings, frameWidth = 7.3, art?: Illustration) {
   for (const part of parts) {
     const { name, materials, category, originals } = part;
     const edit = s.meshOverrides?.[name];
@@ -97,7 +98,7 @@ export function applyMaterials(parts: Part[], s: SceneSettings, frameWidth = 7.3
       let slot = slots.get(m);
       if (slot && slot.kind === kind) return;
       if (!slot) {
-        slot = { pattern: installDetail(m, part.mesh, name) };
+        slot = { pattern: installDetail(m, part.mesh, name, art) };
         slots.set(m, slot);
       }
       slot.kind = kind;

@@ -56,3 +56,15 @@ test('a small palette follows the measured swatch, even when it changes pen code
   const result = match(sceneWithAccent(accent.code), 3, chart);
   assert.equal(result.at(-1)[0].code, other.code);
 });
+
+test('a small pool of lamplight survives a mostly blue room, but a speck cannot displace a pen', () => {
+  const patch = code => sample(honolulu.find(p => p.code === code));
+  const room = Array.from({length:18}, () => ['BV29','B115','V416'].map(patch));
+  const lamp = patch('Y07');
+  const lit = match([...room, [lamp]], 3);
+  assert.equal(lit.at(-1)[0].code, 'Y07');
+  assert.notEqual(lit[0][0], lit[0][2]);
+  assert.equal(new Set(lit.flat()).size, 3);
+  const tiny = match([...room, [{ ...lamp, count:1 }]], 3);
+  assert.deepEqual(tiny[0].map(p => p.code), ['BV29','B115','V416']);
+});

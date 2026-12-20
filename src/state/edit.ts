@@ -9,7 +9,7 @@ import { detail, fixedDetailColor, roomStyle, type Room } from './roomStyle.ts';
 import { lightingFor, nextPalette, surfaceName, type Palette, type Surface } from './palettes.ts';
 import { pick } from './harmony.ts';
 import { colorsOnly, type RollField, type RollPlan } from './dice.ts';
-import { preset } from '../engine/lighting/presets.ts';
+import { moodSettings } from '../engine/lighting/presets.ts';
 
 export const colorOptions = [
   '#ad7ca6',
@@ -23,7 +23,6 @@ export const colorOptions = [
   '#f0d6a5',
   '#7a748e',
 ];
-export const moods = ['Morgen', 'Dagslys', 'Skumring', 'Natt', 'Julelys'];
 export function visibleColor(s:SceneSettings, mesh:{name:string; category:SceneObjectId|null; originalColor:string}) {
   const value = s.meshOverrides?.[mesh.name]?.color;
   return value !== undefined ? value ?? mesh.originalColor :
@@ -156,7 +155,7 @@ export function rollScene(s:SceneSettings, meshes:readonly Surface[] = [], plan:
   if (plan.lighting) {
     let mood=lightingFor(primary,accent);
     if (mood===s.mood) mood=mood==='Dagslys'?'Morgen':'Dagslys';
-    next={...next,mood,lights:preset(mood)};
+    next={...next,...moodSettings(mood)};
   }
   return next;
 }

@@ -37,6 +37,8 @@ export interface MeshOverride {
 }
 export interface SceneSettings {
   illustration: boolean;
+  stil: typeof import('../engine/lighting/presets').styles[number];
+  door: number;
   lights: import('../engine/lighting/presets').Lights;
   shadows: 'Av' | 'Normal' | 'Høy';
   contact: number;

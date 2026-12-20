@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { applyMaterials } from '../engine/materials/apply';
+import { illustration } from '../engine/materials/illustration';
 import { rig } from '../engine/lighting/lighting';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as T from 'three';
@@ -75,6 +76,9 @@ export default function ThreeScene({
     refresh.current();
   }, [
     settings.illustration,
+    settings.stil,
+    settings.door,
+    settings.mood,
     settings.lights,
     settings.light,
     settings.artistic,
@@ -119,11 +123,13 @@ export default function ThreeScene({
         const { model, parts } = asset,
           stage = new T.Scene(),
           camera = illustrationCamera(model);
-        const v7Helpers = bedroomAnchors(model).size >= 4 && model.getObjectByName('Duvet_Group');
+        const bedroom = bedroomAnchors(model).size >= 4;
+        const v7Helpers = bedroom && model.getObjectByName('Duvet_Group');
         const hasFluffy = parts.some((p) => p.name === 'Dyne • Fluffy');
         stage.add(model, camera);
         stage.background = new T.Color('#ede9df');
         const lighting = rig(stage, renderer, parts, camera);
+        const art = illustration(stage, renderer, parts, camera, bedroom);
         let listedMode: boolean | undefined;
         function render() {
           if (frame) return;
@@ -152,15 +158,16 @@ export default function ThreeScene({
               }
               onObjects([...items.values()].sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true})));
             }
-            applyMaterials(parts, s, camera.right - camera.left);
+            applyMaterials(parts, s, camera.right - camera.left, art);
             lighting.apply(s);
+            art.apply(s);
             renderer.render(stage, camera);
             const request = latest.current.guide;
             if (request.pending) {
               try {
                 if (renderer.getContext().isContextLost()) throw Error('WebGL');
                 const frame = captureMarkers(renderer, stage, camera, parts);
-                frame.windowSky = bedroomAnchors(model).size >= 4;
+                frame.windowSky = bedroom;
                 request.receive(frame);
               } catch {
                 request.receive(null);
@@ -194,6 +201,7 @@ export default function ThreeScene({
           unbindPan();
           observer.disconnect();
           canvas.removeEventListener('webglcontextrestored', render);
+          art.dispose();
           lighting.dispose();
           asset.dispose();
         };

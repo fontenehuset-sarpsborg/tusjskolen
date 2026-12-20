@@ -90,7 +90,7 @@ export function Favorites({scene,title,colors,change}: Props) {
           <button aria-label="Lukk favoritter" onClick={()=>dialog.current?.close()}><X size={19}/></button>
         </header>
         {warning}
-        <p>{list.items.length?'Velg en favoritt for å hente farger, lys og låser til rommet. Du kan angre.':
+        <p>{list.items.length?'Velg en favoritt for å hente farger, stil, lys og låser til rommet. Du kan angre.':
           'Trykk på hjertet ved terningen for å beholde et rom i denne nettleseren.'}</p>
         {list.items.map(f=><div className="favoriteItem" key={f.key}>
           {confirm===f.key ? <div className="favoriteRemove">
@@ -100,7 +100,8 @@ export function Favorites({scene,title,colors,change}: Props) {
           </div> : <>
             <button className="favoriteOpen" onClick={()=>restore(f)} aria-current={saved===f}>
               <strong>{f.title}{saved===f && <small> · I bruk</small>}</strong>
-              <small>{f.settings.mood} · {new Date(f.time).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}</small>
+              <small>{f.settings.stil} · {f.settings.mood}{f.settings.door > 0 && ' · Dør '+f.settings.door+'%'}</small>
+              <small>{new Date(f.time).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}</small>
               <span>{f.colors.map((color,i)=><i key={i} style={{backgroundColor:color}}/>)}</span>
             </button>
             <button aria-label={'Fjern '+f.title} onClick={()=>setConfirm(f.key)}><Trash2 size={16}/></button>

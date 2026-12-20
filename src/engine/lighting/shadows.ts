@@ -4,6 +4,7 @@ import type { SceneSettings } from '../../scene/types';
 
 type Sources = {
   window: T.DirectionalLight;
+  sky: T.SpotLight;
   table: T.PointLight;
   wall: T.PointLight;
 };
@@ -24,7 +25,7 @@ export function setupShadows(
   size: number,
 ) {
   renderer.shadowMap.type = T.PCFShadowMap;
-  const sources = [lights.window, lights.table, lights.wall];
+  const sources = [lights.window, lights.table, lights.wall, lights.sky];
   const masks = parts.map(({ name, mesh }) => {
     const saved = mesh.layers.mask;
     mesh.layers.enable(WINDOW);
@@ -62,7 +63,18 @@ export function setupShadows(
   sun.camera.updateProjectionMatrix();
   sun.bias = -0.00026;
   sun.normalBias = size * 0.0016;
-  sun.intensity = 0.76;
+  // Indirect light already lifts shaded areas. Leaking a large fraction
+  // of the direct beam through the walls would flatten them a second time.
+  sun.intensity = 0.98;
+
+  const sky = lights.sky.shadow;
+  sky.camera.layers.set(WINDOW);
+  sky.camera.near = size * 0.025;
+  sky.camera.far = size * 1.5;
+  sky.camera.updateProjectionMatrix();
+  sky.normalBias = size * 0.002;
+  sky.bias = -0.00026;
+  sky.intensity = 0.87;
 
   lights.table.shadow.camera.layers.set(TABLE);
   lights.wall.shadow.camera.layers.set(WALL);
@@ -73,7 +85,7 @@ export function setupShadows(
     shadow.camera.updateProjectionMatrix();
     shadow.normalBias = size * 0.0018;
     shadow.bias = -0.00025;
-    shadow.intensity = 0.6;
+    shadow.intensity = 0.96;
   }
 
   // Geometry is static between imports. Visibility, light placement and
@@ -116,14 +128,14 @@ export function setupShadows(
         light.castShadow = quality !== 'Av' && light.intensity > 0;
         // A point map has six faces. Keep those smaller and release even
         // inactive high-resolution maps on quality changes or explicit Off.
-        const res = (shadow === sun ? 1024 : 256) * (high ? 2 : 1);
+        const res = (shadow === sun ? 1024 : shadow === sky ? 512 : 256) * (high ? 2 : 1);
         if (shadow.map && (quality === 'Av' || shadow.mapSize.width !== res)) {
           shadow.dispose();
           shadow.map = null;
         }
         if (!light.castShadow) continue;
         shadow.mapSize.set(res, res);
-        shadow.radius = high ? 3.2 : 1.8;
+        shadow.radius = high ? 2 : 1.15;
         if (!shadow.map || !positions[i].equals(light.position)) {
           positions[i].copy(light.position);
           shadow.needsUpdate = true;

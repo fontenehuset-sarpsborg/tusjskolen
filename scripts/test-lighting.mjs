@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { applyMaterials, editable } from '../src/engine/materials/apply.ts';
 import { preset, windowAngle } from '../src/engine/lighting/presets.ts';
+import { doorLight, doorway } from '../src/engine/lighting/door.ts';
 import { rig } from '../src/engine/lighting/lighting.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
 
@@ -96,4 +97,89 @@ test('the rig caches contacts, keeps the lamps independent and restores shade co
   lights.dispose();
   assert.equal(table.aoMap, null);
   assert.equal(parts[0].mesh.layers.mask, 1);
+});
+
+test('both window contributions respect shadows, quality, and the window switch', () => {
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-4, 4, 4, -4, .1, 100);
+  camera.position.z = 6;
+  const renderer = {
+    shadowMap: {}, domElement: new EventTarget(), extensions: { has: () => false },
+    capabilities: { maxTextureSize: 4096 },
+  };
+  const lights = rig(scene, renderer, [], camera);
+  const [sun] = scene.children.filter(l => l.isDirectionalLight);
+  const [sky] = scene.children.filter(l => l.isSpotLight);
+  lights.apply(defaultScene);
+  assert.ok(sun.castShadow && sky?.castShadow);
+  assert.ok(sun.shadow.intensity > .9 && sky.shadow.intensity > .8);
+  assert.equal(sky.shadow.camera.layers.mask, sun.shadow.camera.layers.mask);
+  const budget = sky.shadow.mapSize.width;
+  assert.ok(budget < sun.shadow.mapSize.width);
+  lights.apply({ ...defaultScene, shadows: 'Høy' });
+  assert.equal(sky.shadow.mapSize.width, 2 * budget);
+  lights.apply({ ...defaultScene, shadows: 'Av' });
+  assert.ok(!sun.castShadow && !sky.castShadow);
+  assert.ok(sun.intensity > 0 && sky.intensity > 0);
+  const off = preset('Dagslys');
+  off.window.enabled = false;
+  lights.apply({ ...defaultScene, lights: off });
+  assert.ok(!sun.castShadow && !sky.castShadow);
+  assert.equal(sun.intensity + sky.intensity, 0);
+  lights.dispose();
+});
+
+test('the projected doorway follows the model through unit and origin changes, independent of zoom', () => {
+  function project(scale, offset, zoom) {
+    const camera = new T.OrthographicCamera(-4*scale,4*scale,4*scale,-4*scale,.1,500);
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+    const parts = [['Dørvegg',[10,3,9],[.1,6,12]],['Hengseltapp',[10,2,6],[.1,4,.1]],
+      ['Dørblad',[10,2,7],[.1,4,2]]].map(([name, position, size]) => {
+      const mesh = new T.Mesh(new T.BoxGeometry(...size));
+      mesh.position.fromArray(position).multiplyScalar(scale).add(offset);
+      mesh.scale.setScalar(scale);
+      return { name, mesh };
+    });
+    const {projection} = doorway(parts, camera);
+    const point = new T.Vector3(4,1.9,3.8);
+    return point.multiplyScalar(scale).add(offset).applyMatrix4(projection);
+  }
+  const atRest = project(1,new T.Vector3(),1);
+  assert.ok(Math.abs(atRest.y)<1 && Math.abs(atRest.z)<1);
+  assert.ok((atRest.x*.5+.5)*1.2-.1 < .48 && atRest.x>-.83);
+  assert.ok(project(.01,new T.Vector3(-3,6,4),2.01).distanceTo(atRest)<1e-6);
+});
+
+test('door slider reuses the depth map and restores face visibility and renderer state', () => {
+  const camera = new T.OrthographicCamera(-4,4,4,-4,.1,500);
+  const scene = new T.Scene();
+  const nose = part('Nese', new T.MeshStandardMaterial(),'rabbit');
+  const eyes = part('Lukkede øyne', new T.MeshStandardMaterial(),'rabbit');
+  eyes.mesh.visible = false;
+  let target = null, count = 0;
+  const renderer = {
+    domElement:new EventTarget(), shadowMap:{enabled:true},
+    getRenderTarget:()=>target, setRenderTarget:v=>{target=v;},
+    render() { count++; assert.equal(nose.mesh.visible,false); },
+  };
+  const projector = doorLight(scene,renderer,[nose,eyes],camera);
+  for (const door of [0,15,48,100]) projector.apply({...defaultScene,door});
+  assert.equal(count,1);
+  assert.equal(target,null);
+  assert.equal(scene.overrideMaterial,null);
+  assert.equal(renderer.shadowMap.enabled,true);
+  assert.equal(nose.mesh.visible,true);
+  assert.equal(eyes.mesh.visible,false);
+  projector.apply({...defaultScene,door:48,shadows:'Høy'});
+  assert.equal(count,2);
+  renderer.domElement.dispatchEvent(new Event('webglcontextlost'));
+  projector.apply({...defaultScene,door:48,shadows:'Høy'});
+  assert.equal(count,3);
+  projector.apply({...defaultScene,door:48,shadows:'Av'});
+  assert.equal(projector.uniforms.hallDepth.value,null);
+  assert.equal(projector.uniforms.aperture.value.x,.48);
+  projector.apply({...defaultScene,door:48,illustration:false});
+  assert.equal(projector.uniforms.aperture.value.x,0);
+  projector.dispose();
 });

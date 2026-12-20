@@ -1,5 +1,5 @@
 import { normalizeInk } from '../engine/markers/ink.ts';
-import { preset } from '../engine/lighting/presets.ts';
+import { preset, styles } from '../engine/lighting/presets.ts';
 import type { SceneSettings } from '../scene/types';
 import { defaultScene } from '../scene/defaults.ts';
 export const STORAGE_KEY = 'tusjskolen-v01';
@@ -12,6 +12,9 @@ function parseScene(raw: string | null): SceneSettings {
       ...defaultScene,
       lights: preset(parsed.mood ?? defaultScene.mood),
       ...parsed,
+      stil: parsed.stil && styles.includes(parsed.stil) ? parsed.stil : defaultScene.stil,
+      door: typeof parsed.door === 'number' && parsed.door >= 0 && parsed.door <= 100
+        ? parsed.door : defaultScene.door,
       ink: normalizeInk(parsed.ink),
       objects: defaultScene.objects.map(
         (o) => parsed.objects?.find((old) => old.id === o.id) ?? o,

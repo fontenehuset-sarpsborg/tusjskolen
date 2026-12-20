@@ -1,6 +1,7 @@
 import { defaultScene } from '../scene/defaults.ts';
 import type { SceneSettings } from '../scene/types';
 import { normalizeInk } from '../engine/markers/ink.ts';
+import { legacyLook, moods, styles } from '../engine/lighting/presets.ts';
 
 type Line = SceneSettings['line'];
 
@@ -40,7 +41,9 @@ const category = (id:string) => defaultScene.objects.some(o=>o.id===id);
 export function readSceneFile(raw:string):SceneSettings {
   const s:SceneSettings=JSON.parse(raw);
   check(dictionary(s) && Array.isArray(s.objects) && s.objects.length===defaultScene.objects.length);
-  check(category(s.selected) && ['Morgen','Dagslys','Skumring','Natt','Julelys'].includes(s.mood));
+  check(category(s.selected) && moods.includes(s.mood));
+  check(s.stil === undefined || styles.includes(s.stil));
+  check(s.door === undefined || number(s.door,0,100));
   check(typeof s.illustration==='boolean' && ['Av','Normal','Høy'].includes(s.shadows));
   check(number(s.light,0,100) && number(s.artistic,0,100) && number(s.contact,0,100));
   check(number(s.extraX,-100,100) && number(s.extraZ,-100,100));
@@ -78,6 +81,7 @@ export function readSceneFile(raw:string):SceneSettings {
     paletteTitle,paletteHistory,keepLighting,detail=defaultScene.detail}=s;
   return {
     ...defaultScene,lights,shadows,contact,extraX,extraZ,illustration,line,
+    stil:s.stil ?? legacyLook.stil,door:s.door ?? legacyLook.door,
     objects:defaultScene.objects.map(o=>objects.find(item=>item.id===o.id)!),
     meshOverrides:meshOverrides??{},colorOverrides:colorOverrides??{},selected,mood,light,
     artistic,markerLimit,ink:normalizeInk(ink),detail,

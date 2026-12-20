@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { moodSettings } from '../src/engine/lighting/presets.ts';
 import { anchors, colorsOnly, everything, toggleAnchor } from '../src/state/dice.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { editGroup, editMesh, rollScene, rollGroup, rollMesh, visibleColor } from '../src/state/edit.ts';
@@ -309,4 +310,21 @@ test('fixed details keep manual colours on an individual throw', () => {
     assert.equal(rollMesh(s,name,names),s,name);
     assert.notEqual(rollMesh(s,name,names,'difficulty'),s,name);
   }
+});
+
+test('the door follows the lighting setting, the drawing style never follows a roll', () => {
+  const door={...defaultScene,...moodSettings('Dør på gløtt'),stil:'Blåtime'};
+  assert.equal(door.door,48);
+  assert.equal(door.lights.table.enabled,false);
+  assert.equal(door.lights.wall.enabled,false);
+  assert.ok(door.lights.ambient.kelvin>8000);
+  const tuned={...door,door:71};
+  const rolled=rollScene(tuned,names,colorsOnly);
+  assert.equal(rolled.door,71);
+  assert.equal(rolled.lights,door.lights);
+  assert.equal(rolled.stil,'Blåtime');
+  const changed=rollScene(rolled,names,{...colorsOnly,lighting:true});
+  assert.notEqual(changed.mood,rolled.mood);
+  assert.equal(changed.door,0);
+  assert.equal(changed.stil,'Blåtime');
 });

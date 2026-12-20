@@ -17,16 +17,32 @@ function distance(x: Lab, y: Lab) {
 function target({ r, g, b, count }: Sample, inks:Lab[]) {
   const color = lab(r, g, b);
   // A large wall matters more than a flower but should not monopolize the set.
-  return { L: color.L, chroma: color.chroma, count,
+  return { ...color, count,
     weight: Math.sqrt(count), costs: inks.map(ink => distance(color, ink)) };
 }
 
 type Zone = ReturnType<typeof target>;
 
+// A lamp can cover only 2% of a night scene. On a small budget, its glow
+// easily loses out to one more blue. Give a visible warm highlight extra
+// weight without reserving a pen code or overriding measured swatches.
+function favorGlow(zones: Zone[]) {
+  const area = (items: Zone[]) => items.reduce((sum, z) => sum + z.count, 0);
+  const total = area(zones);
+  if (area(zones.filter(z => z.b < -.036)) <= 2 * total / 3) return;
+  const highlights = zones.filter(z => z.L > .71 && z.b > .057 && z.a > -.03);
+  const share = area(highlights) / total;
+  if (share < .01 || share >= .10) return;
+  for (const z of highlights) z.weight *= Math.min(4, .10 / share);
+}
+
 // Add the pen that reduces total weighted error most. Stable ties follow chart order.
 function palette(zones: Zone[], limit: number, inks:Lab[]): number[] {
   const all = inks.map((_, i) => i);
-  if (limit >= all.length) return all;
+  // A separate pen per zone already fits. Let the ramp choose directly
+  // rather than spending a slot on a compromise between warm and cool.
+  if (limit >= all.length || limit >= zones.length) return all;
+  if (limit < 12) favorGlow(zones);
   const best = zones.map(() => Infinity);
   const selected: number[] = [];
   while (selected.length < limit) {
