@@ -97,8 +97,12 @@ function App() {
     setCalibrate(false);
     const panel=sidebar.current;
     if(!panel)return;
-    panel.scrollTop=0;
-    requestAnimationFrame(()=>panel.querySelector<HTMLSelectElement>('.creativeRoll select')?.focus({preventScroll:true}));
+    // The list hides this panel on portrait phones. Browsers ignore
+    // scrollTop until closing it has restored the panel's layout.
+    requestAnimationFrame(()=>{
+      panel.scrollTop=0;
+      panel.querySelector<HTMLSelectElement>('.creativeRoll select')?.focus({preventScroll:true});
+    });
   }
   function showLook() {
     setInspector(false);

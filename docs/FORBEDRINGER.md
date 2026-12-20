@@ -299,3 +299,7 @@ Kjør kommandoene øverst. Se `scripts/test-roll.mjs` for fargenavn og lyshet, `
 **Neste prøve**
 
 Prøv Safari på en fysisk iPhone med større tekst. Bytt mellom stående og liggende med åpen liste, lokal modell og en skyggelagt flate i guiden. Sammenlign to like lyse farger på eget papir. De digitale fargenavnene og lyshetsverdiene er anslag.
+
+### Oppfølging av 176087e · fra lys via objektlisten
+
+Når **Stil og lys** allerede hadde rullet panelet ned, ga **Vis objektliste → Til terning** fokus utenfor skjermen ved 320 × 568 og 390 × 844. Nettleseren ignorerte rulling mens panelet var skjult. Vent til neste bilderamme før både rulling og fokus. Ved nytt forsøk var **Neste kast** synlig etter ett trykk på begge breddene. Begge veier mellom lys og terning via objektlisten prøves i `scripts/review_style.py`.

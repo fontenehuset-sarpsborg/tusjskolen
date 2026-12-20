@@ -33,8 +33,13 @@ def check_style_shortcut(page):
             expect(button('Tusj')).to_be_in_viewport(ratio=.95)
             expect(button('Dør på gløtt')).to_be_in_viewport(ratio=.95)
             expect(page.get_by_label('Døråpning', exact=True)).to_be_in_viewport(ratio=.95)
+            if width in (320, 390):
+                # Open the list while the panel is already scrolled to the lights.
+                button('Vis objektliste').click()
+                expect(page.locator('.objectChips')).to_be_visible()
             button('Til terning').click()
             expect(page.get_by_label('Neste kast',exact=True)).to_be_focused()
+            expect(page.get_by_label('Neste kast',exact=True)).to_be_in_viewport(ratio=.95)
             expect(page.locator('.diceRow .fullButton')).to_be_in_viewport(ratio=.95)
     finally:
         page.set_viewport_size(viewport)
