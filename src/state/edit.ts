@@ -8,6 +8,7 @@ import type {
 import { detail, fixedDetailColor, roomStyle, type Room } from './roomStyle.ts';
 import { nextPalette, surfaceName, type Palette, type Surface } from './palettes.ts';
 import { pick } from './harmony.ts';
+import {candidateCount, creativeLook, creativeScore, studySize} from './creative.ts';
 import { colorsOnly, defaultPlan, rollLook, type RollField, type RollPlan } from './dice.ts';
 
 export const colorOptions = [
@@ -136,10 +137,10 @@ const fields:RollField[]=['color','material','difficulty'];
 const nextLevel=(current?:ObjectSettings['difficulty'])=>
   pick((['Enkel','Klassisk','Avansert'] as const).filter(level=>level!==current));
 
-export function rollScene(s:SceneSettings, meshes:readonly Surface[] = [], plan:RollPlan=defaultPlan) {
-  const look=rollLook(s,plan);
+function candidate(s:SceneSettings, meshes:readonly Surface[], plan:RollPlan, count:0|1|2) {
+  const look=plan.mode ? creativeLook(s,plan,count) : rollLook(s,plan);
   if (!plan.color && !plan.material && !plan.difficulty) return look;
-  const {chosen,title,history,primary}=nextPalette({...look,keepLighting:true},meshes,
+  const {chosen,title,history,primary}=nextPalette({...look,keepLighting:true,direction:plan.mode},meshes,
     plan.color ? undefined : null);
   const names=meshes.map(surfaceName);
   const room=roomStyle(chosen,{},primary);
@@ -153,6 +154,22 @@ export function rollScene(s:SceneSettings, meshes:readonly Surface[] = [], plan:
   // An incidental study must not change a completely locked drawing.
   else if (next===look && !plan.lighting && plan.practice==='mix') return s;
   return next;
+}
+
+// All proposals start with the same immutable snapshot. Only the winner
+// reaches the editor, so one click creates one palette entry and one undo.
+export function rollScene(s:SceneSettings, meshes:readonly Surface[] = [], plan:RollPlan=defaultPlan) {
+  if (!plan.mode || (!plan.color && !plan.lighting)) return candidate(s,meshes,plan,0);
+  if (plan.mode==='Utfordring' && !s.illustration) return s;
+  const count=studySize(s,plan);
+  let best=s, high=-Infinity;
+  for(let i=0;i<candidateCount;i++) {
+    const next=candidate(s,meshes,plan,count);
+    if(next===s)continue;
+    const score=creativeScore(next,s,meshes,plan.mode);
+    if(score>high){best=next;high=score;}
+  }
+  return best;
 }
 
 function currentMaterial(s:SceneSettings, group:ObjectSettings, surface?:Surface) {

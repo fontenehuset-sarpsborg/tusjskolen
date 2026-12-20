@@ -3,11 +3,14 @@ import { shotFor, shotKinds, type ShotKind } from '../engine/lighting/shots.ts';
 import { nextStudy } from '../engine/markers/challenge.ts';
 import { pick } from './harmony.ts';
 
+export const creativeModes = ['Vakkert','Kult','Utfordring','Stemning'] as const;
+export type CreativeMode = typeof creativeModes[number];
 export type RollField = 'color' | 'material' | 'difficulty';
 export const practiceOptions = {
   mix:'Av og til', one:'Én tusj', two:'To tusjer', free:'Ingen', keep:'Behold nåværende',
 };
 export type RollPlan = Record<RollField | 'lighting',boolean> & {
+  mode?: CreativeMode;
   shot?: ShotKind;
   practice?: keyof typeof practiceOptions;
 };
@@ -16,17 +19,36 @@ export const defaultPlan: RollPlan = {...colorsOnly, lighting:true, practice:'mi
 export const everything: RollPlan = {...defaultPlan, material:true, difficulty:true};
 export const diceKey='tusjskolen-dice-v1';
 
+// Choosing a direction starts with colour and light. The checkboxes and
+// fixed shot in Valg can constrain subsequent throws in that direction.
+export function selectMode(plan:RollPlan, mode?:CreativeMode):RollPlan {
+  const base={...defaultPlan,material:plan.material,difficulty:plan.difficulty};
+  if(!mode)return base;
+  if(mode!=='Utfordring')return {...base,mode,practice:'free'};
+  const practice=plan.practice==='one'||plan.practice==='two' ? plan.practice : undefined;
+  const {practice:_,...study}=base;
+  return {...study,mode,...(practice && {practice})};
+}
+
 // Preferences belong to the tool. Undoing a drawing must not change the next throw.
 export function loadPlan(): RollPlan {
   try {
     const value=JSON.parse(localStorage.getItem(diceKey) ?? 'null');
     const fields=Object.keys(colorsOnly) as (RollField|'lighting')[];
-    if (fields.every(k=>typeof value?.[k]==='boolean') && fields.some(k=>value[k]))
+    if (fields.every(k=>typeof value?.[k]==='boolean') && fields.some(k=>value[k])) {
+      const mode:CreativeMode|undefined=creativeModes.includes(value.mode) &&
+        (value.mode!=='Utfordring'||value.color) ? value.mode : undefined;
+      const practice=mode==='Utfordring' ?
+        (value.practice==='one'||value.practice==='two' ? value.practice : undefined) :
+        mode ? 'free' : typeof value.practice==='string' && Object.hasOwn(practiceOptions,value.practice)
+          ? value.practice : undefined;
       return {
         color:value.color, material:value.material, difficulty:value.difficulty, lighting:value.lighting,
+        ...(mode && {mode}),
         ...(shotKinds.includes(value.shot) && {shot:value.shot}),
-        ...(typeof value.practice==='string' && Object.hasOwn(practiceOptions,value.practice) && {practice:value.practice}),
+        ...(practice && {practice}),
       };
+    }
   } catch { /* Local storage may be disabled. */ }
   return defaultPlan;
 }

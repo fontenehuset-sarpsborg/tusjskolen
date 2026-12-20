@@ -68,3 +68,21 @@ def check_practice(page, settings):
         button('Angre').click()
     assert settings() == initial
     print('PASS automatic white strokes, replay, switch-off and undo')
+
+    # Switching direction is a preference. A cast makes one undoable change.
+    direction = page.get_by_label('Neste kast', exact=True)
+    direction.select_option('Utfordring')
+    assert settings() == initial
+    loc('.diceRow .fullButton').click()
+    expect(loc('.studySteps')).to_be_visible()
+    count = len(settings()['challenge'])
+    assert count in (1, 2)
+    expect(loc('.studySteps [role=listitem]')).to_have_count(2 + 2*count)
+    button('Angre').click()
+    assert settings() == initial
+    expect(direction).to_have_value('Utfordring')
+    button('Valg for terningen').click()
+    button('Bare farger').click()
+    button('Ferdig').click()
+    expect(direction).to_have_value('')
+    print('PASS creative direction, layer swatches, single undo and retained preference')

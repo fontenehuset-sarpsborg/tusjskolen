@@ -57,6 +57,12 @@ export const walls = range(.85,.936,0,.081);
 export const timber = range(.56,.77,.05,.114).filter(p=>p.hue>=40 && p.hue<73);
 export const leaves = ['G36','G113','G114','G310','G49'].map(ink);
 
+// CSS grayscale(1) on displayed sRGB values, as used in the atelier.
+export function greyscale(t:Tone) {
+  const v=parseInt(t.hex.slice(1),16);
+  return (.2126*(v>>16)+.7152*(v>>8&255)+.0722*(v&255))/255;
+}
+
 export function colorName(t:Tone) {
   if (t.chroma<.025) return t.L>.9?'Hvit':t.L<.32?'Svart':'Grå';
   const h=t.hue;

@@ -15,20 +15,27 @@ function parseScene(raw: string | null): SceneSettings {
     if (!validRecent(parsed.recentStudies)) delete parsed.recentStudies;
     if (parsed.whiteWidth!==.4 && parsed.whiteWidth!==.7) delete parsed.whiteWidth;
     if (parsed.white && !['Auto','På','Av'].includes(parsed.white)) delete parsed.white;
-    for (const src of Object.values(parsed.lights??{})) {
+    // The dice can read the room immediately after reload. Recover missing
+    // fields in an older or incomplete save without discarding valid locks.
+    const lights=preset(parsed.mood ?? defaultScene.mood);
+    for (const key of Object.keys(lights) as (keyof typeof lights)[]) {
+      const src={...lights[key],...parsed.lights?.[key]};
+      lights[key]=src;
       if (src?.tint!==undefined && !/^#[\da-f]{6}$/i.test(src.tint)) delete src.tint;
     }
     return {
       ...defaultScene,
-      lights: preset(parsed.mood ?? defaultScene.mood),
       ...parsed,
+      lights,
+      line: {...defaultScene.line,...parsed.line},
       stil: parsed.stil && styles.includes(parsed.stil) ? parsed.stil : defaultScene.stil,
       door: typeof parsed.door === 'number' && parsed.door >= 0 && parsed.door <= 100
         ? parsed.door : defaultScene.door,
       ink: normalizeInk(parsed.ink),
-      objects: defaultScene.objects.map(
-        (o) => parsed.objects?.find((old) => old.id === o.id) ?? o,
-      ),
+      objects: defaultScene.objects.map(o=>{
+        const item=parsed.objects?.find(old=>old?.id===o.id);
+        return item ? {...o,...item,locked:{...o.locked,...item.locked}} : o;
+      }),
     };
   } catch {
     return defaultScene;

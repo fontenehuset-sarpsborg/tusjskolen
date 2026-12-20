@@ -56,9 +56,19 @@ Lys, indirekte refleksjoner og temperaturer er kunstneriske tilnærminger. Fylll
 
 ## Kast terningen
 
-Trykk **Kast terningen**. Finner du en dyne du liker, trykker du på **Dyne** under **Lås ved kast**. Kast en gang til for å prøve andre farger rundt den. Bruk **Angre** og **Gjør om** for å sammenligne de to forslagene. Du kan også bruke Ctrl eller Cmd + Z og legge til Shift for å gjøre om. På Windows virker Ctrl + Y også.
+Velg en retning under **Neste kast** og trykk **Kast terningen**. Å velge retning endrer ingenting i bildet før du kaster. **Angre** tar deg ett kast tilbake. **Gjør om** henter akkurat samme bilde. Valget for neste kast huskes i nettleseren, også når du angrer eller åpner en favoritt.
 
-Standard er **Farger** og **Lys** med en og annen tusjøvelse. Tidligere lagrede valg beholdes. Velg **Valg → Standard → Ferdig** for å få den nye blandingen. Åpne **Valg** ved terningen og kryss av for det du vil variere. Valgene huskes i nettleseren, også når du angrer et kast.
+| Neste kast | Hva du får | Prøv dette |
+| --- | --- | --- |
+| Blandet | Standard med nye farger og lys. Omtrent hvert fjerde standardkast blir en øvelse. | Finn en dyne du liker, lås den og kast igjen. |
+| Vakkert | Mykt vinduslys eller en varm lampe mot rolige farger. | Finn den lyseste folden på dyna. La papiret stå bart der. |
+| Kult | Farget lys fra to eller tre retninger, eller markante slagskygger. | Følg en lyskant over brettene i dyna. Sammenlign med **Gråtoner**. |
+| Utfordring | Én eller to Honolulu-tusjer. Hvert kast er en øvelse i illustrasjonsmodus. | Lag først prøvene under **Lag for lag** på eget papir. Åpne **Se tutorial** og velg dyna. |
+| Stemning | Lys fra gangen, nattbordslampen eller skumring ved vinduet. | Se hvor en varm lysstripe treffer ansiktet. Lås grunnfargene du liker og prøv et nytt lys. |
+
+I de fire kreative retningene sammenligner appen åtte forslag når farger eller lys er med. Den vurderer blant annet lyshetsforskjellen mellom ansikt, sløyfe og dyne, hvilke tusjer som kan passe i skyggen, og hvor likt forslaget er forrige kast. Beregningen skjer lokalt, vanligvis i bakgrunnen. Bare vinneren tegnes og legges i historikken. Rangeringen bygger på fargeprøver og lysinnstillinger. Kontroller resultatet med **Gråtoner**, særlig ved sterkt vinduslys.
+
+Når du bytter retning, slår appen på **Farger** og **Lys** og setter **Lysstil** til **Varier**. Egne avkrysninger for **Materialer** og **Nivå** følger med. Bruk **Valg** etter at du har valgt retning for å holde lyset fast eller begrense hva som endres. **Valg → Standard → Ferdig** gjenoppretter **Blandet** med bare farger og lys. **Bare farger** og **Alt** er også snarveier tilbake til Blandet.
 
 | Valg | Hva som kan endre seg |
 | --- | --- |
@@ -90,7 +100,9 @@ Bruk **Valg → Lysstil** for de neste kastene. Velg **Varier** eller ett fast o
 
 ### Øv med få tusjer
 
-Med **Valg → Utfordring → Av og til** er omtrent hvert fjerde standardkast en øvelse. Det kommer minst ett fritt kast mellom øvelsene. Velg **Én tusj** eller **To tusjer** for en hel serie. **Ingen** gir frie farger ved neste kast. Med **Behold nåværende** beholder du tusjene i øvelsen. Farger må være valgt for å trekke nye tusjer. Slå på illustrasjonsmodus for å øve.
+Velg **Neste kast → Utfordring**. Under **Valg → Utfordring** kan du velge **Varier**, **Én tusj** eller **To tusjer**. Under **Lag for lag** ser du hvitt papir og tre eller fem trinn. **Begge** betyr den mørke tusjen over den lyse når første lag er tørt. **Lås objekter ved kast** viser de fem grunnfargene bak øvelsen. En lås bevarer objektets grunnfarge. Tusjene som brukes til å gjengi den, kan fortsatt endres ved neste kast. Slår du av **Farger**, går du tilbake til Blandet og beholder gjeldende øvelse.
+
+I **Blandet** med **Valg → Utfordring → Av og til** er omtrent hvert fjerde standardkast en øvelse. Det kommer minst ett fritt kast mellom øvelsene. Velg **Én tusj** eller **To tusjer** for en hel serie. **Ingen** gir frie farger ved neste kast. Med **Behold nåværende** beholder du tusjene i øvelsen. Farger må være valgt for å trekke nye tusjer. Slå på illustrasjonsmodus for å øve.
 
 Med **Øvelse** i sidepanelet kan du prøve samme rom med færre tusjer. Velg **Se tutorial** og trykk på en flate. Følg kodene og skraveringen. Lyshet går fra mørkt ved 0 til lyst ved 100. Prøv en liten stripe på samme papir før du begynner.
 

@@ -136,3 +136,26 @@ test('the vase lesson compares the same object under different light without edi
   assert.equal(sceneFile(defaultScene),before);
   assert.deepEqual(readSceneFile(sceneFile(cool)),cool);
 });
+
+test('creative casts can resume with partial locks, lights and line data in local storage',()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  const saved={...defaultScene,line:null,lights:{table:{power:62}},
+    objects:[{id:'blanket',locked:{color:true}},{id:'decor',locked:null}],
+    colorOverrides:{blanket:'#afdffe'}};
+  try {
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(saved)}});
+    const s=loadScene();
+    assert.deepEqual(s.line,defaultScene.line);
+    assert.equal(s.lights.table.power,62);
+    assert.equal(s.lights.window.power,defaultScene.lights.window.power);
+    const next=rollScene(s,['Dyne • Fluffy','Sløyfe'],{
+      color:true,lighting:false,material:false,difficulty:false,mode:'Vakkert',practice:'free',
+    });
+    assert.equal(next.colorOverrides.blanket,'#afdffe');
+    assert.equal(next.objects.find(o=>o.id==='decor').locked.color,false);
+    assert.ok(next.paletteTitle);
+  } finally {
+    if(original)Object.defineProperty(globalThis,'localStorage',original);
+    else delete globalThis.localStorage;
+  }
+});

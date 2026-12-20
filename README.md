@@ -8,7 +8,7 @@ V0.7 har Tusjmotor 3.0 for Ohuhu Honolulu 72 Basic med nye og eldre koder. Velg 
 
 [Åpne Tusjskolen](https://fontenehuset-sarpsborg.github.io/tusjskolen/). Nyeste publiserte soverom åpnes automatisk. Du ser versjonen under motivet. **Filer → Åpne GLB** er valgfritt for egne utkast. Se [modellbytte og publisering](docs/BLENDER_IMPORT.md).
 
-Trykk **[Kast terningen](docs/ILLUSTRASJON.md#kast-terningen)** for nye farger og lys. Omtrent hvert fjerde kast blir en øvelse med én eller to tusjer. Har du lagret egne valg, får du standardoppsettet med **Valg → Standard → Ferdig**. Lås favorittfargen på dyna og kast igjen. Sammenlign med **Angre**, **Gjør om** og **Gråtoner**.
+Velg **Vakkert**, **Kult**, **Utfordring** eller **Stemning** under **Neste kast**. Trykk **[Kast terningen](docs/ILLUSTRASJON.md#kast-terningen)** for å få det høyest vurderte av åtte forslag. Prøv å låse dyna, kaste igjen og sammenligne med **Angre**, **Gjør om** og **Gråtoner**. **Blandet** er fortsatt standard, med en øvelse omtrent hvert fjerde kast.
 
 Velg **Se tutorial**. Prøv **Lag på lag** eller **Nærmeste farge** med frie farger. Trykk i motivet for å finne et trinn. Velg **Last ned én øvelse** for å få originalstreken og trinnene på én A4-side. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
 

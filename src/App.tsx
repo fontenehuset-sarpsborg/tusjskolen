@@ -6,10 +6,10 @@ import { useMarkerGuide } from './engine/markers/useMarkerGuide';
 import { GuideButton, GuidePanel, GuideToolbar } from './components/MarkerGuide';
 import { ObjectInspector, type Tab } from './components/ObjectInspector';
 import { AtelierHeader } from './components/AtelierHeader';
-import { loadPlan, type RollPlan } from './state/dice';
+import { useDice } from './state/useDice';
 import {Controls} from './components/Controls';
 import { SceneLook } from './components/SceneLook';
-import {rollMesh,rollGroup,rollScene as randomScene} from './state/edit';
+import {rollMesh,rollGroup} from './state/edit';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { ArrowLeft, ArrowRight, Dice5, Layers3, Lightbulb, Palette, SlidersHorizontal, Sparkles, Sun, WandSparkles } from 'lucide-react';
 import type { SceneObjectId, SceneSettings } from './scene/types';
@@ -165,7 +165,9 @@ function App() {
     const changed=update(s=>meshActive?rollMesh(s,meshActive.name,meshList,field):rollGroup(s,selected.id,meshList,field));
     if (!changed) setNotice('Ingen andre forslag');
   }
-  function rollScene(plan?:RollPlan){return update(s=>randomScene(s,meshList,plan??loadPlan()))}
+  const diceDisabled=bedroom.loading || (modelActive && !meshList.length);
+  const dice=useDice(scene,meshList,diceDisabled || guide.active || !!v6Images.length);
+  function rollScene(){return update(dice.cast)}
   function undo(){
     const previous=history.at(-1);
     if (!previous) return;
@@ -231,7 +233,7 @@ function App() {
         <GuidePanel paperButton={paperButton} guide={guide} limit={viewed.markerLimit} mood={viewed.mood} line={line} changeInk={ink=>guide.example ? guide.setExample({...guide.example,ink}) : update(s=>({...s,ink}))}
           change={markerLimit=>guide.example ? guide.setExample({...guide.example,markerLimit}) : update(s=>({...s,markerLimit}))}/> :
         <>{!v6Images.length && <SceneDice scene={scene} meshes={meshList} roll={rollScene}
-          disabled={bedroom.loading || (modelActive && !meshList.length)} change={next=>update(()=>next)}/>}
+          plan={dice.plan} setPlan={dice.configure} disabled={diceDisabled} change={next=>update(()=>next)}/>}
         {modelActive ? <GuideButton open={openGuide}/> : v6Images.length?<p>V6 viser et statisk bilde. Gå tilbake til 3D for å prøve nye farger.</p>:<p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}
         <SceneLook scene={scene} live={modelActive} change={applyControls}/>
         {modelActive && scene.illustration && <Practice whiteCount={whiteCount} scene={scene} change={applyControls}

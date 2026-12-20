@@ -1,3 +1,4 @@
+import type { CreativeMode } from './dice';
 import { doorMood } from '../engine/lighting/presets.ts';
 import type { SceneObjectId, SceneSettings } from '../scene/types';
 import {
@@ -46,22 +47,28 @@ function echoInk(pool:Ink[], anchor:Tone) {
   return pool.reduce((a,b)=>separation(b,anchor)<separation(a,anchor)?b:a);
 }
 
-function compose(s:SceneSettings, fixed:Fixed, previous:Tone[], current:Partial<Record<SceneObjectId,string>>, target?:SceneObjectId|null) {
+type PaletteInput = SceneSettings & { direction?: CreativeMode };
+function compose(s:PaletteInput, fixed:Fixed, previous:Tone[], current:Partial<Record<SceneObjectId,string>>, target?:SceneObjectId|null) {
+  const bold=s.direction==='Kult', soft=s.direction==='Vakkert';
+  const study=s.direction==='Utfordring';
   const night=s.mood==='Natt' || s.mood===doorMood;
   const dark=s.keepLighting && (night || s.mood==='Skumring' || s.mood==='Julelys');
   const lowLight=dark && night && s.markerLimit<=8;
   const other=[fixed.ribbon,fixed.frame,fixed.pillow,fixed.drape,fixed.wall].find(t=>t && t.chroma>.035);
   const hue=other ? other.hue+offset() : between(0,360);
-  const safe=apart(quilts,current.blanket).filter(p=>!dark || p.L>=(lowLight ? .755 : .71));
+  const min=lowLight ? .755 : study ? .60 : dark ? (bold ? .645 : .71) : 0;
+  const safe=apart(quilts,current.blanket).filter(p=>p.L>=min);
   const recent=previous.slice(-Math.min(12,safe.length-1));
   const unused=safe.filter(p=>!recent.some(t=>t.hex===p.hex));
   const base=fixed.quilt ? echoInk(quilts,fixed.quilt) :
-    matchTone(unused,hue,between(.64,.81),between(.069,.135),present(previous.at(-1),fixed.frame,fixed.ribbon),.145);
+    matchTone(unused,hue,study ? between(.60,.69) : soft ? between(.72,.82) : between(.64,.81),
+      bold ? .146 : soft ? between(.056,.100) : between(.069,.135),present(previous.at(-1),fixed.frame,fixed.ribbon),.145);
   const main=fixed.quilt ?? base;
   const root=main.chroma>.025 ? main.hue : hue;
   const accent=fixed.ribbon ? echoInk(accents,fixed.ribbon) :
     matchTone(apart(accents,current.decor),
-      root+offset(),between(.655,.765),.12,present(main,fixed.rabbit),.16);
+      root+(soft ? pick([-1,1])*between(86,163) : offset()),
+      s.direction ? between(.63,.75) : between(.655,.765),bold ? .167 : .12,present(main,fixed.rabbit),.16);
   const pop=fixed.ribbon ?? accent;
   const echo=()=>pick([root,pop.chroma>.025 ? pop.hue : root])+between(-28,28);
   const bed=fixed.frame ? echoInk(frames,fixed.frame) :
@@ -89,7 +96,7 @@ function historyOf(s:SceneSettings) {
     .filter(k=>typeof k==='string' && /^#[\da-f]{6}(\/#[\da-f]{6}){5}$/i.test(k)) : [];
 }
 
-export function nextPalette(s:SceneSettings, meshes:readonly Surface[] = [],
+export function nextPalette(s:PaletteInput, meshes:readonly Surface[] = [],
                             target?:SceneObjectId|null, activeColor?:string) {
   const fixed=references(s,meshes,target);
   const current={...s.colorOverrides};
@@ -124,7 +131,9 @@ export function nextPalette(s:SceneSettings, meshes:readonly Surface[] = [],
     return {chosen,primary,accent,title,history:[...seen.slice(-47),key],penalty};
   };
   let best=candidate();
-  for (let i=0;best.penalty>0 && i<7;i++) {
+  // Creative throws already compare complete scenes. Keep their inner
+  // palette search small, except when avoiding an exact repeat.
+  for (let i=0;best.penalty>0 && i<(s.direction && best.penalty<100 ? 1 : 7);i++) {
     const next=candidate();
     if (next.penalty<best.penalty) best=next;
   }

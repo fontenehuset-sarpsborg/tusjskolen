@@ -256,3 +256,28 @@ Seks agenter undersøkte lysriggen, referansene, tusjstrøk, stilvalg, tusjguide
 **Gjenta.** Kjør kontrollene øverst. Nettlesertesten velger Natt, bytter bredde, spiller av et strøk, slår av hvitt og angrer. Prøv også én og to tusjer, en eldre favoritt, manglende originalstrek og gjenlasting. Sammenlign Auto med På. Kontroller at markeringene ligger i ro ved zoom og at objektet kan velges gjennom dem.
 
 **Neste prøve.** Skriv ut motivet i 17 cm bredde og prøv begge pennene på tørt blekk. Sjekk om den korteste buen kan tegnes med en 0,7 mm spiss, og sammenlign resultatet med guiden på en fysisk mobil.
+
+## 20. desember 2026 · Kreativ terning fra e55f789
+
+**Utgangspunkt og tiltak**
+
+På V10 kunne samme blanding gi et rolig rom, en skarp slagskygge eller en øvelse. Nå kan en velge **Vakkert**, **Kult**, **Utfordring** eller **Stemning**. **Blandet** beholder den gamle fordelingen. Se [Kast terningen](ILLUSTRASJON.md#kast-terningen) for valg og låser.
+
+Appen rangerer åtte forslag per kreativt kast med lys eller farger. Alle starter med samme rom og låser. Den vurderer blant annet gråtoneforskjeller, avstand til tusjprøvene og nylig brukte farger. I øvelser må nabotrinn bli mørkere både i OKLab og i gråtoner. Kun vinneren går til redigering og historikk. En lokal bakgrunnstråd kan forberede kastet. Raske bytter av valg, angre eller endrede låser forkaster et utdatert forslag.
+
+**Funn underveis**
+
+- Fire sterke vinduskast i første øvelsesrunde ga samme gråtone i ansikt og dyne. Vektet lokalt lys høyere og dempet anslaget for hvor mye av solstrålen som treffer sengen. To små nettleserserier før og etter første lysjustering skilte ansikt fra dyne i henholdsvis tre og fem av sju bilder. I fem av de siste sju var sløyfen like lys som ansiktet. Konturen er viktig. Dette er stikkprøver med ulike bilder.
+- Kult kunne veksle mellom blå + oker og oker + blå. Ved å vurdere paret samlet gikk omvendte gjentakelser fra 12 til 0 av 237 overganger i en kontroll med tre like startfrø før og etter. Begge seriene hadde 15 ulike fargepar.
+- Skillet mellom grunnfarge og belyst flate var uklart. Paletten viser nå **Farger før lys**. Øvelsene viser papir, koder og lag. De fem låsene finnes under **Lås objekter ved kast**.
+- Ufullstendig lokal lagring med manglende låser eller lyskilder kunne stoppe innlasting. Fyll inn manglende verdier uten å miste bevarte låser. Gjentok åtte feiltilfeller og kontrollerte 80 kast med gjenåpning.
+
+**Kontroll med V10**
+
+180 kast per retning med standardrom og fast startfrø 631772 i Node. Vakkert ga 123 med mykt lys og 57 med lamper ved skumring. Kult ga 40 med slagskygge, 72 med to lys og 68 med tre. Utfordring ga 65 med én tusj og 115 med to, i alt 55 ulike tusjvalg. Stemning ga 77 med dørlys alene eller sammen med lampen. Dette er observerte utfall av rangeringen. Ingen fordelinger er låst.
+
+Kjør kontrollene øverst. Testene i `scripts/test-creative.mjs` bruker V10-navnene, prøver lag, låser, historikk, lagrede valg og variasjon. `scripts/review_practice.py` prøver Neste kast, lagprøvene og ett angretrinn. I tillegg er retningene prøvd i Chromium med zoom, skygger, gråtoner, smale skjermer, favoritter, veiledning, lagring og raskt bytte mens et forslag var klart. Kontrollerte også kast uten støtte for bakgrunnstråd.
+
+**Neste prøve**
+
+Sammenlign samme dørlys og to fargede lys på tørt papir. Sjekk spesielt sløyfen mot ansiktet og den kjølige delen av bakveggen. Lag på lag kan gi varme og kjølige felt på én flate samme oppskrift når de er like lyse. Rangeringen anslår tegnbarhet fra digitale prøver og lysverdier. Den ser ikke det ferdige bildet eller brukerens papir.
