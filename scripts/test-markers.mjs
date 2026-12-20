@@ -5,6 +5,8 @@ import { defaultScene } from '../src/scene/defaults.ts';
 import { honolulu } from '../src/engine/markers/honolulu.ts';
 import { analyse, planFor } from '../src/engine/markers/markerEngine.ts';
 import { renderInk, throughStep } from '../src/engine/markers/ink.ts';
+import { exercisePage } from '../src/engine/markers/sheet.ts';
+import { strokeDirection } from '../src/engine/markers/lesson.ts';
 
 function chart(colors) {
   const width = colors.length * 16, height = 16;
@@ -198,7 +200,8 @@ test('the nearest method paints each target with one calibrated chip and no edge
 test('opaque white is the last mark, separate from both bare paper and the Honolulu budget', () => {
   const frame = chart([248,153,54]);
   const mark = frame.width*7+24;
-  frame.rgba.set([255,255,255,255],mark*4);
+  frame.highlights = new Uint8Array(frame.ids.length);
+  frame.highlights[mark] = 255;
   for (const mode of ['layers','nearest']) {
     const plan = planFor(analyse(frame,{...defaultScene,white:'På'}),3,undefined,mode);
     const [r] = plan.recipes, last = r.steps.at(-1);
@@ -210,16 +213,83 @@ test('opaque white is the last mark, separate from both bare paper and the Honol
     const ink = renderInk(plan,defaultScene.ink);
     const lessons = ink.lessons.get(r.id);
     assert.match(lessons.at(-1).text,/Posca/);
-    const base = r.steps.findIndex(step=>step.pen);
-    assert.equal(lessons[base].highlight, r.steps.length-1);
     assert.ok(!lessons.at(-2).undercoat);
     const before = throughStep(plan,ink,r,r.steps.length-2);
-    const rgb = parseInt(r.steps[base].pen.hex.slice(1),16);
-    assert.deepEqual([...before.slice(4*mark,4*mark+4)],[rgb>>16,(rgb>>8)&255,rgb&255,255]);
+    const plain = planFor(analyse(frame,{...defaultScene,white:'Av'}),3,undefined,mode);
+    assert.equal(plan.underpaint[mark],plain.zones[mark]);
+    assert.ok(!r.steps[plan.underpaint[mark]].white);
+    assert.equal(plain.white,false);
+    assert.deepEqual(before,renderInk(plain,defaultScene.ink).rgba);
     assert.deepEqual([...ink.rgba.slice(4*mark,4*mark+4)],[255,255,255,255]);
     assert.ok(plan.pens.length<=3);
   }
-  assert.ok(!planFor(analyse(frame,{...defaultScene,white:'Av'}),3).white);
+});
+
+test('pure RGB white, window sky, faint edges and marker challenges do not create Posca steps', () => {
+  const frame = chart([255,153,54]);
+  const settings = {...defaultScene,white:'På'};
+  assert.equal(planFor(analyse(frame,settings),3).white,false);
+  const highlights = new Uint8Array(frame.ids.length);
+  const sky = frame.width*7+24;
+  frame.ids[sky] = 0;
+  highlights[sky] = 255;
+  highlights[sky+1] = 1;
+  highlights[frame.width*7+8] = 255; // Reserved paper
+  highlights[0] = 255;
+  frame.windowSky = true;
+  frame.highlights = highlights;
+  assert.equal(planFor(analyse(frame,settings),3).white,false);
+  highlights[sky+2] = 255;
+  for (const scene of [{challenge:['BV310']},{challenge:['YR17','B115']},{stil:'3D'},{illustration:false}])
+    assert.equal(planFor(analyse(frame,{...settings,...scene}),3).white,false);
+});
+
+test('highlights preserve every dry colour and overlap under the mark, on either side of a boundary', () => {
+  const frame = chart([193,173,146,92,53]);
+  const highlights = new Uint8Array(frame.ids.length);
+  const line = 8 * frame.width;
+  for (let i=12;i<69;i++) highlights[line+i] = i===12 ? 128 : 255;
+  frame.highlights=highlights;
+  frame.strokes=[{id:1,mm:4,width:2,opacity:1,path:[{x:12,y:8},{x:68,y:8}]}];
+  const scene={...defaultScene,white:'På',whiteWidth:.7};
+  const data=analyse(frame,scene);
+  for (const mode of ['layers','nearest']) {
+    const plan=planFor(data,6,undefined,mode);
+    const plain=planFor(analyse(frame,{...scene,white:'Av'}),6,undefined,mode);
+    const r=plan.recipes[0], base=plain.recipes[0];
+    assert.deepEqual(r.steps.slice(0,-1),base.steps);
+    assert.equal(r.count,base.count);
+    assert.equal(r.steps.at(-1).count,57);
+    assert.deepEqual(plan.strokes,frame.strokes);
+    assert.deepEqual(plan.pens,plain.pens);
+    assert.deepEqual(plan.underpaint,plain.zones);
+    assert.deepEqual(plan.tones,plain.tones);
+    assert.equal(plan.zones[line+12],r.steps.length-1);
+    const ink=renderInk(plan,scene.ink), dry=renderInk(plain,scene.ink);
+    assert.deepEqual(ink.joins,dry.joins);
+    for(let j=0;j<base.steps.length;j++) {
+      assert.deepEqual(throughStep(plan,ink,r,j),throughStep(plain,dry,base,j));
+    }
+    for(let i=0;i<frame.ids.length;i++){
+      const p=i*4;
+      if(!highlights[i]) assert.deepEqual(ink.rgba.subarray(p,p+4),dry.rgba.subarray(p,p+4));
+    }
+    const p=(line+12)*4;
+    assert.ok(ink.rgba[p]>dry.rgba[p] && ink.rgba[p]<255);
+    const page=exercisePage(r,'Natt',ink,'line.png',r.steps.map((_,i)=>i+'.png'));
+    assert.match(page,/Hvit Posca<\/b> · 0,7 mm/);
+    assert.match(page,/tørke/);
+    assert.match(page,/4 mm mot høyre/);
+  }
+});
+
+test('stroke directions follow the actual gesture on the paper', () => {
+  const fromHere = (x,y) => strokeDirection([{x:6,y:7},{x,y}]);
+  assert.equal(fromHere(7,0),'oppover');
+  assert.equal(fromHere(6,17),'nedover');
+  assert.equal(fromHere(1,8),'mot venstre');
+  assert.equal(fromHere(13,14),'skrått ned mot høyre');
+  assert.equal(fromHere(1,2),'skrått opp mot venstre');
 });
 
 test('the same warm vase needs a cooler pen where the rendered light is blue', () => {

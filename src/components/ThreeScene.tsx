@@ -10,6 +10,7 @@ import { bindPan, boundedPan, revealStep } from '../scene/pan';
 import { describe, pick } from '../scene/pick';
 import { bedroomAnchors, cutaway, illustrationCamera, layout } from '../scene/view';
 import type { Guide } from '../engine/markers/useMarkerGuide';
+import { finishingLayer } from '../engine/highlights/layer';
 import { captureMarkers } from '../engine/markers/capture';
 import { MarkerMap } from '../engine/markers/MarkerMap';
 import { Overlay } from '../engine/lineart/Overlay';
@@ -24,6 +25,7 @@ interface Props {
   onSelect: (mesh: BlenderMeshSelection) => void;
   onObjects: (objects: BlenderMeshSelection[])=>void;
   onResult: (ok:boolean)=>void;
+  onWhiteCount: (count:number|null)=>void;
   calibrate?: boolean;
 }
 export default function ThreeScene({
@@ -34,8 +36,11 @@ export default function ThreeScene({
   onSelect,
   onObjects,
   onResult,
+  onWhiteCount,
   calibrate = false,
 }: Props) {
+  const retryLine = useRef(false);
+  const highlights = useRef<HTMLCanvasElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const latest = useRef({ settings, onSelect, guide });
   const refresh = useRef<() => void>(() => {});
@@ -94,6 +99,8 @@ export default function ThreeScene({
     settings.shot,
     settings.challenge,
     settings.white,
+    settings.whiteWidth,
+    settings.line,
     settings.door,
     settings.mood,
     settings.lights,
@@ -147,6 +154,13 @@ export default function ThreeScene({
         stage.background = new T.Color('#ede9df');
         const lighting = rig(stage, renderer, parts, camera);
         const art = illustration(stage, renderer, parts, camera, bedroom);
+        const white=finishingLayer(highlights.current!,()=>{
+          if(renderer.getContext().isContextLost()) throw Error('WebGL');
+          const sample=captureMarkers(renderer,stage,camera,parts,art.lightPass);
+          sample.windowSky=bedroom;
+          return sample;
+        },onWhiteCount);
+        function restored(){white.reset();render()}
         let listedMode: boolean | undefined;
         function render() {
           if (frame) return;
@@ -180,20 +194,13 @@ export default function ThreeScene({
             art.apply(s);
             renderer.render(stage, camera);
             const request = latest.current.guide;
-            if (request.pending) {
-              try {
-                if (renderer.getContext().isContextLost()) throw Error('WebGL');
-                const frame = captureMarkers(renderer, stage, camera, parts);
-                frame.windowSky = bedroom;
-                request.receive(frame);
-              } catch {
-                request.receive(null);
-              }
-            }
+            const needsSample=request.pending || (retryLine.current && request.active);
+            retryLine.current=false;
+            white.update(s,el.querySelector('.inkFrame img'),needsSample ? request.receive : undefined);
           });
         }
         refresh.current = render;
-        canvas.addEventListener('webglcontextrestored', render);
+        canvas.addEventListener('webglcontextrestored', restored);
         const observer = new ResizeObserver(() => {
           renderer.setSize(el.clientWidth || 1, el.clientHeight || 1, false);
           render();
@@ -216,8 +223,9 @@ export default function ThreeScene({
         };
         cleanup = () => {
           unbindPan();
+          white.reset();
           observer.disconnect();
-          canvas.removeEventListener('webglcontextrestored', render);
+          canvas.removeEventListener('webglcontextrestored', restored);
           art.dispose();
           lighting.dispose();
           asset.dispose();
@@ -241,13 +249,16 @@ export default function ThreeScene({
   }, [modelUrl]);
   return (
     <div className="threeRoot" ref={root}>
+      <canvas aria-hidden="true" className="whiteHighlights" ref={highlights}
+        style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none',
+          transform:'translate(var(--pan-x,0%),var(--pan-y,0%)) scale(var(--zoom,1))'}} />
       {status ? (
         <div className="threeStatus">{status}</div>
       ) : (
         <>
           {guide.active && <MarkerMap guide={guide} />}
           {settings.illustration && (
-            <Overlay line={settings.line} calibrate={calibrate} />
+            <Overlay line={settings.line} calibrate={calibrate} onReady={()=>{retryLine.current=true;refresh.current()}} />
           )}
           {zoomHost && createPortal(<div className="zoom" role="group" aria-label="Zoom">
             <button title="Zoom ut" onClick={() => adjust(1 / 1.15)}>

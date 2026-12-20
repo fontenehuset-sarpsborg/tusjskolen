@@ -1,16 +1,36 @@
 import type { Recipe } from './markerEngine';
 import type { InkSettings } from './ink';
+import type { Point } from '../highlights/types';
 import { lab, warmth } from './oklab.ts';
 
 export type Lesson = {
   overlap: number; text: string; codes: string[]; strip: string[]; measured?: string;
   /** This pen also covers the entire next zone before the final tint. */
   undercoat?: boolean;
-  /** Zone to cover with the base before adding opaque white at the very end. */
-  highlight?: number;
 };
 
 export const glossyFinish = /messing|metall|keramikk|glass|sølv|krom|gull|porselen/i;
+
+// Read the direction on the page (positive y points down), in stroke order.
+export function strokeDirection(path: Point[]) {
+  const start = path[0], end = path[path.length-1];
+  if (!start || !end || (start.x === end.x && start.y === end.y)) return 'langs buen';
+  const dx = end.x-start.x, dy = end.y-start.y;
+  const vertical = dy>0 ? 'ned' : 'opp', horizontal = dx>0 ? 'høyre' : 'venstre';
+  if (Math.abs(dx)<Math.abs(dy)*.4) return vertical+'over';
+  if (Math.abs(dy)<Math.abs(dx)*.4) return 'mot '+horizontal;
+  return 'skrått '+vertical+' mot '+horizontal;
+}
+
+function highlight(finish:string) {
+  if (/messing|metall|sølv|krom|gull/i.test(finish))
+    return 'Følg lysstripen på metallet. La litt av metallfargen synes langs kanten.';
+  if (/keramikk|porselen|glass/i.test(finish))
+    return 'Følg den belyste formen med lett hånd. Løft spissen før skyggen.';
+  if (/silke|sateng|stoff|tekstil/i.test(finish))
+    return 'Følg den lyse folden. La strøket smalne av før sømmen.';
+  return 'Følg den markerte refleksen. Løft spissen før den mørke konturen.';
+}
 
 function stroke(finish: string) {
   if (/pels|tøffel/i.test(finish)) return 'Dra korte, spisse strøk i pelsretningen.';
@@ -51,7 +71,7 @@ export function explain(r: Recipe, j: number, s: InkSettings,
   edge: {width:number; caution:boolean; returnStroke:boolean; glaze?:boolean}, repeat:boolean, undercoat = false): Lesson {
   const {pen, white, layers} = r.steps[j], prev = r.steps[j-1]?.pen;
   if (white) return { overlap:0, codes:[], strip:[],
-    text:'La alle lag tørke helt. Sett et lite punkt eller en kort strek med hvit Posca. Du kan også spare hvitt papir her.' };
+    text:'La fargen tørke helt før du bruker hvit Posca. ' + highlight(r.finish) };
   if (layers?.length) {
     const codes = layers.map(p => p.code);
     const text = codes.length === 1 ? 'Legg ett jevnt lag med ' + codes[0] + '. ' + stroke(r.finish)
@@ -90,8 +110,5 @@ export function explain(r: Recipe, j: number, s: InkSettings,
   }
   if (undercoat) text += ' Legg ett tynt lag med ' + pen.code + ' i hele feltet, også der skyggen kommer i neste trinn.';
   if (!edge.glaze && !undercoat) text += temperature(r,j);
-  const highlight = r.steps.at(-1)?.white && j === r.steps.findIndex(step=>step.pen)
-    ? r.steps.length - 1 : undefined;
-  if (highlight !== undefined) text += ' Farg også under høylyset hvis du bruker Posca.';
-  return { overlap:0, codes, text, strip:[], undercoat, highlight };
+  return { overlap:0, codes, text, strip:[], undercoat };
 }

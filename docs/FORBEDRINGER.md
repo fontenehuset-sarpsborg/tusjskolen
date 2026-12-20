@@ -244,3 +244,15 @@ Seks agenter undersøkte lysriggen, referansene, tusjstrøk, stilvalg, tusjguide
 **Kontroll.** Kjør kommandoene øverst. Nettlesertesten kontrollerer standardkast, gråtoner, begge tusjbudsjetter, metodebytte, lysbytte og retur fra eksemplet. Test lukkeknappen på varselet om ugyldig import, siden en gyldig import kan bruke mer tid på å tegne rommet enn meldingen står fremme. Kontroller fortsatt at gyldig import blir lest inn og kan angres.
 
 **Neste prøve.** Sammenlign en tørr fargestripe i tre lag med guiden på brukerens eget papir. Kontroller særlig de mørkeste tusjene og en varm og en kjølig farge lagt over hverandre. Test deretter med en fysisk mobil i dagslys. Lysstyrke, skjerm og papir kan endre hvor godt feltene skilles.
+
+## 20. desember 2026 · White Highlight 2.0 fra edf04ba
+
+**Utgangspunkt.** V10 med tydelig rettet lys ga en rekke små, løsrevne hvite felt. Sammenlign samme JSON med Hvit tusj på Auto og Av. Se spesielt etter refleks på matte dyner, hakk langs kanten og strøk gjennom svart strek.
+
+**Tiltak.** Finn korte buer langs den kalibrerte originalstreken og synlige objektgrenser. Vektlegg direkte lys etter skygger, kontrast og overflate. Legg strøkene over samme fargegrunnlag i atelieret, begge veiledningene og arbeidsarket. Vis bevegelsen med retning, lengde og avspilling. Hvis originalstreken mangler, venter appen med høylys til bildet er lastet.
+
+**Etterprøving.** Fire lagrede V10-scener ga til sammen 12 automatiske strøk. Ingen av de 12 traff mørk originalstrek ved tersklene 10 % dekning for pennen og 50 % for streken. Kontrollerte også zoom, forskjøvet strek, materiale, lampe av og på og begge bredder. Første forsøk endret tusjlag utenfor strøkene. Etter retting var de uendret med begge metoder i den testede dørscenen med 18 tusjer. På små skjermer ble avspillingen kortet ned i høyden for å vise neste-knappen sammen med strøket.
+
+**Gjenta.** Kjør kontrollene øverst. Nettlesertesten velger Natt, bytter bredde, spiller av et strøk, slår av hvitt og angrer. Prøv også én og to tusjer, en eldre favoritt, manglende originalstrek og gjenlasting. Sammenlign Auto med På. Kontroller at markeringene ligger i ro ved zoom og at objektet kan velges gjennom dem.
+
+**Neste prøve.** Skriv ut motivet i 17 cm bredde og prøv begge pennene på tørt blekk. Sjekk om den korteste buen kan tegnes med en 0,7 mm spiss, og sammenlign resultatet med guiden på en fysisk mobil.

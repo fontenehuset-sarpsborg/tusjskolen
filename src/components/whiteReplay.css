@@ -1,0 +1,42 @@
+.markerGuide .jumpToHighlights{
+ display:flex;align-items:center;gap:6px;width:100%;min-height:36px;
+ padding:6px 10px;margin:0 0 8px;border:1px solid #9d8397;border-radius:8px;
+ font-size:13px;font-weight:650;background:#433546;color:#fff4f8;
+}
+.jumpToHighlights small{margin-left:auto;color:#ffe3f3;font-variant-numeric:tabular-nums}
+.markerGuide .jumpToHighlights:hover,.whiteReplay button:hover{background:#5b4658}
+.whiteInstruction .inkCard i{display:none}
+.whiteInstruction .inkCard div{display:flex;align-items:baseline;gap:2px 6px;flex-wrap:wrap}
+.whiteInstruction .inkCard b{order:-1;font-size:16px;letter-spacing:0;margin:0}
+.whiteInstruction .inkCard small{overflow-wrap:anywhere}
+.replaySummary span{display:none}
+.whiteReplay{font-size:12px;color:#f6d7e9;line-height:1.4;min-width:0}
+.whiteReplay canvas{display:block;width:100%;max-width:260px;height:auto;border-radius:8px;margin:6px auto}
+.whiteReplay .replayTools{display:flex;gap:9px;align-items:center}
+.whiteReplay button{
+ display:flex;align-items:center;justify-content:center;gap:4px;min-width:97px;min-height:36px;
+ border:1px solid #a6889f;background:#463c4d;border-radius:7px;font-weight:600;font-size:12px;
+}
+.whiteReplay input[type=range]{flex:1;min-width:40px;margin:0;accent-color:#efbeda;height:34px;cursor:pointer}
+.whiteReplay small{display:block;margin-top:6px;color:#f4e2ee}
+@media(max-width:760px),(max-height:500px){
+ .markerGuide .jumpToHighlights{margin-bottom:5px}
+ .whiteReplay canvas{max-width:208px}
+}
+@media(max-height:620px) and (max-width:760px){
+ .whiteReplay canvas{max-width:166px;margin-block:3px}
+}
+@media(max-height:680px) and (max-width:760px) and (orientation:portrait){
+ .markerGuide .jumpToHighlights{margin-bottom:3px;min-height:32px;padding-block:4px}
+ .whiteInstruction .inkCard{display:none}
+ .whiteInstruction{padding-block:3px}
+ .replaySummary{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .replaySummary span{display:inline}
+ .whiteReplay canvas{max-width:144px;margin-block:2px}
+}
+@media(max-width:1100px) and (min-width:761px), (max-height:500px) and (min-width:480px) {
+ .markerGuide .jumpToHighlights{font-size:12px;padding-inline:6px}
+ .markerGuide .jumpToHighlights small{font-size:11px}
+ .whiteReplay .replayTools{gap:4px;flex-wrap:wrap}
+ .whiteReplay input[type=range]{width:70px}
+}

@@ -3,9 +3,11 @@ import type { SceneSettings } from '../../scene/types';
 export function Overlay({
   line,
   calibrate,
+  onReady,
 }: {
   line: SceneSettings['line'];
   calibrate: boolean;
+  onReady: ()=>void;
 }) {
   const [missing,setMissing]=useState(false);
   const [attempt,setAttempt]=useState(0);
@@ -17,8 +19,8 @@ export function Overlay({
       <img
         alt=""
         src={import.meta.env.BASE_URL + 'lineart/original.webp' + (attempt ? '?retry='+attempt : '')}
-        onError={()=>setMissing(true)}
-        onLoad={()=>setMissing(false)}
+        onError={()=>{setMissing(true);onReady()}}
+        onLoad={()=>{setMissing(false);onReady()}}
         style={{
           visibility:missing ? 'hidden' : undefined,
           left: line.x + '%',

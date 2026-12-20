@@ -12,6 +12,8 @@ import { strokeGLSL } from './strokes.ts';
 // That keeps the unzoomed marker capture and the interactive frame in sync.
 const washes = /* glsl */ `
   varying vec2 vPage;
+  uniform bool lightPass;
+  float penLight = 0.;
   uniform vec4 wash; // style, exposure, evening, lifted shadows
   uniform vec3 lightStyle; // coloured key, hard shadow, tinted ambient
   const vec3 weight = vec3(.25,.65,.10);
@@ -111,26 +113,31 @@ const washes = /* glsl */ `
     apricot = mix(apricot,vec3(1.,.911,.61),(.13+.14*turn)*value);
     apricot *= (.82 + .18*wash.y) * (.8+.2*ao);
     ink = mix(ink,apricot,max(door.y*.23,beam)* (1.-.48*litShade));
-    // A few slender light-facing edges, like reserved paper or gel pen.
+    // Write light to the otherwise unused alpha of the offscreen sample.
+    // Direct light is already attenuated and shadowed. A bright pigment on
+    // the dark side of an object should not be mistaken for a reflection.
+    if (lightPass) {
+      vec3 incident = direct / max(base*(1.-metal),vec3(.012));
+      float source = dot(incident + 1.6 * specular, weight) * wash.y;
+      penLight = max(beam,1.-exp(-1.45*source)) * (.64+.36*ao);
+    }
+    // Coloured glazes remain part of the base on both sides of the pen switch.
     float rim = smoothstep(.76,.89,1.-n.z) * smoothstep(.27,.54,light+beam);
     float gleam = smoothstep(.2,.72,dot(specular,weight));
-    vec2 arc = n.xy - vec2(mix(-.42,.48, max(warm,beam)),.51);
-    float flash = length(vec2(arc.y+arc.x * (1.-2.*smoothstep(.29,.71,max(warm,beam))), arc.x*.48));
-    float bend = length(fwidth(n.xy)) / max(.001, length(fwidth(vPage)));
-    float nib = (1.-smoothstep(.036,.10,flash)) * smoothstep(7.,20.,bend)
-      * smoothstep(.23,.57, light+beam) * smoothstep(.16,.4,n.z);
-    ink = mix(ink, vec3(1.,.982,.87), max(.38*max(rim,gleam), (.42+.24*dark)*nib*(surface == 2. ? .2 : 1.)));
-    vec3 washInk = markerStrokes(ink,vPage,n,surface,shade*(1.-beam));
-    if (tools.x > .5) return printStudy(washInk,max(form,beam),max(warm,beam),dark,value,lightStyle.y);
-    // A final opaque pen is distinct from reserved paper. Only touch short
-    // lit curves, never flat walls, fur, large reflections or deep shadow.
-    if (tools.y>.5) {
-      float valueHere = dot(washInk,weight);
-      float edge = max(nib, smoothstep(.45,.95,gleam)*smoothstep(.7,.93,bend/20.));
-      if (surface!=2. && edge>.49 && bend>8. && valueHere>.28 && valueHere<.94
-          && light+beam>.33 && n.z>.22) return vec3(1.);
-      washInk = min(washInk, vec3(.984));
+    // Keep a softly coloured reflection. Sharp white marks now come
+    // from the pen only. Retain the original paper reserves in limited studies.
+    float accent = .32*max(.7*rim,gleam);
+    if (studySize>.5) {
+      vec2 arc = n.xy - vec2(mix(-.42,.48, max(warm,beam)),.51);
+      float flash = length(vec2(arc.y+arc.x * (1.-2.*smoothstep(.29,.71,max(warm,beam))), arc.x*.48));
+      float bend = length(fwidth(n.xy)) / max(.001, length(fwidth(vPage)));
+      float nib = (1.-smoothstep(.036,.10,flash)) * smoothstep(7.,20.,bend)
+        * smoothstep(.23,.57, light+beam) * smoothstep(.16,.4,n.z);
+      accent = max(.38*max(rim,gleam), (.42+.24*dark)*nib*(surface == 2. ? .2 : 1.));
     }
+    ink = mix(ink, vec3(1.,.982,.87), accent);
+    vec3 washInk = markerStrokes(ink,vPage,n,surface,shade*(1.-beam));
+    if (studySize > .5) return printStudy(washInk,max(form,beam),max(warm,beam),dark,value,lightStyle.y);
     return washInk;
   }
 `;
@@ -142,6 +149,7 @@ export function illustration(scene:T.Scene, renderer:T.WebGLRenderer, parts:Part
   camera.updateMatrixWorld(true);
   const page = new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   const uniforms = {
+    lightPass:{value:false},
     lightStyle:{value:new T.Vector3()},
     ...door.uniforms,
     ...practice.uniforms,
@@ -149,6 +157,7 @@ export function illustration(scene:T.Scene, renderer:T.WebGLRenderer, parts:Part
     wash:{value:new T.Vector4()},
   };
   return {
+    lightPass(enabled:boolean) { uniforms.lightPass.value=enabled; },
     apply(s:SceneSettings) {
       const style = !s.illustration || s.stil === '3D' ? 0 : s.stil === 'Blåtime' ? 2 : 1;
       const stops = practice.update(s);
@@ -193,13 +202,14 @@ export function illustration(scene:T.Scene, renderer:T.WebGLRenderer, parts:Part
           } else {
             outgoingLight += diffuseColor.rgb * vec3(1.64,.80,.33)
               * (beam.x * (.28+.72*facing) + .10*beam.y);
-            if (tools.x>.5) {
+            if (studySize>.5) {
               vec3 mapped = outgoingLight * wash.y;
               vec3 chip = sRGBTransferOETF(vec4(mapped/(mapped+vec3(1.)),1.)).rgb;
               outgoingLight = sRGBTransferEOTF(vec4(printStudy(chip, dot(chip,weight),beam.x,wash.z,dot(diffuseColor.rgb,weight),lightStyle.y),1.)).rgb;
             }
           }
           #include <opaque_fragment>
+          if (lightPass) gl_FragColor.a = penLight;
         `);
     },
     dispose() { door.dispose(); sky.dispose(); },

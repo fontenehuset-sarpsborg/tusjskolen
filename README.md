@@ -12,6 +12,8 @@ Trykk **[Kast terningen](docs/ILLUSTRASJON.md#kast-terningen)** for nye farger o
 
 Velg **Se tutorial**. Prøv **Lag på lag** eller **Nærmeste farge** med frie farger. Trykk i motivet for å finne et trinn. Velg **Last ned én øvelse** for å få originalstreken og trinnene på én A4-side. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
 
+Prøv [White Highlight 2.0](docs/ILLUSTRASJON.md#white-highlight-20) med **Frie farger → Natt** og **Hvit tusj** på **Auto**. Velg **Se tutorial → Vis høylys** for å følge hvert strøk i nærbilde.
+
 **Behold denne** ved terningen legger rommet i **Favoritter** i nettleseren. Under **Filer** kan du eksportere og åpne en JSON-kopi. [Se hva som blir lagret](docs/ILLUSTRASJON.md#favoritter-og-sikkerhetskopier).
 
 ## Lokal utvikling

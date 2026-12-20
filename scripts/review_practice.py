@@ -45,3 +45,26 @@ def check_practice(page, settings):
     expect(zoom).to_have_text('100%')
     assert settings() == initial
     print('PASS vase temperature, two teaching methods and return to original view')
+
+    # The V10 lamp should produce drawable accents on the unzoomed paper.
+    button('Natt').click()
+    layer = loc('canvas.whiteHighlights')
+    expect(layer).to_be_visible()
+    assert 1 <= int(layer.get_attribute('data-count')) <= 3
+    assert layer.evaluate('el=>getComputedStyle(el).pointerEvents') == 'none'
+    page.get_by_label('Strekbredde', exact=True).select_option('0.7')
+    button('Se tutorial').click()
+    button('Vis høylys').click()
+    expect(loc('.whiteReplay')).to_contain_text('0,7 mm')
+    progress = page.get_by_label('Følg strøket', exact=True)
+    progress.press('Home')
+    expect(progress).to_have_value('0')
+    button('Vis strøket').click()
+    expect(progress).to_have_value('100')
+    button('Til atelieret').click()
+    page.get_by_label('Hvit tusj', exact=True).select_option('Av')
+    expect(layer).to_be_hidden()
+    for _ in range(3):
+        button('Angre').click()
+    assert settings() == initial
+    print('PASS automatic white strokes, replay, switch-off and undo')

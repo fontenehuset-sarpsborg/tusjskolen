@@ -279,7 +279,7 @@ def review(page):
             page.screenshot(path=args.shots / (name+'.png'))
 
     def pick(x, y, name):
-        r = loc('canvas').bounding_box()
+        r = loc('.blenderCanvas').bounding_box()
         page.mouse.click(r['x']+r['width']*x, r['y']+r['height']*y)
         expect(loc('h3')).to_have_text(name)
 
@@ -465,7 +465,7 @@ def review(page):
     # of a lighting change, and overlay pixels must remain stationary.
     def rendered():
         page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
-        return loc('canvas').screenshot()
+        return loc('.blenderCanvas').screenshot()
 
     button('Vindu').click()
     angle = page.get_by_label('Lysvinkel', exact=True)
@@ -513,8 +513,8 @@ def review(page):
     for _ in range(5):
         page.get_by_title('Zoom inn').click()
     expect(page.get_by_title('Tilpass')).to_have_text('201%')
-    expect(loc('canvas')).to_have_attribute('data-pannable','true')
-    box = loc('canvas').bounding_box()
+    expect(loc('.blenderCanvas')).to_have_attribute('data-pannable','true')
+    box = loc('.blenderCanvas').bounding_box()
     page.mouse.move(box['x']+.75*box['width'], box['y']+.75*box['height'])
     page.mouse.down()
     page.mouse.move(box['x']+.15*box['width'], box['y']+.15*box['height'], steps=6)
@@ -527,7 +527,7 @@ def review(page):
     expect(loc('.modelMessage')).to_contain_text('Ufullstendig GLB')
     expect(page.get_by_title('Tilpass')).to_have_text('201%')
     page.get_by_title('Tilpass').click()
-    expect(loc('canvas')).to_have_attribute('data-pannable','false')
+    expect(loc('.blenderCanvas')).to_have_attribute('data-pannable','false')
     print('PASS pan, click through ink and retain zoom after truncated import')
     pick(.3,.65,'Dyne • Fluffy')
     page.get_by_title('Lukk').click()

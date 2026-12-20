@@ -104,7 +104,17 @@ Med **Øvelse** i sidepanelet kan du prøve samme rom med færre tusjer. Velg **
 
 En lyseblå tusj kan gi en kjølig refleks på hvitt papir. Over mørk oransje kan den gjøre fargen brunere. Spar derfor papiret der refleksen skal være. Bruk en smal overgang til den varme siden av vasen. Lyssetting og tusjblandinger er digitale anslag. Egne papirprøver kan endre oppskriften i guiden.
 
-**Hvit tusj** kan settes til **Auto**, **På** og **Av** i Tusj og Blåtime med frie farger. Auto vurderer lysoppsettet og ser etter korte reflekser på belyste kanter med kontrast. På gjør slike kanter tilgjengelige også i mykt lys. Bruk dekkende hvitt som Posca til slutt på tørr farge der guiden viser det. I øvelser med én eller to tusjer er alt hvitt bart papir.
+### White Highlight 2.0
+
+Prøv dette i V10. Velg **Tusj**, **Frie farger** og **Natt**. Sett **Hvit tusj** til **Auto**. Sammenlign med **Av**, gjerne i **Gråtoner**. Se etter en kort refleks på lampefoten eller vasen. Plasseringen avhenger av lyset, materialvalgene og originalstreken.
+
+1. Velg **Se tutorial → Vis høylys** når det finnes strøk. Velg **Vis strøket** for å se bevegelsen i nærbildet. Dra glidebryteren for å øve i eget tempo. **Neste høylys** bytter til neste strøk når det er flere.
+2. Spar papiret i store lyse felt. Legg fargetusjene først og la blekket tørke. Prøv den hvite pennen på en prøvelapp. Følg formen i ett kort strøk og løft spissen mot slutten.
+3. Velg **Strekbredde** i atelieret for å prøve 0,4 eller 0,7 mm. Lengdene i guiden er omtrentlige ved en bildebredde på 17 cm. Med et mindre motiv gjør du strøket tilsvarende kortere.
+
+**Auto** velger opptil tre steder med tydelig lys og kontrast på blanke flater. **På** ser også etter svakere reflekser og kan foreslå opptil seks. Begge kan gi null. Prøv et annet lys eller en blankere overflate. **Av** slår av hvit penn. Valgene følger med i favoritter og JSON. Eldre bilder uten strekbredde bruker 0,4 mm.
+
+Hvit penn er et eget siste trinn i **Tusj** og **Blåtime** med frie farger. Begge metodene i guiden beholder oppskriften på fargene under. I øvelsene med én eller to tusjer er alt hvitt bart papir.
 
 ## Favoritter og sikkerhetskopier
 
@@ -159,7 +169,7 @@ Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_te
 1. Velg en stemning. Prøv **Dagslys** på kaninens hode eller **Skumring** på dyna.
 2. Trykk på en flate og åpne **Teknikk**. **Enkel**, **Klassisk** og **Avansert** bruker inntil henholdsvis to, tre og fire tusjer per materialflate. Hvitt papir kommer i tillegg. Velg **Tusjguide**. Du kan også gå rett inn fra sidepanelet.
 3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Skravering og omriss markerer feltet du skal arbeide med. Ligger feltet utenfor bildet, flyttes utsnittet automatisk ved valg. Zoomnivået beholdes. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
-4. Spar markerte høylys. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Bruk det hvite papiret til høylys.
+4. Spar de lyse feltene som skal være bart papir. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Legg eventuelle strøk med hvit penn helt til slutt.
 5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av. Går du tilbake til guiden uten å endre rom eller papirprofil, fortsetter du på samme trinn i samme visning.
 6. Med frie farger kan du justere **Tusjgrense** fra 3 til 72 for hele bildet. I atelieret heter innstillingen **Maks tusjer i guiden**. Ved 3–11 tusjer forsøker guiden å bevare en fremtredende farge uten å miste for mye kontrast. Flere flater deler tusj, og noen trinn kan gå sammen. Prøv seks eller flere hvis en viktig detaljfarge mangler. Åpne **Finn fram** for å se hele tusjlisten. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
 7. Velg **Tusjlag** (**Lag** på smal skjerm). Trykk direkte i motivet for å finne trinnet for akkurat det stedet. Bruk **Til trinn** og pilene for å bygge opp den valgte flaten. Resten av motivet forblir ferdig. **Overlapp** viser med lilla omriss hvor to tusjer legges over hverandre. Knappen vises bare hvis trinnet inneholder slike områder. **Ferdig** viser hele resultatet.

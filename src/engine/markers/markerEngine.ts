@@ -1,6 +1,7 @@
 import { calibratedPens, sampleKey, type Profile } from '../calibration/profile.ts';
 import type { Difficulty, SceneSettings } from '../../scene/types';
 import type { MarkerCapture, MarkerSurface } from './capture';
+import type { HighlightStroke } from '../highlights/types';
 import type { Pen } from './honolulu';
 import { match } from './match.ts';
 import { challengeStops, usesWhite } from './challenge.ts';
@@ -17,6 +18,8 @@ type Step = {
   preview?: string;
   /** Opaque white, applied after the colour dries. Paper has no pen or flag. */
   white?: boolean;
+  strokes?: HighlightStroke[];
+  whiteWidth?: SceneSettings['whiteWidth'];
 };
 export type Recipe = MarkerSurface & {
   steps: Step[];
@@ -24,7 +27,7 @@ export type Recipe = MarkerSurface & {
   finish: string;
   count: number;
 };
-export type MarkerPlan = {
+export type MarkerPlan = Pick<MarkerCapture, 'highlights' | 'strokes'> & {
   profile?: Profile;
   mode?: Method;
   challenge?: boolean;
@@ -32,7 +35,10 @@ export type MarkerPlan = {
   width: number;
   height: number;
   ids: Uint32Array;
+  /** Topmost selectable step at each pixel, including opaque finishing strokes. */
   zones: Uint8Array;
+  /** Original ink steps when a finishing layer exists. Counts always include the full base. */
+  underpaint?: Uint8Array;
   /** Softened tone, including local warm/cool contrast, before quantization. */
   tones: Uint8Array;
   recipes: Recipe[];
@@ -114,7 +120,6 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
   const stops = challengeStops(settings);
   const colors = stops.map(s => parseInt(s.hex.slice(1), 16));
   const stack = colors.length ? new Uint8Array(ids.length) : undefined;
-  const highlights = !stack && usesWhite(settings) ? new Uint8Array(ids.length) : undefined;
   const contrast = surfaces.map(() => ({
     warm: new Uint32Array(16), cool: new Uint32Array(16), count: 0,
   }));
@@ -134,9 +139,6 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
       stack[i] = closestStop(colors, r, g, b);
       continue;
     }
-    // The illustration shader reserves pure white for opaque finishing marks.
-    // Window stars, highlights left on bare paper and white backgrounds remain paper.
-    if (highlights && ids[i] !== sky && Math.min(r, g, b) >= 254) highlights[i] = 1;
     if (light[i] >= paper) continue;
     const stats = contrast[ids[i] - 1];
     stats.count++;
@@ -161,7 +163,6 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
       const shift = Math.max(-16, Math.min(16, Math.round((rgba[i * 4] - rgba[i * 4 + 2]) / 5)));
       values[i] = Math.max(0, Math.min(paper - 1, values[i] + shift));
     }
-    if (highlights) values[i] = highlights[i] ? 255 : Math.min(254, values[i]);
     hist[slot][values[i]]++;
   }
   const groups = surfaces.map((surface, i) => {
@@ -176,18 +177,21 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
     return { surface, difficulty, finish, white: 0, posca:0, ...bins };
   });
   const bands = new Uint8Array(ids.length);
+  // The GLB render contains only the base colours. White pen coverage is an
+  // independent final pass and must never influence histograms or palette fitting.
+  const mask = !stack && usesWhite(settings) ? capture.highlights : undefined;
+  const highlights = mask && new Uint8Array(ids.length);
   for (let i = 0; i < ids.length; i++) {
     if (!ids[i]) continue;
     const row = groups[ids[i] - 1];
-    if (highlights?.[i]) {
-      bands[i] = 254;
-      row.posca++;
-      continue;
-    }
     if (stack ? !stops[stack[i]].codes.length : values[i] >= paper) {
       bands[i] = 255;
       row.white++;
       continue;
+    }
+    if (highlights && ids[i] !== sky && mask[i] >= 35) {
+      highlights[i] = mask[i];
+      row.posca++;
     }
     const j = bands[i] = stack ? stack[i] : row.index[values[i]];
     const sample = row.samples[j];
@@ -203,12 +207,16 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
       s.b /= s.count;
     }
   }
-  return { width, height, ids, bands, groups, tones:values, study:stack ? settings : undefined };
+  const white = groups.some(g => g.posca);
+  return { width, height, ids, bands, groups, tones:values, study:stack ? settings : undefined,
+    whiteWidth: white ? settings.whiteWidth ?? .4 : undefined,
+    highlights: white ? highlights : undefined,
+    strokes: white ? capture.strokes?.filter(s => groups[s.id-1]?.posca) : undefined };
 }
 
 // Changing the budget reuses all GLB samples, even at a different zoom.
 export function planFor(data: ReturnType<typeof analyse>, limit: number, profile?: Profile, method: Method = 'layers'): MarkerPlan {
-  const { width, height, ids, bands, groups } = data;
+  const { width, height, ids, bands, groups, highlights, strokes } = data;
   const recipes: Recipe[] = [], used = new Set<Pen>();
   const chart = calibratedPens(profile);
   const mode = data.study ? 'layers' : method;
@@ -218,6 +226,7 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number, profile
     return [key,profile?.samples[key] ?? hex];
   }));
   const pens = stops ? [] : match(groups.map(g => g.samples.filter(s => s.count)), limit, chart, mode === 'nearest');
+  const finalStep = new Uint8Array(groups.length);
   const indices = groups.map(({ surface, white, posca, samples, difficulty, finish }, i) => {
     const steps: Step[] = [];
     if (white) steps.push({ pen: null, label: 'Høylys', count: white });
@@ -248,9 +257,9 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number, profile
       return steps.length - 1;
     });
     if (posca) {
-      mapping[254] = steps.length;
-      steps.push({pen:null, white:true, count:posca, label:'Hvitt høylys'});
-      count += posca;
+      finalStep[i] = steps.length;
+      steps.push({pen:null, white:true, count:posca, label:'Hvitt høylys', whiteWidth:data.whiteWidth,
+        strokes:strokes?.filter(s => s.id === surface.id) });
     }
     if (count) {
       const inks = steps.filter(s => s.pen);
@@ -263,12 +272,16 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number, profile
     return mapping;
   });
   const zones = new Uint8Array(ids.length);
+  const underpaint = highlights && new Uint8Array(ids.length);
   for (let i = 0; i < ids.length; i++) {
-    if (ids[i] && bands[i] !== 255) zones[i] = indices[ids[i] - 1][bands[i]];
+    if (!ids[i] || bands[i] === 255) continue;
+    const slot = ids[i]-1, base = indices[slot][bands[i]];
+    if (underpaint) underpaint[i] = base;
+    zones[i] = highlights?.[i] ? finalStep[slot] : base;
   }
   recipes.sort((a, b) => a.name.localeCompare(b.name, 'nb', {numeric:true}) || b.count - a.count);
   const order = data.study?.challenge;
   return { profile, width, height, ids, zones, tones:data.tones, recipes,
-    mode, challenge:!!stops, white:groups.some(g => g.posca > 0),
+    mode, challenge:!!stops, white:!!highlights, highlights, strokes, underpaint,
     pens:[...used].sort((a, b) => order ? order.indexOf(a.code) - order.indexOf(b.code) : a.code.localeCompare(b.code)) };
 }

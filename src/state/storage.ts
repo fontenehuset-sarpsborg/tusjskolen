@@ -13,6 +13,7 @@ function parseScene(raw: string | null): SceneSettings {
     if (parsed.shot && !shotKinds.includes(parsed.shot)) delete parsed.shot;
     if (!validChallenge(parsed.challenge)) delete parsed.challenge;
     if (!validRecent(parsed.recentStudies)) delete parsed.recentStudies;
+    if (parsed.whiteWidth!==.4 && parsed.whiteWidth!==.7) delete parsed.whiteWidth;
     if (parsed.white && !['Auto','På','Av'].includes(parsed.white)) delete parsed.white;
     for (const src of Object.values(parsed.lights??{})) {
       if (src?.tint!==undefined && !/^#[\da-f]{6}$/i.test(src.tint)) delete src.tint;

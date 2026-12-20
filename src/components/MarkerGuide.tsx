@@ -6,7 +6,9 @@ import type { Guide } from '../engine/markers/useMarkerGuide';
 import type { Recipe } from '../engine/markers/markerEngine';
 import { InkControls, LitColour, MixingStrip } from './InkControls';
 import { saveExercise, saveSheet } from '../engine/markers/sheet';
+import { WhiteReplay } from './WhiteReplay';
 import './markers.css';
+import './whiteReplay.css';
 
 export function GuideButton({ open }: { open: () => void }) {
   return <button className="guideOpen" aria-label="Tusjguide" title="Se tusjkoder og øv på papir" onClick={open}>
@@ -49,7 +51,7 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
   changeInk: (v:SceneSettings['ink'])=>void;
   guide: Guide; limit: number; change: (v:number)=>void; mood:string; line:SceneSettings['line'];
 }) {
-  const { recipe:r, plan, ink, step:i, view } = guide;
+  const { recipe:r, plan, ink, step:i, view, stroke, strokeIndex } = guide;
   const panel = useRef<HTMLDivElement>(null);
   const [exerciseError, setExerciseError] = useState(false);
   useLayoutEffect(() => {
@@ -67,6 +69,16 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
   useLayoutEffect(() => {
     const el = panel.current;
     const sidebar = el?.parentElement;
+    if (el && sidebar && stroke) {
+      // Keep the next stroke button and replay together, even when the
+      // toolbar or an object on the page was used to jump to this step.
+      const area = sidebar.getBoundingClientRect();
+      const replay = el.querySelector('.replayTools')?.getBoundingClientRect();
+      const jump = el.querySelector('.jumpToHighlights')?.getBoundingClientRect();
+      if (replay && jump && (replay.bottom > area.bottom || jump.top < area.top))
+        sidebar.scrollTop += Math.max(jump.top-area.top-6,replay.bottom-area.bottom+5);
+      return;
+    }
     if (el && sidebar && document.activeElement?.closest('.guideTools, .guideSteps')) {
       const code = el.querySelector('.instruction');
       if (code) {
@@ -80,7 +92,7 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
           sidebar.scrollTop += top < area.top ? top - area.top - 5 : offset;
       }
     }
-  }, [i,view]);
+  }, [i,view,stroke,guide.target]);
   const ready = Boolean(r);
   useLayoutEffect(() => {
     if (ready && document.activeElement === document.body) {
@@ -98,11 +110,12 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
   const previewHint = guide.layerMode === 'progress' ? 'Valgt flate til og med trinn ' + (i+1) + '.' :
     guide.layerMode === 'overlap' ? 'Skraveringen viser hvor strøkene overlapper.' :
     'Simulert på papir. Trykk i bildet for å velge trinn.';
-  const count = current.count + (lesson.undercoat ? r.steps[i+1].count : 0) +
-    (lesson.highlight!==undefined ? r.steps[lesson.highlight].count : 0);
+  const count = current.count + (lesson.undercoat ? r.steps[i+1].count : 0);
+  const total = plan.strokes?.length ?? 0;
+  const jumpLabel = !stroke ? 'Vis høylys' : total > 1 ? 'Neste høylys' : 'Til første trinn';
   const area = Math.round(100 * count / r.count) || '<1';
   const hint = layers ? previewHint : view === 'Trinn'
-    ? (current.white ? 'Zoom inn på de små merkene' : 'Skravert felt') + ' · ' + area + ' % av flaten.'
+    ? (stroke ? 'Ringen viser hvor du skal tegne.' : 'Skravert felt · ' + area + ' % av flaten.')
     : 'Trykk i bildet for å finne trinnet for akkurat det feltet.';
   return <div className="markerGuide" ref={panel}>
     <div className="guideTitle">Ohuhu Honolulu 72<span>Trykk på en flate i bildet</span></div>
@@ -125,19 +138,27 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
         </button>;
       })}
     </div>
-    <div className="instruction" aria-live="polite">
+    {total>0 && <button className="jumpToHighlights" aria-label={jumpLabel}
+      onClick={()=>stroke && total===1 ? guide.go(0) : guide.showHighlight((strokeIndex+1)%total)}>
+      <span>{jumpLabel}</span>
+      <small>{stroke ? strokeIndex+1+' av '+total : total+' strøk'}</small>
+      {stroke && total===1 ? <ArrowLeft size={15}/> : <ArrowRight size={15}/>}
+    </button>}
+    <div className={'instruction'+(stroke?' whiteInstruction':'')} aria-live="polite">
       <div className="inkCard">
         <i style={{background:current.preview ?? pen?.hex ?? '#fff'}}/>
-        <div><small>Trinn {i+1} av {r.steps.length} · {current.label}</small>
+        <div><small>Trinn {i+1} av {r.steps.length} · {stroke ? r.name : current.label}</small>
           {mixed(current) ? <>
             <b>{lesson.codes.join(' → ')}</b>
             <small>Eldre koder {current.layers!.map(p=>p.old).join(' → ')}</small>
           </> : <>
             <b>{codeFor(current)}</b>
-            <small>{pen ? 'Eldre kode ' + pen.old : current.white ? 'Dekkende tusj · Posca' : 'Uten tusj'}</small>
+            {!stroke && <small>{pen ? 'Eldre kode ' + pen.old : current.white ? 'Dekkende tusj · Posca' : 'Uten tusj'}</small>}
           </>}
         </div>
       </div>
+      {stroke && guide.frame && <WhiteReplay key={strokeIndex} stroke={stroke} name={r.name} number={strokeIndex+1} count={total}
+        frame={guide.frame} line={line} width={current.whiteWidth ?? .4}/>}
       <LitColour base={plan.challenge ? undefined : r.baseHex} target={current.target}/>
       {(layers || lesson.codes.length>1) && <MixingStrip lesson={lesson} coats={current.coats}/>}
       {pen && plan.profile && <small className="measuredNote">
@@ -145,7 +166,7 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
         {lesson.measured && <> · <i style={{background:lesson.measured}}/>Målt lagprøve</>}
       </small>}
       <p>{lesson.text}</p>
-      <small className={view==='Trinn' || (layers && guide.layerMode==='overlap') ? 'zoneHint' : ''}>{hint}</small>
+      <small className={(!stroke && view==='Trinn') || (layers && guide.layerMode==='overlap') ? 'zoneHint' : ''}>{hint}</small>
     </div>
     {layers && <InkControls guide={guide} change={changeInk}/>}
     <div className="budget">

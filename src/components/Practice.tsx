@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Contrast, Dices, BookOpen } from 'lucide-react';
 import type { SceneSettings } from '../scene/types';
 import { shotFor, shotKinds, type ShotKind } from '../engine/lighting/shots';
@@ -7,9 +7,13 @@ import { nextStudy, usesWhite } from '../engine/markers/challenge';
 import './practice.css';
 
 type Props = {scene:SceneSettings; change:(patch:Partial<SceneSettings>)=>void};
-export function Practice({scene:s,change,example}:Props & {example? : ()=>void}) {
+export function Practice({scene:s,change,example,whiteCount}:Props & {whiteCount:number|null;example? : ()=>void}) {
   const count = s.challenge?.length || 0;
   const [showTip, setTip] = useState(false);
+  const hint=useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(()=>{if(showTip)hint.current?.scrollIntoView({block:'nearest'})},[showTip]);
+  const active=usesWhite(s);
+  const result=whiteCount===null?'…':whiteCount+' strøk';
   function setup(kind:string) {
     change(kind ? shotFor(s,kind as ShotKind) : {...moodSettings(s.mood),shot:undefined});
   }
@@ -38,12 +42,18 @@ export function Practice({scene:s,change,example}:Props & {example? : ()=>void})
         <label htmlFor="whitePen">Hvit tusj</label>
         <select id="whitePen" aria-label="Hvit tusj" value={s.white??'Auto'}
           onChange={e=>change({white:e.target.value as SceneSettings['white']})}>
-          <option value="Auto">Auto · {usesWhite({...s,white:'Auto'})?'på':'av'}</option>
-          <option>På</option><option>Av</option>
+          <option value="Auto">Auto{!s.white || s.white==='Auto'?' · '+(active?result:'av'):''}</option>
+          <option value="På">På{s.white==='På'?' · '+result:''}</option><option>Av</option>
         </select>
         <button aria-label="Om hvit tusj" aria-expanded={showTip} onClick={()=>setTip(!showTip)}>?</button>
       </div>
-      {showTip && <p>Bruk en dekkende hvit tusj som Posca helt til slutt på tørr farge. Auto velger små reflekser på belyste buer når lyset gir tydelig kontrast. Spar papiret i store lyse felt.</p>}
+      {active && <div>
+        <label htmlFor="whiteWidth">Strekbredde</label>
+        <select id="whiteWidth" value={s.whiteWidth??.4} onChange={e=>change({whiteWidth:e.target.value==='0.7' ? .7 : .4})}>
+          <option value="0.4">Fin · 0,4 mm</option><option value="0.7">Bred · 0,7 mm</option>
+        </select>
+      </div>}
+      {showTip && <p ref={hint}>Spar papiret i store lyse felt. Auto foreslår inntil tre strøk på blanke flater i tydelig lys. På ser etter flere. Uten egnet lys kan begge gi null. Velg Se tutorial for å følge hvert strøk. Legg hvitt på tørr farge til slutt. Bredden er omtrentlig ved 17 cm bildebredde.</p>}
     </>}
     {example && <button className="vaseLink" onClick={example} title="Åpne et eksempel uten å endre bildet ditt"><BookOpen size={16}/>Oransje vase i blått lys</button>}
   </section>;

@@ -2,6 +2,7 @@ import type { SceneSettings } from '../../scene/types';
 import type { Pen } from './honolulu';
 import type { InkPreview } from './ink';
 import type { MarkerPlan, Recipe } from './markerEngine';
+import { strokeDirection } from './lesson.ts';
 
 // GLB names and saved settings are user input. Only known hex colours enter CSS.
 function text(value: string) {
@@ -24,7 +25,7 @@ function finish(recipe: Recipe) {
 // Use the unrestricted, full-frame simulation. The on-screen guide may currently
 // be zoomed, showing only some of its layers, or displaying the raw 3D scene.
 function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPreview, selected: Recipe, exercise = false) {
-  const { width, height, ids, zones } = plan;
+  const { width, height, ids } = plan;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -69,26 +70,37 @@ function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPr
   if (!thumb) return { overview, regions: [] };
   const crop = ctx.createImageData(w, h);
   const data = crop.data;
-  const regions = selected.steps.map(({white}, step) => {
-    const dots: [number,number][] = [];
-    const radius = Math.max(3, Math.max(tile.width,tile.height) / 36);
+  const regions = selected.steps.map(({white,strokes}, step) => {
+    const zones = white ? plan.zones : plan.underpaint ?? plan.zones;
+    const radius = Math.max(4, Math.max(tile.width,tile.height) / 25);
+    // One ring per gesture, even on long or slightly broken strokes.
+    const dots = (strokes ?? []).map(({path}) => {
+      const xs = path.map(p => (p.x-x0)*tile.width/w), ys = path.map(p => (p.y-y0)*tile.height/h);
+      const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+      return { x:(left+right)/2, y:(top+bottom)/2, size:Math.max(radius, Math.hypot(right-left,bottom-top)/2+radius*.65) };
+    });
     const lesson = ink.lessons.get(selected.id)?.[step];
     for (let j = 0; j < w*h; j++) {
       const p = (Math.floor(j / w) + y0) * width + x0 + j % w;
       // Reuse each other surface's muted, calibrated context on subsequent passes.
       const i = j * 4;
       if (ids[p] === selected.id) {
-        const active = zones[p] === step || zones[p] === lesson?.highlight || (lesson?.undercoat && zones[p] === step+1);
+        const active = zones[p] === step || (lesson?.undercoat && zones[p] === step+1);
         // Print the same diagonal cue as the screen guide. Rings locate
         // white glints that would otherwise vanish on a small A4 thumbnail.
         const hatch = active && !white && ((j%w + Math.floor(j/w)) % 18 < 3);
-        if (white && active) {
+        if (white && active && !strokes?.length) {
           const x = (j%w+.5)*tile.width/w, y = (Math.floor(j/w)+.5)*tile.height/h;
-          if (!dots.some(([a,b])=>(a-x)**2+(b-y)**2 < 4*radius*radius)) dots.push([x,y]);
+          if (!dots.some(d=>(d.x-x)**2+(d.y-y)**2 < 4*radius*radius)) dots.push({x,y,size:radius});
         }
-        data[i] = hatch ? 228 : active ? 134 : 255;
-        data[i+1] = hatch ? 179 : active ? 33 : 255;
-        data[i+2] = hatch ? 218 : active ? 112 : 255;
+        if (white) {
+          // Keep the gesture bright on a muted surface even in monochrome print.
+          data[i] = data[i+1] = data[i+2] = active ? 255 : 66 + plan.tones[p]*.22;
+        } else {
+          data[i] = hatch ? 228 : active ? 134 : 255;
+          data[i+1] = hatch ? 179 : active ? 33 : 255;
+          data[i+2] = hatch ? 218 : active ? 112 : 255;
+        }
         data[i+3] = 255;
       } else if (step === 0) {
         const q = 4 * p;
@@ -101,13 +113,13 @@ function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPr
     drawStroke(x0, y0);
     thumb.clearRect(0, 0, tile.width, tile.height);
     thumb.drawImage(canvas, 0, 0, w, h, 0, 0, tile.width, tile.height);
-    for (const [x,y] of dots) {
+    for (const {x,y,size} of dots) {
       thumb.beginPath();
-      thumb.arc(x, y, radius, 0, 2*Math.PI);
+      thumb.arc(x, y, size, 0, 2*Math.PI);
       thumb.strokeStyle = '#ffffff';
       thumb.lineWidth = radius*.58;
       thumb.stroke();
-      thumb.strokeStyle = '#731254';
+      thumb.strokeStyle = '#241a2a';
       thumb.lineWidth = radius*.32;
       thumb.stroke();
     }
@@ -119,16 +131,19 @@ function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPr
 function exerciseSteps(recipe: Recipe, ink: InkPreview, regions: string[]) {
   const lessons = ink.lessons.get(recipe.id)!;
   return lessons.map(({ strip, text: tip, codes, measured }, i) => {
-    const { label, pen, white, layers, preview } = recipe.steps[i];
-    const cue = white && regions[i] ? 'Ringene viser hvor du setter lyspunkter. ' : '';
+    const { label, pen, white, layers, preview, strokes, whiteWidth } = recipe.steps[i];
+    const nib = whiteWidth ? ' · '+whiteWidth.toLocaleString('nb-NO')+' mm' : '';
+    const cue = white && regions[i] ? (strokes?.length === 1 ? 'Ringen viser plasseringen. ' : 'Ringene viser plasseringen. ') : '';
+    const moves = strokes?.map(s => s.mm.toLocaleString('nb-NO',{maximumFractionDigits:1})+
+      ' mm '+strokeDirection(s.path)).join(' · ');
     const old = layers ? layers.map(p=>p.old).join(' → ') : pen?.old;
     const samples = strip.map(c => `<span style="background:${hex(c)}"></span>`).join('');
     const order = codes.length > 1 ? `<b class="order">${text(codes.join(' → '))}</b>` : '';
     return `<li>
       ${regions[i] ? `<img alt="Markert felt i trinn ${i+1}" src="${regions[i]}">` : ''}
-      <div><h3>${i+1}. ${text(label)} · ${swatch(pen, white, preview)}${old ? ` <small>eldre ${text(old)}</small>` : ''}</h3>
+      <div><h3>${i+1}. ${text(label)} · ${swatch(pen, white, preview)}${nib}${old ? ` <small>eldre ${text(old)}</small>` : ''}</h3>
       <div class="strip">${samples}</div>${order}
-      <p>${cue}${text(tip)}${measured ? " · Egen lagprøve " + hex(measured) : ""}</p></div>
+      <p>${cue}${text(tip)}${moves ? ' Dra ca. '+text(moves)+' ved 17 cm bildebredde.' : ''}${measured ? " · Egen lagprøve " + hex(measured) : ""}</p></div>
     </li>`;
   }).join('');
 }
@@ -139,7 +154,7 @@ function study(recipe: Recipe, ink: InkPreview, regions: string[]) {
   const settings = recipe.steps.some(s=>s.layers) ? 'Tørk mellom lagene. Start hvert felt på rent papir.' :
     passes === 1 ? 'Ett lag' :
     `Inntil ${passes} lag · ${wet ? 'Vått i vått' : 'Tørt mellom lagene'} · Mykhet ${softness} %`;
-  const location = regions.length ? 'Det mørke feltet viser hvor du skal jobbe.' : 'Se feltet i tusjguiden.';
+  const location = regions.length ? 'Skraveringen viser hvor du skal jobbe.' : 'Se feltet i tusjguiden.';
   const practice = paperOnly ? 'Prøv deg frem på en papirbit. La midten stå hvit og trekk strøk fra kanten og utover.' :
     'Prøv strøkene på samme papir som motivet. La blekket tørke før du sammenligner prøven med stripen.';
   return `<article>
@@ -231,6 +246,7 @@ export function saveSheet(
   plan: MarkerPlan, mood: string, line: SceneSettings['line'], ink: InkPreview, selected: Recipe,
 ): void {
   const { overview, regions } = illustrations(plan, line, ink, selected);
+  const whiteWidth = plan.recipes.find(r=>r.steps.at(-1)?.white)?.steps.at(-1)?.whiteWidth;
   const checklist = plan.pens.map(pen =>
     `<li><label><input type="checkbox">${swatch(pen)} <small>${text(pen.old)}</small></label></li>`).join('');
   const recipes = [...plan.recipes].sort((a, b) =>
@@ -251,7 +267,7 @@ ${plan.profile ? '<p>Papirprofil · <b>'+text(plan.profile.name)+'</b> · '+plan
 <p>${plan.challenge ? 'Følg pilene i hvert felt. La hvert lag tørke før neste strøk.' :
   plan.mode==='nearest' ? 'Bruk ett lag med den nærmeste fargen i hvert felt.' :
   'Les hvert felt fra venstre mot høyre.'} Spar hvitt papir der det står Papir.</p>
-${plan.white ? '<p>Valgfritt ekstra verktøy · Hvit Posca til de siste høylysene på tørt papir.</p>' : ''}
+${plan.white ? '<p>Valgfritt ekstra verktøy · Hvit Posca '+(whiteWidth ? whiteWidth.toLocaleString('nb-NO')+' mm ' : '')+'til de siste høylysene på tørt papir.</p>' : ''}
 <p>På neste side kan du øve på ${text(selected.name)}. Deretter følger alle oppskriftene.</p>
 <h3>Prøv på et eget ark</h3>
 <p>Fargene er digitale anslag. Test på samme papir først. Blender 0 er fargeløs og kan flytte blekk.</p>

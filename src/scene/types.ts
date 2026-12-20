@@ -43,6 +43,7 @@ export interface SceneSettings {
   /** Canonical pen codes. Empty or absent leaves the ordinary colour study intact. */
   challenge?: string[];
   recentStudies?: string[][];
+  whiteWidth?: 0.4 | 0.7;
   white?: 'Auto' | 'På' | 'Av';
   lights: import('../engine/lighting/presets').Lights;
   shadows: 'Av' | 'Normal' | 'Høy';

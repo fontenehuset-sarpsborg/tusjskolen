@@ -48,6 +48,7 @@ export function readSceneFile(raw:string):SceneSettings {
   check(s.shot===undefined || shotKinds.includes(s.shot));
   check(s.challenge===undefined || validChallenge(s.challenge));
   check(s.recentStudies===undefined || validRecent(s.recentStudies));
+  check(s.whiteWidth===undefined || s.whiteWidth===.4 || s.whiteWidth===.7);
   check(s.white===undefined || ['Auto','På','Av'].includes(s.white));
   check(s.door === undefined || number(s.door,0,100));
   check(typeof s.illustration==='boolean' && ['Av','Normal','Høy'].includes(s.shadows));
@@ -94,6 +95,7 @@ export function readSceneFile(raw:string):SceneSettings {
     ...(s.shot && {shot:s.shot}),
     ...(s.challenge && {challenge:s.challenge}),
     ...(s.recentStudies && {recentStudies:s.recentStudies}),
+    ...(s.whiteWidth && {whiteWidth:s.whiteWidth}),
     ...(s.white && {white:s.white}),
     ...(materialOverrides && {materialOverrides}),
     ...(paletteTitle!==undefined && {paletteTitle}),

@@ -1,3 +1,4 @@
+import type { HighlightStroke } from '../highlights/types';
 import * as T from 'three';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { Part } from '../../scene/model';
@@ -18,6 +19,10 @@ export type MarkerCapture = {
   /** Zero denotes background, otherwise look up surfaces[id - 1]. */
   ids: Uint32Array;
   surfaces: MarkerSurface[];
+  /** Light arriving at the surface, including shadows, independent of its paint. */
+  illumination?: Uint8Array;
+  highlights?: Uint8Array;
+  strokes?: HighlightStroke[];
   /** The bedroom shows the clear colour through the window, without a mesh. */
   windowSky?: boolean;
 };
@@ -37,6 +42,7 @@ export function captureMarkers(
   scene: T.Scene,
   camera: T.OrthographicCamera,
   parts: Part[],
+  lightPass?: (enabled:boolean)=>void,
 ): MarkerCapture {
   const view = camera.clone();
   view.zoom = 1;
@@ -68,7 +74,9 @@ export function captureMarkers(
     // The guide samples the full sheet, even if the atelier is panned.
     if (background instanceof T.Texture) background.matrix.identity();
     renderer.setRenderTarget(hdr);
-    renderer.render(scene, view);
+    lightPass?.(true);
+    try { renderer.render(scene, view); }
+    finally { lightPass?.(false); }
     // Ordinary render targets are linear. Apply the selected display exposure and
     // display transform as the canvas, once, before reading colour samples.
     output.render(renderer, bytes, hdr, 0, false);
@@ -116,7 +124,14 @@ export function captureMarkers(
         rgba[p + 2] = sky & 255;
       }
     }
-    return { width, height, rgba, ids, surfaces };
+    // Only the offscreen colour pass writes light to alpha. Restore opaque
+    // coverage for the paper preview; the regular WebGL frame is unchanged.
+    const illumination = lightPass ? new Uint8Array(ids.length) : undefined;
+    if (illumination) for (let i=0; i<ids.length; i++) {
+      illumination[i]=rgba[4*i+3];
+      rgba[4*i+3]=255;
+    }
+    return { width, height, rgba, ids, surfaces, illumination };
   } finally {
     if (skyTransform && background instanceof T.Texture) background.matrix.copy(skyTransform);
     for (const [mesh, material] of saved) mesh.material = material;

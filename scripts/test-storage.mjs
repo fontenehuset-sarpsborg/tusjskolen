@@ -93,12 +93,12 @@ test('automatic startup offers Tusj while preserving a returning user’s colors
 
 test('study stacks and colour gels round-trip, reject unknown pens and leave older scenes valid',()=>{
   const colors={...defaultScene.lights, window:{...defaultScene.lights.window,tint:'#42baff'}};
-  const room={...defaultScene,shot:'To lys',white:'Auto',challenge:['YR17','BV29'],recentStudies:[['G114'],['YR17','BV29']],lights:colors};
+  const room={...defaultScene,shot:'To lys',white:'Auto',whiteWidth:.7,challenge:['YR17','BV29'],recentStudies:[['G114'],['YR17','BV29']],lights:colors};
   assert.deepEqual(readSceneFile(sceneFile(room)),room);
   const saved=sceneFile(defaultScene);
   assert.equal(readSceneFile(saved).challenge,undefined);
   for (const invalid of [{challenge:['YR17','YR17']},{challenge:['0']},{challenge:['123']},
-    {challenge:['YR17','R28','BV29']},{challenge:'B115'},{recentStudies:['B115']},{recentStudies:[[]]},{white:'Ja'},{shot:'Studio'},
+    {challenge:['YR17','R28','BV29']},{challenge:'B115'},{recentStudies:['B115']},{recentStudies:[[]]},{white:'Ja'},{whiteWidth:'0.4'},{whiteWidth:.5},{shot:'Studio'},
     {lights:{...colors,window:{...colors.window,tint:'not a color'}}}])
     assert.throws(()=>readSceneFile(sceneFile({...room,...invalid})));
 });

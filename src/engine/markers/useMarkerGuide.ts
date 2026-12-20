@@ -21,7 +21,7 @@ function choose(recipes: Recipe[], target: Target | null) {
     ?? largest(recipes);
 }
 
-export function useMarkerGuide(room: SceneSettings, url: string | null, profile?: Profile) {
+export function useMarkerGuide(room: SceneSettings, url: string | null, profile?: Profile, line = room.line) {
   const [example, setExample] = useState<SceneSettings | null>(null);
   const s = example ?? room;
   const [active, setActive] = useState(false);
@@ -44,13 +44,14 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
   }
   const [target, setTarget] = useState<Target | null>(null);
   const [point, setPoint] = useState<{pixel:number;id:number} | null>(null);
+  const [requestedStroke, setRequestedStroke] = useState<number>();
   const [index, setIndex] = useState(0);
   const [view, setView] = useState<View>('Trinn');
   const [mode, setMode] = useState<'full'|'progress'|'overlap'>('full');
   const last = useRef<{ url:string | null; surface:Target; scene:SceneSettings; profile?:Profile } | null>(null);
   const [result, setResult] = useState<Result>();
   // Neither navigating the recipe nor reducing the palette needs another GPU read.
-  const key = active ? JSON.stringify([url, s.stil, s.shot, s.challenge, s.white, s.door, s.lights, s.mood, s.light, s.artistic, s.shadows,
+  const key = active ? JSON.stringify([url, s.stil, s.shot, s.challenge, s.white, s.whiteWidth, line, s.door, s.lights, s.mood, s.light, s.artistic, s.shadows,
     s.contact, s.extraX, s.extraZ, s.meshOverrides, s.colorOverrides, s.materialOverrides]) : '';
   const frame = result?.key === key ? result.frame : undefined;
   const data = useMemo(() => frame ? analyse(frame, { ...s, illustration:true }) : null,
@@ -58,14 +59,46 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
   const plan = useMemo(() => data && planFor(data, s.markerLimit, profile, method), [data, s.markerLimit, profile, method]);
   const ink = useMemo(() => plan && renderInk(plan, s.ink), [plan, s.ink]);
   const recipe = plan && choose(plan.recipes, target);
-  const step = point && plan && recipe && point.id===recipe.id && plan.ids[point.pixel]===point.id
-    ? plan.zones[point.pixel] : Math.min(index, (recipe?.steps.length ?? 1) - 1);
-  function select(item: Target | null, zone = 0) {
+  const strokes = plan?.strokes ?? [];
+  // White remains the last step even if the user adds more ink colours.
+  const selectedWhite = recipe && requestedStroke !== undefined && strokes[requestedStroke]?.id === recipe.id;
+  const step = selectedWhite ? recipe.steps.length - 1 :
+    point && plan && recipe && point.id===recipe.id && plan.ids[point.pixel]===point.id
+      ? plan.zones[point.pixel] : Math.min(index, (recipe?.steps.length ?? 1) - 1);
+  let strokeIndex = -1;
+  if (plan && recipe?.steps[step]?.white) {
+    // A single surface can have more than one stroke. Honour a deliberate
+    // selection first, otherwise find the one under the pointer.
+    if (selectedWhite) {
+      strokeIndex = requestedStroke;
+    } else {
+      let best = Infinity;
+      for (const [j,s] of strokes.entries()) {
+        if (s.id !== recipe.id) continue;
+        if (!point) { strokeIndex = j; break; }
+        const x = point.pixel % plan.width + .5, y = Math.floor(point.pixel / plan.width) + .5;
+        for (const p of s.path) {
+          const distance = (p.x-x)**2 + (p.y-y)**2;
+          if (distance < best) { best = distance; strokeIndex = j; }
+        }
+      }
+    }
+  }
+  function select(item: Target | null, zone = 0, stroke?: number) {
     setTarget(item && { id:item.id, name:item.name, material:item.material, category:item.category });
+    setRequestedStroke(stroke);
     setPoint(null);
     setIndex(zone);
     if (mode === 'overlap') setMode('full');
     if (view !== 'Tusjlag') setView('Trinn');
+  }
+  function showHighlight(j: number) {
+    const item = plan?.recipes.find(r => r.id === strokes[j]?.id);
+    if (!item) return;
+    const white = item.steps.findIndex(s => s.white);
+    if (white < 0) return;
+    select(item,white,j);
+    setView('Trinn');
   }
   function forget() {
     last.current = null;
@@ -100,6 +133,8 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
   }
   function go(i: number) {
     setPoint(null);
+    const j = recipe?.steps[i]?.white ? strokes.findIndex(s=>s.id===recipe.id) : -1;
+    setRequestedStroke(j>=0 ? j : undefined);
     setIndex(i);
     if (view !== 'Tusjlag') setView('Trinn');
   }
@@ -109,13 +144,15 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
     const id = plan.ids[pixel];
     const hit = plan.recipes.find(r => r.id === id);
     if (hit) {
-      select(hit, view === 'Trinn' ? 0 : plan.zones[pixel]);
-      if (view!=='Trinn') setPoint({pixel,id});
+      const exact = view !== 'Trinn' || hit.steps[plan.zones[pixel]]?.white;
+      select(hit, exact ? plan.zones[pixel] : 0);
+      if (exact) setPoint({pixel,id});
     }
   }
   const overlap = (recipe && ink?.lessons.get(recipe.id)?.[step]?.overlap) || 0;
   const layerMode = mode === 'overlap' && !overlap ? 'full' : mode;
   return {
+    strokeIndex, stroke: strokeIndex<0 ? undefined : strokes[strokeIndex], showHighlight, frame,
     method, setMethod, active, example, showVase, setExample, open, close, forget, ink, layerMode, setMode, target, select, pick, plan, recipe, step, go, view, setView,
     failed: frame === null || (plan && !recipe),
     pending: active && frame === undefined,

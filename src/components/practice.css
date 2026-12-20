@@ -39,3 +39,5 @@
 @media(max-width:760px) and (orientation:portrait) and (max-height:690px){
   .app:has(.threeRoot) .stage:has(.quickStudy) .modelPaper{width:min(100%,51dvh,calc((100dvh - 294px)*1.055))}
 }
+
+.threeRoot:has(.markerMap) .whiteHighlights{visibility:hidden}
