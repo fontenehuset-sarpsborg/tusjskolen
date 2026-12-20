@@ -67,6 +67,7 @@ export interface SceneSettings {
   light: number;
   artistic: number;
   markerLimit: number;
+  markerMethod?: 'layers' | 'nearest';
   ink: import('../engine/markers/ink').InkSettings;
   detail: number;
 }

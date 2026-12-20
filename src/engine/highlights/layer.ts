@@ -1,8 +1,8 @@
 import type { MarkerCapture } from '../markers/capture';
 import type { SceneSettings } from '../../scene/types';
-import { usesWhite } from '../markers/challenge';
-import { drawStroke } from './brush';
-import { chooseHighlights } from './choose';
+import { usesWhite } from '../markers/challenge.ts';
+import { drawStroke } from './brush.ts';
+import { chooseHighlights } from './choose.ts';
 
 // Apply the same centring and calibration as .inkFrame, before pan and zoom.
 function outline(img:HTMLImageElement, {width:w,height:h}:MarkerCapture, line:SceneSettings['line']){
@@ -35,22 +35,25 @@ function paint(canvas:HTMLCanvasElement,frame:MarkerCapture){
   frame.highlights=mask;
 }
 
+type Receive = (frame:MarkerCapture|null)=>void;
+
 /** One cache per loaded model. Panning, zooming, inspecting and entering a
  * tutorial reuse the exact same placement. Sliders only sample after settling. */
 export function finishingLayer(canvas:HTMLCanvasElement, capture:()=>MarkerCapture,
   count:(n:number|null)=>void) {
   let base:MarkerCapture|undefined, finished:MarkerCapture|undefined;
   let baseKey='',key='',timer=0;
+  let waiting: Receive | undefined;
   function reset(){
     window.clearTimeout(timer);timer=0;
-    key='';baseKey='';base=finished=undefined;
+    key='';baseKey='';base=finished=waiting=undefined;
   }
   function show(n:number){
     canvas.hidden=!n;
     canvas.dataset.count=String(n);
     count(n);
   }
-  function update(s:SceneSettings, image:HTMLImageElement|null, receive?: (frame:MarkerCapture|null)=>void){
+  function update(s:SceneSettings, image:HTMLImageElement|null, receive?: Receive, defer=false){
     const enabled=usesWhite(s);
     const source=JSON.stringify([s.illustration,s.stil,s.shot,s.challenge,s.door,s.lights,s.mood,
       s.light,s.artistic,s.shadows,s.contact,s.extraX,s.extraZ,s.meshOverrides,s.colorOverrides,s.materialOverrides]);
@@ -61,16 +64,21 @@ export function finishingLayer(canvas:HTMLCanvasElement, capture:()=>MarkerCaptu
     }
     if(next!==key){
       window.clearTimeout(timer);timer=0;
-      key=next;finished=undefined;
+      key=next;finished=waiting=undefined;
       canvas.hidden=true;canvas.dataset.count='';
       if(source!==baseKey)base=undefined;
       if(!enabled)show(0);else count(null);
     }
     if(!enabled && !receive)return;
     if(enabled && (!image || !image.complete))return;
-    if(timer && !receive)return;
+    // A white-only job may already be queued when the user finishes
+    // calibrating. Attach the current consumer to the existing job.
+    if(receive)waiting=receive;
+    if(timer && (!receive || defer))return;
     const process=()=>{
       timer=0;
+      const deliver=waiting;
+      waiting=undefined;
       try{
         if(!base){base=capture();baseKey=source}
         const result={...base};
@@ -81,14 +89,16 @@ export function finishingLayer(canvas:HTMLCanvasElement, capture:()=>MarkerCaptu
         }
         finished=result;
         show(result.strokes?.length??0);
-        receive?.(result);
+        deliver?.(result);
       }catch(error){
-        console.warn('Kunne ikke beregne høylys.',error);
+        console.warn('Kunne ikke beregne tusjlag eller høylys.',error);
         show(0);
-        receive?.(base??null);
+        deliver?.(base??null);
       }
     };
-    if(receive){
+    // Keep the lit scene responsive during slider drags. A guide request
+    // takes precedence over the scheduled atelier sample.
+    if(receive && !defer){
       window.clearTimeout(timer);
       process();
     }else timer=window.setTimeout(process,100);

@@ -3,7 +3,7 @@ import type { Profile } from '../calibration/profile';
 import { useMemo, useRef, useState } from 'react';
 import type { SceneObjectId, SceneSettings } from '../../scene/types';
 import type { MarkerCapture } from './capture';
-import { analyse, planFor, type Recipe } from './markerEngine';
+import { analyse, planFor, type Method, type Recipe } from './markerEngine';
 
 import { renderInk } from './ink';
 
@@ -21,15 +21,16 @@ function choose(recipes: Recipe[], target: Target | null) {
     ?? largest(recipes);
 }
 
-export function useMarkerGuide(room: SceneSettings, url: string | null, profile?: Profile, line = room.line) {
+export function useMarkerGuide(room: SceneSettings, url: string | null, profile: Profile | undefined,
+  line: SceneSettings['line'], preview: boolean, changeMethod:(method:Method)=>void) {
   const [example, setExample] = useState<SceneSettings | null>(null);
   const s = example ?? room;
   const [active, setActive] = useState(false);
-  const [preferred, prefer] = useState<'layers'|'nearest'>('layers');
-  const method = s.challenge?.length ? 'layers' : preferred;
-  function setMethod(value:'layers'|'nearest') {
+  const method = s.challenge?.length ? 'layers' : s.markerMethod ?? 'layers';
+  function setMethod(value:Method) {
     if (value===method || s.challenge?.length) return;
-    prefer(value);
+    if (example) setExample({...example,markerMethod:value});
+    else changeMethod(value);
     if (mode==='overlap') setMode('full');
     // A different method can merge adjacent bands. Keep the selected
     // spot, even when the same shadow now has a different step number.
@@ -50,8 +51,11 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
   const [mode, setMode] = useState<'full'|'progress'|'overlap'>('full');
   const last = useRef<{ url:string | null; surface:Target; scene:SceneSettings; profile?:Profile } | null>(null);
   const [result, setResult] = useState<Result>();
-  // Neither navigating the recipe nor reducing the palette needs another GPU read.
-  const key = active ? JSON.stringify([url, s.stil, s.shot, s.challenge, s.white, s.whiteWidth, line, s.door, s.lights, s.mood, s.light, s.artistic, s.shadows,
+  // Both workspaces share a single full-page sample. Limits, paper, technique
+  // and comparison are local operations and never require a fresh GPU read.
+  const enabled = active || preview;
+  const key = enabled ? JSON.stringify([url, s.stil, s.shot, s.challenge, s.white, s.whiteWidth,
+    line.scale, line.x, line.y, s.door, s.lights, s.mood, s.light, s.artistic, s.shadows,
     s.contact, s.extraX, s.extraZ, s.meshOverrides, s.colorOverrides, s.materialOverrides]) : '';
   const frame = result?.key === key ? result.frame : undefined;
   const data = useMemo(() => frame ? analyse(frame, { ...s, illustration:true }) : null,
@@ -115,7 +119,7 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
   }
   function showVase(cool:boolean) {
     const scene = vaseStudy(cool);
-    setExample(example ? {...scene,markerLimit:example.markerLimit,ink:example.ink} : scene);
+    setExample({...scene,markerLimit:s.markerLimit,ink:s.ink,markerMethod:s.markerMethod});
     forget();
     select({name:'Vase'});
     setView('3D');
@@ -129,7 +133,7 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
     }
     setExample(null);
     setActive(false);
-    setResult(undefined);
+    if (!frame || example) setResult(undefined);
   }
   function go(i: number) {
     setPoint(null);
@@ -155,7 +159,7 @@ export function useMarkerGuide(room: SceneSettings, url: string | null, profile?
     strokeIndex, stroke: strokeIndex<0 ? undefined : strokes[strokeIndex], showHighlight, frame,
     method, setMethod, active, example, showVase, setExample, open, close, forget, ink, layerMode, setMode, target, select, pick, plan, recipe, step, go, view, setView,
     failed: frame === null || (plan && !recipe),
-    pending: active && frame === undefined,
+    pending: enabled && frame === undefined,
     receive: (frame: MarkerCapture | null) => setResult({ key, frame }),
   };
 }

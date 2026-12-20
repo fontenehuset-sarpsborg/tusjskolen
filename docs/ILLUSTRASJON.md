@@ -102,7 +102,16 @@ Når du bytter retning, slår appen på **Farger** og **Lys** og setter **Lyssti
 - Vil du bare endre én ting, trykk på den i bildet og velg **Ny farge**, **Nytt materiale** eller **Nytt nivå** i riktig fane. **Fra siste kast** lar deg hente en av fargene fra det siste fargeforslaget for rommet.
 - Åpne **Tusjguide → Tusjlag** for å se hvor fargene kan overlappe og hvilke flater du kan spare som papir. Trykk på en tusjkode for å gå direkte til det trinnet.
 
-Guiden velger tusjer ut fra lys, skygger, aktiv papirprofil og tusjgrense. Kodene i et forslag kan derfor avvike fra grunnfargene i 3D. Prøv fargene på eget papir før du fyller store områder.
+### Maks fargetusjer
+
+1. Velg **Tusj** eller **Blåtime** og **Frie farger**. Prøv et kast med **Vakkert** eller **Stemning**. Behold samme motiv og dra **Maks fargetusjer** under terningen fra 3 til 20. Se etter forskjeller i sløyfa, foldene på dyna og overgangen fra lampelys til skygge.
+2. Trykk **Vis mål** for å se rommet med samme lys før tusjene er valgt. **Vis tusj** går tilbake. Endrer du grensen mens du ser målet, vises tusjene igjen. I **3D** ser du materialene direkte.
+3. Åpne **i bruk** for å se faktiske koder, fargenavn og lyshet fra 0 til 100, sortert fra lyst til mørkt. Fotomålinger av enkeltfarger inngår når **Bruk papirprofil** er på. Uten målinger brukes digitale anslag.
+4. I **Tusjguide → Tusjlag → Ferdig** ser du samme resultat. Velg **Lag på lag** for å øve på overganger og gjentatte strøk, eller **Nærmeste farge** for ett strøk per felt. Metoden og grensen følger motivet ved angre, lagring, favoritter og JSON-eksport. Papirprofilen overføres separat.
+
+Grensen gjelder hele motivet og teller hver fargetusj én gang. Lys, skygger og store fargeflater påvirker hvilke tusjer som velges. Med få tusjer må flere flater dele farge. En låst rosa sløyfe beholder grunnfargen, men kan se annerledes ut i tusjversjonen hvis rosa faller ut av utvalget. Ved høy grense kan antallet i bruk bli lavere enn grensen. Da kan to naboverdier gi samme resultat.
+
+**Én tusj** og **To tusjer** bruker sine egne fastsatte koder. Gå tilbake til **Frie farger** for å få tilbake forrige grense. Flere strøk, bart papir, fargeløs blender 0 og hvit høylystusj bruker ingen ekstra fargeplasser. Hvit tusj legges sist der det er foreslått. Blender 0 kan myke opp en kant. Test på en papirbit først. Appen simulerer ikke nøyaktig hvor langt blenderen flytter blekket.
 
 ### Finn en lyssetting du liker
 
@@ -205,7 +214,7 @@ Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_te
 3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Skravering og omriss markerer feltet du skal arbeide med. Ligger feltet utenfor bildet, flyttes utsnittet automatisk ved valg. Zoomnivået beholdes. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
 4. Spar de lyse feltene som skal være bart papir. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Legg eventuelle strøk med hvit penn helt til slutt.
 5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av. Går du tilbake til guiden uten å endre rom eller papirprofil, fortsetter du på samme trinn i samme visning.
-6. Med frie farger kan du justere **Tusjgrense** fra 3 til 72 for hele bildet. I atelieret heter innstillingen **Maks tusjer i guiden**. Ved 3–11 tusjer forsøker guiden å bevare en fremtredende farge uten å miste for mye kontrast. Flere flater deler tusj, og noen trinn kan gå sammen. Prøv seks eller flere hvis en viktig detaljfarge mangler. Åpne **Finn fram** for å se hele tusjlisten. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
+6. Med frie farger justerer **Maks fargetusjer** fra 3 til 72 det samme utvalget i guiden og atelieret. Åpne **Finn fram** for å se hele tusjlisten. Prøv seks eller flere hvis en viktig detaljfarge mangler. Bruk **Angre** for å gå tilbake.
 7. Velg **Tusjlag** (**Lag** på smal skjerm). Trykk direkte i motivet for å finne trinnet for akkurat det stedet. Bruk **Til trinn** og pilene for å bygge opp den valgte flaten. Resten av motivet forblir ferdig. **Overlapp** viser med lilla omriss hvor to tusjer legges over hverandre. Knappen vises bare hvis trinnet inneholder slike områder. **Ferdig** viser hele resultatet.
 8. Velg for eksempel **Dyne • Fluffy · Bomull** og trykk **Last ned én øvelse**. Åpne HTML-filen i nettleseren og skriv ut på A4. Den viser originaltegningen i svart med plass til fargelegging, utsnitt med lilla markeringer og tusjkoder for flaten. Zoom og strekstyrke på skjermen påvirker ikke den store tegningen.
 9. **Last ned arbeidsark** gir en lokal HTML-fil med det ferdige motivet, en øvelse for valgt flate, tusjliste med avkryssing og rekkefølge for hver flate. Åpne filen i en nettleser og skriv ut med Ctrl+P eller Cmd+P. Arket inneholder et bilde av motivet og navn fra modellen. GLB-filen følger ikke med. Last ned på nytt etter endringer.
@@ -227,7 +236,7 @@ Disse innstillingene gjelder hele motivet og lagres lokalt. **Angre** gjenoppret
 
 Den store koden er den nye, og «Eldre kode» svarer til eldre hetter. Kildene er [Ohuhus kodeoversikt](https://ohuhu.com/pages/color-codes-index), [fargekartet for Honolulu 72 Basic V3](https://cdn.shopify.com/s/files/1/0555/4212/0735/files/Honolulu_B_72_Basic_V3.jpg?v=1788766925) og [etikettene for 72-settet](https://cdn.shopify.com/s/files/1/0555/4212/0735/files/Honolulu72-Digital-Stickers-US.pdf?v=1752119247). For to avkortede koder i bildet brukes de fullstendige kodene [YR112](https://eu.ohuhu.com/products/ohuhu-honolulu-yr3-individual-marker-brush-chisel) og [YR515](https://ohuhu.com/products/ohuhu-honolulu-yr5-individual-marker-brush-chisel).
 
-Farger uten egne prøver er digitale anslag fra produsentens fargefelt. Prøv tusjene på samme papir som illustrasjonen. Tusjlag simulerer hvordan transparente farger demper lys, med forenklede valg for tørking og overlapp. Med papirprofil bruker guiden også dine egne målte fargefelt. Den simulerer resten av overgangen og beregner ikke tørketid i sekunder. Svært mørkt lys og få tilgjengelige tusjer kan gi store fargeavvik. Små detaljer kan forsvinne i forenklingen. En feiljustert originalstrek kan ligge utenfor feltet i modellen.
+Farger uten egne prøver er digitale anslag fra produsentens fargefelt. Prøv tusjene på samme papir som illustrasjonen. Tusjlag simulerer hvordan transparente farger demper lys, med forenklede valg for tørking og overlapp. Med papirprofil bruker både bildet og guiden dine målte fargefelt. Appen simulerer resten av overgangen og beregner ikke tørketid i sekunder. Svært mørkt lys og få tilgjengelige tusjer kan gi store fargeavvik. Små detaljer kan forsvinne i forenklingen. En feiljustert originalstrek kan ligge utenfor feltet i modellen.
 
 ## Fargeprøver på eget papir
 
@@ -243,7 +252,7 @@ Hvis et nytt bilde ikke kan åpnes med **Bytt bilde**, kan du fortsette med det 
 4. Legg arket flatt. Bruk jevnt dagslys uten direkte sol, skygger, filtre eller blits. Hold kameraet mest mulig parallelt med arket. Ta med alle fire kryss, og sjekk at papiret fortsatt har synlige detaljer i lyse områder.
 5. Velg **Prøveark → Velg bilde**. Trykk på midten av kryss 1, 2, 3 og 4 i nummerrekkefølge. Hold og dra for å sikte. Du kan også bruke piltaster, Skift for større steg og Enter. Velg **Angre punkt** eller **Nullstill** ved feil.
 6. Kontroller sidenummer og ringene i bildet. Hvis sidemerket ikke kan leses, velger og bekrefter du siden selv. Trykk **Kontroller prøven** på mobil. Fjern avkryssing for usikre prøver og trykk **Lagre**. En lagret kode erstattes bare hvis samme prøve er valgt igjen. **Lukk** forkaster alle prøver som ikke er lagret.
-7. Velg **Bruk i guiden**. I V10 velger du **Skumring → Tusjguide → Tusjlag**. Trykk på dyna og se hvordan treffene endres når du bytter mellom vått og tørt. En målt enkeltfarge kan gi andre kodeforslag enn før. En målt blanding påvirker visningen bare når koder, strøkrekkefølge og tørkemåte stemmer med rådet.
+7. Velg **Bruk papirprofil**. I V10 velger du **Skumring → Tusjguide → Tusjlag**. Trykk på dyna og se hvordan treffene endres når du bytter mellom vått og tørt. En målt enkeltfarge kan gi andre kodeforslag enn før. En målt blanding påvirker visningen bare når koder, strøkrekkefølge og tørkemåte stemmer med rådet.
 
 Ark 1–3 har 24 enkeltfarger hver. Ark 4 gjentar tre av dem og legger til ti lagprøver. Alle fire ark gir dermed inntil 82 forskjellige prøver. Hvis du bare vil legge til blandinger fra ark 4, fjern avkryssingen for de tre første.
 
@@ -255,7 +264,7 @@ Appen skiller mellom rekkefølgene A → B og B → A. Ved tre strøk foreslår 
 
 ### Papirprofiler og overføring
 
-- Velg **Papirprofiler**, skriv navnet på papiret og trykk **Nytt papir** for en tom profil. Velg papir før du åpner bildet. Bytte av papir nullstiller målepunktene. **Bruk i guiden** slår profilen av og på uten å fjerne prøvene.
+- Velg **Papirprofiler**, skriv navnet på papiret og trykk **Nytt papir** for en tom profil. Velg papir før du åpner bildet. Bytte av papir nullstiller målepunktene. **Bruk papirprofil** slår profilen av og på uten å fjerne prøvene.
 - **Angre profilendring** har sin egen historikk på opptil 20 endringer i denne økten. Den nullstilles ved ny innlasting og ved endringer fra en annen fane. Hovedknappen Angre gjelder fremdeles scenen.
 - **Eksporter profil** på mobilen og **Importer profil** på PC eller Mac. JSON-filen inneholder navn, koder, strøkrekkefølge, tørkemåte og fargeverdier. Import oppretter en egen profil. **Eksporter JSON** i hovedmenyen lagrer bare sceneinnstillinger.
 - Fotografiet behandles lokalt og følger ikke med i profilen, arbeidsarket eller sceneeksporten. Arbeidsarket fra guiden viser navnet på aktiv profil, antallet målte tusjer i bruk, samt hvilke lagprøver som brukes i øvelsen. Bruk et papirnavn du vil dele.

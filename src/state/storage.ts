@@ -4,6 +4,7 @@ import { normalizeInk } from '../engine/markers/ink.ts';
 import { preset, styles } from '../engine/lighting/presets.ts';
 import type { SceneSettings } from '../scene/types';
 import { defaultScene } from '../scene/defaults.ts';
+import { validMarkerLimit } from './sceneFile.ts';
 export const STORAGE_KEY = 'tusjskolen-v01';
 function parseScene(raw: string | null): SceneSettings {
   try {
@@ -13,6 +14,8 @@ function parseScene(raw: string | null): SceneSettings {
     if (parsed.shot && !shotKinds.includes(parsed.shot)) delete parsed.shot;
     if (!validChallenge(parsed.challenge)) delete parsed.challenge;
     if (!validRecent(parsed.recentStudies)) delete parsed.recentStudies;
+    if (parsed.markerMethod!=='layers' && parsed.markerMethod!=='nearest') delete parsed.markerMethod;
+    if (!validMarkerLimit(parsed.markerLimit)) delete parsed.markerLimit;
     if (parsed.whiteWidth!==.4 && parsed.whiteWidth!==.7) delete parsed.whiteWidth;
     if (parsed.white && !['Auto','På','Av'].includes(parsed.white)) delete parsed.white;
     // The dice can read the room immediately after reload. Recover missing

@@ -1,3 +1,4 @@
+import {finishingLayer} from '../src/engine/highlights/layer.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chooseHighlights} from '../src/engine/highlights/choose.ts';
@@ -66,4 +67,36 @@ test('neither forced white nor an RGB white field bypasses the paper, light and 
   assert.equal(chooseHighlights(frame,scene,outline).length,0);
   frame.illumination.fill(255);frame.rgba.fill(255);
   assert.equal(chooseHighlights(frame,scene,outline).length,0);
+});
+
+test('the atelier joins an already scheduled highlight pass without losing its preview', () => {
+  const previous = globalThis.window;
+  const timers = new Map();
+  let id = 0, captures = 0;
+  globalThis.window = {
+    setTimeout(fn) { timers.set(++id,fn); return id; },
+    clearTimeout(id) { timers.delete(id); },
+  };
+  try {
+    const layer = finishingLayer({dataset:{}}, ()=>({width:++captures}), ()=>{});
+    const image = {complete:true, naturalWidth:0};
+    const received = [];
+    layer.update(scene,image,undefined,true);
+    layer.update(scene,image,frame=>received.push(frame.width),true);
+    assert.equal(timers.size,1);
+    for (const run of timers.values()) run();
+    timers.clear();
+    assert.deepEqual(received,[1]);
+    layer.update({...scene,markerLimit:3},image,frame=>received.push(frame.width),true);
+    assert.deepEqual(received,[1,1]);
+    assert.equal(captures,1);
+    layer.update({...scene,door:80},image,()=>assert.fail('stale request'),true);
+    layer.update({...scene,door:30},image,frame=>received.push(frame.width));
+    assert.deepEqual(received,[1,1,2]);
+    assert.equal(timers.size,0);
+    layer.reset();
+  } finally {
+    if (previous===undefined) delete globalThis.window;
+    else globalThis.window=previous;
+  }
 });

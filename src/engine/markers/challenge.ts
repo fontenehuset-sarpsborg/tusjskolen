@@ -1,6 +1,6 @@
 import { lab } from './oklab.ts';
 import { honolulu } from './honolulu.ts';
-import { calibratedPens, type Profile } from '../calibration/profile.ts';
+import { calibratedPens, sampleKey, type Profile } from '../calibration/profile.ts';
 import type { SceneSettings } from '../../scene/types';
 
 const chart = new Set(honolulu.map(p=>p.code));
@@ -62,6 +62,8 @@ export function challengeStops(s:Pick<SceneSettings,'challenge'>,profile?:Profil
   const combinations = b ? [[],[a],[a,a],[b],[a,b],[b,b]] : [[],[a],[a,a],[a,a,a]];
   return combinations.map(codes=>{
     if (!codes.length) return {codes,hex:'#fffdfa'};
+    const measured = profile?.samples[sampleKey(codes,false)];
+    if (measured) return {codes,hex:measured};
     if (codes.length===1) return {codes,hex:swatches.get(codes[0])!};
     const rgb=codes.map(code=>Number.parseInt(swatches.get(code)!.slice(1),16));
     const hex = [16,8,0].map(shift=>{

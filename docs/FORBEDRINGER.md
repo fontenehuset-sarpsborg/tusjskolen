@@ -319,3 +319,22 @@ Når **Stil og lys** allerede hadde rullet panelet ned, ga **Vis objektliste →
 **Neste prøve**
 
 Skriv ut A4 med 17 cm bredde fra Safari på iPhone og fra en PDF-leser ved 100 %. Mål fra ytterkant til ytterkant av rammen på papiret. Kontroller også at hele rammen er med ved 19 cm på A4.
+
+## 20. desember 2026 · maks fargetusjer i atelieret fra cd513ce
+
+**Funn og retting**
+
+- På samme V10-kast endret 3 → 20 tusjer ingen av 270 204 piksler i atelieret. Bare guiden beregnet en tusjplan. Nå bruker atelieret samme fargevalg, papirprofil og ferdige tusjlag. Et nytt kast er unødvendig. Grensen endrer verken lys, grunnfarger, låser eller utsnitt.
+- Med åpen liste flyttet skyvefeltet i guiden seg fra y 471 til y 807 på en skjerm på 320 × 568. Både listen og lagkontrollene ligger nå nedenfor feltet. Ved ny prøve i 3D og Tusjlag forble grensen tilgjengelig også på de minste skjermene.
+- En ventende høylysberegning kunne miste mottakeren ved rask overgang fra kalibrering til tusjvisning. Den planlagte jobben leverer nå til den nye mottakeren. Endring av bare grensen gjenbruker lys og geometri.
+- Ugyldig tusjgrense i lokal lagring går tilbake til 18. Ugyldige importfiler avvises. Valget mellom lag og nærmeste farge lagres med scenen. Målte tørre lag i øvelser vises også i fargeprøvene under terningen.
+
+**Kontroller**
+
+Med samme morgenmotiv endret 225 475 av 270 204 piksler seg ved 3 → 20 tusjer. Angre gjenopprettet motivet nøyaktig. Om natten stemte hele tusjlaget og kodene med Tusjguide ved begge grenser. Testet også skygger, zoom, objektvalg, favoritter, ny innlasting, låser og kalibrering med kontrollverdier. Målingene gjelder disse motivene.
+
+Bruk kommandoene øverst. `scripts/review_budget.py` sammenligner lerretene og tusjkoder før og etter endring. `scripts/test-markers.mjs`, `scripts/test-storage.mjs` og `scripts/test-highlights.mjs` kontrollerer blant annet grenser, profiler, lag, lagring og forsinket avlesning.
+
+**Neste prøve**
+
+Fargelegg samme motiv på samme papir med tre og tjue tusjer. Sammenlign de lyse feltene, slagskyggene og overgangen til lampelys med aktiv papirprofil. Kalibrer lagene i riktig rekkefølge og kontroller på en fysisk telefon.

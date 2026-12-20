@@ -12,6 +12,8 @@ Vil du fargelegge på papir? Velg **[Filer → Skriv ut strektegning](docs/ILLUS
 
 Velg **Vakkert**, **Kult**, **Utfordring** eller **Stemning** under **Neste kast**. Trykk **[Kast terningen](docs/ILLUSTRASJON.md#kast-terningen)** for å få det høyest vurderte av åtte forslag. Prøv å låse dyna, kaste igjen og sammenligne med **Angre**, **Gjør om** og **Gråtoner**. **Blandet** er fortsatt standard, med en øvelse omtrent hvert fjerde kast.
 
+Prøv **[Maks fargetusjer](docs/ILLUSTRASJON.md#maks-fargetusjer)** under terningen. Sett grensen til 3 og så 20 på samme motiv. **Vis mål** viser rommet før tusjene er valgt. Åpne **i bruk** for å finne kodene fra lyst til mørkt. Fargene er anslag inntil du måler dem på ditt eget papir.
+
 Trykk på et objekt for å lese fargenavn og lyshet fra 0 til 100. Åpne **Tusjguide** ved motivet. Prøv **Lag på lag** eller **Nærmeste farge** med frie farger. Trykk i motivet for å finne et trinn. Velg **Last ned én øvelse** for å få originalstreken og trinnene på én A4-side. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
 
 Prøv [White Highlight 2.0](docs/ILLUSTRASJON.md#white-highlight-20) med **Frie farger → Natt** og **Hvit tusj** på **Auto**. Velg **Tusjguide → Vis høylys** for å følge hvert strøk i nærbilde.

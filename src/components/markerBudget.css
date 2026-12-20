@@ -1,0 +1,27 @@
+.markerBudget {
+  grid-column:1/-1; min-width:0; margin-top:8px; border-top:1px solid #413d4b; padding-top:8px;
+  font-size:12px; line-height:1.4; color:#eee5ef; font-variant-numeric:tabular-nums;
+}
+.limitHeading {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px}
+.limitHeading label {font-size:13px; font-weight:600}
+.limitHeading b {color:#ffcae2; margin-left:3px}
+.limitHeading button {
+  display:flex; gap:5px; align-items:center; min-height:32px; padding:4px 8px;
+  font-size:12px; color:#f3d8e8; background:#302d3b; border:1px solid #51495e; border-radius:8px;
+}
+.limitHeading button:hover:not(:disabled) {background:#503d51}
+.limitHeading button:disabled {opacity:.6}
+.markerBudget input {display:block; width:100%; height:28px; margin:1px 0; accent-color:#ebb2d1}
+.markerBudget summary {cursor:pointer; padding:5px 0; color:#f1cfe3; min-height:29px}
+.markerBudget .budgetStrip {display:inline-flex; width:48%; margin-left:9px; vertical-align:middle; border-radius:5px; overflow:hidden; outline:1px solid #ffffff28}
+.budgetStrip i {flex:1; height:16px}
+.penRoster {max-height:188px; overflow:auto; scrollbar-width:thin}
+.penRoster div {display:grid; grid-template-columns:20px 50px 1fr auto; align-items:center; gap:5px; padding:3px 1px}
+.penRoster i {height:18px; border-radius:5px; border:1px solid #ffffff3d}
+.penRoster span {color:#d4ccdc}
+.sidebar .markerBudget p {font-size:12px; line-height:1.4; margin:7px 0 0; color:#d6cddd}
+@media (min-width:761px) and (max-width:1100px), (max-height:490px) and (orientation:landscape) {
+  .limitHeading svg {display:none}
+  .limitHeading label {font-size:12px}
+  .limitHeading button {padding-inline:5px}
+}

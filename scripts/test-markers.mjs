@@ -96,6 +96,44 @@ function litFabric(codes) {
   return frame;
 }
 
+test('the same capture at 3 and 20 pens changes the ink and lists exactly the pigments taught', () => {
+  // One swatch per material slot so the budget must cover the entire drawing.
+  const frame = litFabric(honolulu.map(p => p.code));
+  frame.surfaces = honolulu.map((p,i) => ({...frame.surfaces[0], id:i+1, name:p.code}));
+  for (let i=0; i<frame.ids.length; i++) frame.ids[i] = 1 + Math.floor((i % frame.width) / 16);
+  frame.highlights = new Uint8Array(frame.ids.length);
+  frame.highlights[8*frame.width + frame.width/2] = 255;
+  const data = analyse(frame,{...defaultScene,white:'På'});
+  const profile = {name:'Test',samples:{R514:'#6a3a52','120':'#251c23',WG27:'#988379',YGY11:'#e4d3bb'}};
+
+  for (const mode of ['layers','nearest']) {
+    const paint = (limit,paper) => {
+      const plan = planFor(data,limit,paper,mode);
+      const ink = renderInk(plan,defaultScene.ink);
+      const lessons = [...ink.lessons.values()].flat();
+      const codes = new Set(lessons.flatMap(l => l.codes));
+      assert.deepEqual(codes,new Set(plan.pens.map(p => p.code)));
+      assert.equal(codes.size,plan.pens.length);
+      assert.ok(codes.size <= limit && !codes.has('0'));
+      assert.ok(limit === 3 ? codes.size === 3 : codes.size > 3);
+      assert.equal(lessons.some(l => new Set(l.codes).size < l.codes.length),mode==='layers');
+      assert.ok(plan.white);
+      for (const r of plan.recipes) r.steps.forEach((step,j) => {
+        const order = ink.lessons.get(r.id)[j].codes;
+        if (step.pen) assert.ok(order.includes(step.pen.code));
+        else assert.deepEqual(order,[]);
+      });
+      return ink.rgba;
+    };
+    const few = paint(3), many = paint(20);
+    assert.notDeepEqual(few,many);
+    const measured = paint(3,profile);
+    assert.notDeepEqual(measured,paint(20,profile));
+    assert.notDeepEqual(measured,few);
+    assert.deepEqual(paint(3),few);
+  }
+});
+
 test('warm light and a cool shadow of similar brightness remain separate on one cloth', () => {
   for (const codes of [['Y26','B08'], ['YR17','B08'], ['Y26','B08','V416']]) {
     const frame = litFabric(codes);

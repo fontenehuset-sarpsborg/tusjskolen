@@ -91,6 +91,28 @@ test('automatic startup offers Tusj while preserving a returning user’s colors
   assert.equal(loadScene().door,53);
 });
 
+test('a broken saved marker limit falls back locally without losing edits, but fails file import', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  let raw;
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>raw}});
+  t.after(()=>{
+    if (previous) Object.defineProperty(globalThis,'localStorage',previous);
+    else delete globalThis.localStorage;
+  });
+  for (const limit of [undefined,null,'7',2,3.5,73,3,20,72]) {
+    raw = sceneFile({...defaultScene,markerLimit:limit,door:42});
+    const loaded = loadScene();
+    assert.equal(loaded.door,42);
+    if ([3,20,72].includes(limit)) {
+      assert.equal(loaded.markerLimit,limit);
+      assert.equal(readSceneFile(raw).markerLimit,limit);
+    } else {
+      assert.equal(loaded.markerLimit,defaultScene.markerLimit);
+      assert.throws(()=>readSceneFile(raw));
+    }
+  }
+});
+
 test('study stacks and colour gels round-trip, reject unknown pens and leave older scenes valid',()=>{
   const colors={...defaultScene.lights, window:{...defaultScene.lights.window,tint:'#42baff'}};
   const room={...defaultScene,shot:'To lys',white:'Auto',whiteWidth:.7,challenge:['YR17','BV29'],recentStudies:[['G114'],['YR17','BV29']],lights:colors};
@@ -158,4 +180,13 @@ test('creative casts can resume with partial locks, lights and line data in loca
     if(original)Object.defineProperty(globalThis,'localStorage',original);
     else delete globalThis.localStorage;
   }
+});
+
+test('scene exports remember the chosen ink method without embedding paper profiles',()=>{
+  for(const markerMethod of ['layers','nearest']) {
+    const scene={...defaultScene,markerMethod,markerLimit:3};
+    assert.deepEqual(readSceneFile(sceneFile(scene)),scene);
+  }
+  assert.throws(()=>readSceneFile(sceneFile({...defaultScene,markerMethod:'unknown'})));
+  assert.equal(readSceneFile(sceneFile(defaultScene)).markerMethod,undefined);
 });

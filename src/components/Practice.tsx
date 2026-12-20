@@ -35,6 +35,7 @@ export function Practice({scene:s,change,example,whiteCount}:Props & {whiteCount
       </select>
       {!!count && <button aria-label="Trekk nye tusjer" title="Bytt tusjer og behold lyset" onClick={()=>draw(count)}><Dices size={17}/></button>}
     </div>
+    {!count && !allowed && <p>3D viser materialene uten tusjgrense. Velg Tusj eller Blåtime for å prøve fargetusjene.</p>}
     {s.shot==='Slagskygge' && s.shadows==='Av' && <p>Skygger er slått av. <button className="restoreShadow" onClick={()=>change({shadows:'Normal'})}>Slå på skygger</button></p>}
     {count>0 ? <p><b>{s.challenge?.join(' + ')}</b> · {count===1?'Spar papiret. Legg ett, to og tre lag med samme tusj.':'Prøv tusjene hver for seg og oppå hverandre.'} Hvitt er papir.</p>
     : allowed && <>

@@ -13,6 +13,7 @@ from review_practice import check_practice
 from review_style import check_art_style
 from review_mobile import check_panel_rotation
 from review_print import check_print
+from review_budget import check_budget
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--glb', type=Path)
@@ -181,6 +182,7 @@ def review(page):
     def settings():
         return page.evaluate('JSON.parse(localStorage.getItem("tusjskolen-v01"))')
 
+    check_budget(page, settings)
     previous = settings()
     assert previous['mood'] == 'Dagslys' and previous['markerLimit'] == 18
     assert all(o['difficulty']=='Klassisk' for o in previous['objects'])

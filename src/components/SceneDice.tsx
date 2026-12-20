@@ -10,6 +10,7 @@ import {
 import { Favorites } from './Favorites';
 import { colorName, tone, describe } from '../state/harmony';
 import { shotKinds, type ShotKind } from '../engine/lighting/shots';
+import type { Profile } from '../engine/calibration/profile';
 import { challengeStops } from '../engine/markers/challenge';
 import './roll.css';
 
@@ -26,6 +27,8 @@ const hints:Record<CreativeMode,string> = {
   Stemning:'Dørlys, lampelys og skumring.',
 };
 type Props = {
+  budget?: React.ReactNode;
+  profile?: Profile;
   scene: SceneSettings;
   meshes: BlenderMeshSelection[];
   disabled: boolean;
@@ -35,7 +38,7 @@ type Props = {
   change: (scene:SceneSettings)=>void;
 };
 
-export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props) {
+export function SceneDice({budget,profile,scene,meshes,disabled,plan,setPlan,roll,change}:Props) {
   const [open,setOpen]=useState(false);
   const [notice,setNotice]=useState('');
   useEffect(()=>setNotice(''),[scene]);
@@ -81,7 +84,7 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
   const title=codes?.length ? codes.join(' + ') : palette;
   // Favourites have five swatches. In a study show the actual progression
   // from paper through the challenge inks instead of the underlying paints.
-  const stops=study ? challengeStops(scene) : [];
+  const stops=study ? challengeStops(scene,profile) : [];
   const savedColors=stops.length
     ? samples.map((_,i)=>stops[Math.round(i*(stops.length-1)/(samples.length-1))].hex)
     : samples.map(s=>s.hex);
@@ -142,7 +145,7 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
   </>;
   return <section className="dicePanel" aria-label="Terning">
     <div className="paletteHeading">
-      <div className="sectionHead">{study || 'Farger før lys'}</div>
+      <div className="sectionHead">{study || 'Målfarger før lys'}</div>
       <h2 aria-live="polite">{title}</h2>
     </div>
     <label className="creativeRoll">
@@ -164,6 +167,7 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
     </div>
     {ready && <Favorites scene={scene} title={title} colors={savedColors} change={change}/>}
 
+    {ready && !study && budget}
     <dialog ref={dialog} className="rollOptions" id="roll-options" aria-labelledby="roll-heading"
       onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close();}}>
       <div>
@@ -199,7 +203,7 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
           plan.practice==='mix' ? 'Omtrent hvert fjerde kast gir en øvelse med én eller to tusjer.' :
           plan.practice==='one' ? 'Bruk samme tusj i flere lag. La papiret stå igjen der lyset treffer.' :
           plan.practice==='two' ? 'Legg tusjene over hverandre for å lage en tredje tone.' :
-          plan.practice==='free' ? 'Neste kast bruker hele paletten. Tusjgrensen i guiden beholdes.' :
+          plan.practice==='free' ? 'Neste kast bruker frie farger med samme grense for fargetusjer.' :
           'Du beholder tusjene i en pågående øvelse.'}</small>
         <div className="rollPresets">
           <button onClick={()=>configure(defaultPlan)}>Standard</button>

@@ -221,10 +221,7 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number, profile
   const chart = calibratedPens(profile);
   const mode = data.study ? 'layers' : method;
   const stops = data.study && challengeStops(data.study, profile);
-  const chips = new Map(stops?.map(({codes,hex}) => {
-    const key = sampleKey(codes, false);
-    return [key,profile?.samples[key] ?? hex];
-  }));
+  const chips = new Map(stops?.map(({codes,hex}) => [sampleKey(codes,false),hex]));
   const pens = stops ? [] : match(groups.map(g => g.samples.filter(s => s.count)), limit, chart, mode === 'nearest');
   const finalStep = new Uint8Array(groups.length);
   const indices = groups.map(({ surface, white, posca, samples, difficulty, finish }, i) => {

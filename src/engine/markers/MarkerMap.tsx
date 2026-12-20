@@ -88,7 +88,10 @@ function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number
 
 export function MarkerMap({ guide }: { guide: Guide }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { plan, ink, recipe, view, step, layerMode, stroke } = guide;
+  const { plan, ink, recipe, step, stroke } = guide;
+  // Only the tutorial may highlight an individual step or show partial ink.
+  const view = guide.active ? guide.view : 'Tusjlag';
+  const layerMode = guide.active ? guide.layerMode : 'full';
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx || !plan || !recipe) return;
@@ -113,7 +116,7 @@ export function MarkerMap({ guide }: { guide: Guide }) {
     return () => observer.disconnect();
   }, [plan, ink, recipe, step, view, layerMode, stroke]);
   if (!plan || !recipe || view === '3D') return null;
-  return <canvas className="markerMap" aria-hidden="true" ref={canvas}
+  return <canvas className={guide.active ? "markerMap" : "atelierInk"} aria-hidden="true" ref={canvas}
     width={plan.width} height={plan.height}
     style={{ clipPath:illustrationClip(), transform:'translate(var(--pan-x,0%),var(--pan-y,0%)) scale(var(--zoom,1))' }} />;
 }

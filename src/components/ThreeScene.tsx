@@ -19,6 +19,7 @@ import { illustrationClip } from '../engine/lineart/frame';
 export type BlenderMeshSelection = NonNullable<ReturnType<typeof pick>>;
 interface Props {
   guide: Guide;
+  showInk: boolean;
   zoomHost: HTMLDivElement | null;
   modelUrl: string;
   settings: SceneSettings;
@@ -30,6 +31,7 @@ interface Props {
 }
 export default function ThreeScene({
   guide,
+  showInk,
   zoomHost,
   modelUrl,
   settings,
@@ -63,7 +65,7 @@ export default function ThreeScene({
   }, [settings, onSelect, guide]);
   useEffect(() => {
     if (guide.pending) refresh.current();
-  }, [guide.pending]);
+  }, [guide.pending, guide.active]);
   // Reframe only on a guide selection. Dragging or zooming manually must
   // still let the user look away from the active area.
   const {plan,recipe,step,view,layerMode,ink}=guide;
@@ -82,14 +84,14 @@ export default function ThreeScene({
     refresh.current();
   },[guide.example,plan,recipe,step]);
   useLayoutEffect(()=>{
-    if (!plan || !recipe || view==='3D' || view==='Alle tusjer') return;
+    if (!guide.active || !plan || !recipe || view==='3D' || view==='Alle tusjer') return;
     const zones=view==='Tusjlag' && layerMode==='overlap' && ink ? ink.joins : plan.zones;
     const next=revealStep(plan,zones,recipe.id,step,pan.current,zoomRef.current);
     if (next!==pan.current) {
       pan.current=next;
       refresh.current();
     }
-  },[plan,recipe,step,view,layerMode,guide.target]);
+  },[guide.active,plan,recipe,step,view,layerMode,guide.target]);
   // UI drags and calibration only change DOM layers.
   useEffect(() => {
     refresh.current();
@@ -194,9 +196,9 @@ export default function ThreeScene({
             art.apply(s);
             renderer.render(stage, camera);
             const request = latest.current.guide;
-            const needsSample=request.pending || (retryLine.current && request.active);
+            const needsSample=request.pending || (retryLine.current && (request.active || request.frame !== undefined));
             retryLine.current=false;
-            white.update(s,el.querySelector('.inkFrame img'),needsSample ? request.receive : undefined);
+            white.update(s,el.querySelector('.inkFrame img'),needsSample ? request.receive : undefined, !request.active);
           });
         }
         refresh.current = render;
@@ -256,7 +258,7 @@ export default function ThreeScene({
         <div className="threeStatus">{status}</div>
       ) : (
         <>
-          {guide.active && <MarkerMap guide={guide} />}
+          {(guide.active || showInk) && <MarkerMap guide={guide} />}
           {settings.illustration && (
             <Overlay line={settings.line} calibrate={calibrate} onReady={()=>{retryLine.current=true;refresh.current()}} />
           )}

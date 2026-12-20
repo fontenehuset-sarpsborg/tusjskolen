@@ -175,18 +175,23 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
       <div className="guideMeta">{r.difficulty} · {r.finish || 'Original'}{r.finish && r.finish !== r.material && ' valgt'} · {mood}</div>
     </div>
     {view==='Trinn' && !stroke && <div className="guideTip">Vil du finne tusjkoden for en skygge? Velg <b>Tusjlag</b> og trykk på skyggen.</div>}
-    {layers && <InkControls guide={guide} change={changeInk}/>}
     <div className="budget">
+      {!plan.challenge && <>
+        <label htmlFor="guideLimit">Maks fargetusjer <b>{limit}</b></label>
+        <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => {
+          change(+e.target.value);
+          if (view==='3D') guide.setView('Tusjlag');
+          guide.setMode('full');
+        }}/>
+      </>}
       <details>
         <summary>Finn fram {plan.pens.length} {plan.pens.length===1 ? 'tusj' : 'tusjer'} til motivet</summary>
         <div className="penList">{plan.pens.map(p => <div key={p.code}><i style={{background:p.hex}}/><b>{p.code}</b><span>eldre {p.old}</span></div>)}</div>
       </details>
       {plan.white && <p className="whitePen">I tillegg kan du bruke en hvit Posca til de markerte høylysene.</p>}
-      {!plan.challenge && <>
-        <label htmlFor="guideLimit">Tusjgrense <b>{limit}</b></label>
-        <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => change(+e.target.value)}/>
-      </>}
+      {!plan.challenge && <small>Blender 0 og hvit tusj teller ikke som farger.</small>}
     </div>
+    {layers && <InkControls guide={guide} change={changeInk}/>}
     <button className="guideSave" aria-label="Last ned én øvelse" aria-describedby={exerciseInfo}
       onClick={()=>setExerciseError(!saveExercise(plan,mood,line,ink,r))}>
       <Download size={17}/><span>Last ned én øvelse

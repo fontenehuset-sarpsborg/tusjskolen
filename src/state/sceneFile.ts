@@ -32,6 +32,7 @@ function check(ok:unknown): asserts ok {
 }
 const number = (n:unknown,min:number,max:number) =>
   typeof n==='number' && n>=min && n<=max;
+export const validMarkerLimit = (n:unknown) => Number.isInteger(n) && number(n,3,72);
 const text = (v:unknown) => typeof v==='string' && v.length<=200 && !/[<>]/.test(v);
 const color = (v:unknown) => typeof v==='string' && /^#[0-9a-f]{6}$/i.test(v);
 const dictionary = (v:unknown) => !!v && typeof v==='object' && !Array.isArray(v);
@@ -54,7 +55,8 @@ export function readSceneFile(raw:string):SceneSettings {
   check(typeof s.illustration==='boolean' && ['Av','Normal','Høy'].includes(s.shadows));
   check(number(s.light,0,100) && number(s.artistic,0,100) && number(s.contact,0,100));
   check(number(s.extraX,-100,100) && number(s.extraZ,-100,100));
-  check(Number.isInteger(s.markerLimit) && number(s.markerLimit,3,72));
+  check(validMarkerLimit(s.markerLimit));
+  check(s.markerMethod===undefined || s.markerMethod==='nearest' || s.markerMethod==='layers');
   check(s.line && number(s.line.opacity,0,100) && typeof s.line.dark==='boolean' &&
     number(s.line.x,-25,25) && number(s.line.y,-25,25) && number(s.line.scale,60,140));
   for (const id of Object.keys(defaultScene.lights) as (keyof SceneSettings['lights'])[]) {
@@ -92,6 +94,7 @@ export function readSceneFile(raw:string):SceneSettings {
     objects:defaultScene.objects.map(o=>objects.find(item=>item.id===o.id)!),
     meshOverrides:meshOverrides??{},colorOverrides:colorOverrides??{},selected,mood,light,
     artistic,markerLimit,ink:normalizeInk(ink),detail,
+    ...(s.markerMethod && {markerMethod:s.markerMethod}),
     ...(s.shot && {shot:s.shot}),
     ...(s.challenge && {challenge:s.challenge}),
     ...(s.recentStudies && {recentStudies:s.recentStudies}),

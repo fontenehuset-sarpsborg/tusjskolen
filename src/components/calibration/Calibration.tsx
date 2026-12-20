@@ -60,7 +60,7 @@ export function Calibration({book,initial,wet,close}:{
         <select aria-label="Valgt papir" value={value.active} onChange={e=>edit({...value,active:+e.target.value},'Byttet papir. Nye prøver tilhører valgt profil.')}>
           {value.profiles.map((p,i)=><option key={i} value={i}>{p.name} · {Object.keys(p.samples).length} prøver</option>)}
         </select>
-        <label className="calCheck"><input type="checkbox" checked={value.enabled} onChange={e=>edit({...value,enabled:e.target.checked},e.target.checked?'Profilen er aktiv.':'Guiden bruker fargekartet.')}/>Bruk i guiden</label>
+        <label className="calCheck"><input type="checkbox" checked={value.enabled} onChange={e=>edit({...value,enabled:e.target.checked},e.target.checked?'Profilen er aktiv.':'Bildet og guiden bruker det digitale fargekartet.')}/>Bruk papirprofil</label>
       </div>
       <div hidden={!measure}><MeasurementPanel key={paper.name} book={book} edit={edit} initial={initial} wet={wet} tell={tell}/></div>
       {!measure && <ProfileList key={paper.name} book={book} edit={edit} warn={warn}/>}
