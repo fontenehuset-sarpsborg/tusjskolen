@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { illustrationClip } from '../lineart/frame';
 import type { Guide } from './useMarkerGuide';
 import { throughStep, type InkPreview } from './ink';
 import type { MarkerPlan } from './markerEngine';
@@ -84,5 +85,5 @@ export function MarkerMap({ guide }: { guide: Guide }) {
   if (!plan || !recipe || view === '3D') return null;
   return <canvas className="markerMap" aria-hidden="true" ref={canvas}
     width={plan.width} height={plan.height}
-    style={{ transform:'translate(var(--pan-x,0%),var(--pan-y,0%)) scale(var(--zoom,1))' }} />;
+    style={{ clipPath:illustrationClip(), transform:'translate(var(--pan-x,0%),var(--pan-y,0%)) scale(var(--zoom,1))' }} />;
 }

@@ -4,18 +4,17 @@
 .v6Preview{position:relative;width:100%;aspect-ratio:2048/1941;background:#16141b;overflow:hidden}.v6Preview img{width:100%;height:100%;object-fit:contain;display:block}.v6Preview .v6Overlay{position:absolute;inset:0;pointer-events:none}.v6Controls{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:8px 12px 14px;font-size:12px;color:#eee0ec}.v6Controls label{display:flex;align-items:center;gap:8px}.v6Controls select{max-width:160px;background:#34313f;color:#eee4ec;border:1px solid #65596d;border-radius:6px;padding:6px}.v6Controls input[type=range]{width:105px;accent-color:#d8a5c2}.v6Controls button{border:1px solid #65596d;border-radius:7px;padding:7px}
 @media(max-width:760px){.v6Controls{gap:8px}.v6Controls label{flex-wrap:wrap}.v6Controls input[type=range]{width:85px}}
 
-/* Live Blender V6: keep camera framing identical to the exported orthographic view. */
+/* The original ink is the frame. Let the workspace show through outside it. */
 .modelImportButton{background:#9e718f!important;color:#fff!important;border-color:#c396b4!important}
-.modelPaper{width:min(100%,880px);border:5px solid #e9e2d7;background:#ede9df}
-.threeRoot{width:100%;aspect-ratio:2340/2218;min-height:360px;position:relative;overflow:hidden;background:#ede9df}
+.modelPaper{border:0;box-shadow:none}
+.threeRoot{width:100%;aspect-ratio:2048/1941;position:relative;overflow:hidden;isolation:isolate}
 .blenderCanvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
 .threeCaption{position:absolute;bottom:12px;left:12px;max-width:calc(100% - 24px);background:#1a1b26c9;color:#f1e4ef;border-radius:7px;padding:7px 10px;font-size:11px;pointer-events:none}
-.threeStatus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#473b43;font-size:14px;text-align:center;padding:25px}
+.threeStatus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ede4ef;font-size:14px;text-align:center;padding:25px}
+.threeRoot:has(.threeStatus) .blenderCanvas{visibility:hidden}
 .modelMessage{font-size:11px;color:#d8c6d5;text-align:center;margin:0 0 10px}
 .meshCategory{display:block;color:#ac97af;margin-top:3px;font-size:10px}
-@media(max-width:760px){.modelPaper{width:100%}.threeRoot{min-height:290px}.headerActions .modelImportButton{padding:10px}.modelImportButton span{display:inline}.v6Controls{font-size:11px}}
-.modelPaper{width:min(100%,calc((100dvh - 230px)*1.055));border:0}
-.threeRoot{min-height:0;aspect-ratio:2048/1941;isolation:isolate}
+@media(max-width:760px){.headerActions .modelImportButton{padding:10px}.modelImportButton span{display:inline}.v6Controls{font-size:11px}}
 .inkFrame,.inkFrame img{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
 .inkFrame img{height:auto;top:50%;translate:0 calc((100cqh - 100%)/2)}
 .inkFrame{container-type:size}

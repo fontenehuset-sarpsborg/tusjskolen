@@ -153,6 +153,21 @@ test('late IndexedDB opens cannot undo a newer save or deletion', async () => {
 
 import { boundedPan } from '../src/scene/pan.ts';
 import { layout } from '../src/scene/view.ts';
+import { illustrationClip } from '../src/engine/lineart/frame.ts';
+
+test('corner radii follow the ink at minimum zoom and after panning', () => {
+  for (const zoom of [.45, 1, 2.01]) {
+    const scale = zoom * 1.08;
+    const pan = boundedPan(.35, -.4, zoom);
+    const clip = illustrationClip(scale, pan.x, pan.y);
+    const radii = clip.split(' round ')[1].split(' / ');
+    // Convert the CSS percentages back into pixels of the original drawing.
+    for (const [axis, size] of [2048, 1941].entries()) {
+      const pixels = radii[axis].split(' ').map(r => Math.round(parseFloat(r) / 100 * size / scale));
+      assert.deepEqual(pixels, [33, 27, 44, 25]);
+    }
+  }
+});
 
 test('zoomed camera follows the ink offset and recenters at fit', () => {
   const camera = new OrthographicCamera(-2, 2, 1, -1, .1, 100);

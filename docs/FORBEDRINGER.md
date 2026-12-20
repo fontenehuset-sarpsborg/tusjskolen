@@ -186,3 +186,13 @@ Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekr
 **Gjenta.** Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekrok_v10.glb --shots /tmp/tusj-bilder`. Velg «Nye farger», lås sløyfa, kast igjen og sammenlign med «Angre» og «Gjør om». Begge halvdelene og knuten skal være bevart uten å låse veska. Prøv så «Valg», bare «Lys», lukk og last på nytt. Sammenlign lagret farge, materiale og nivå før og etter «Nytt lys».
 
 **Neste runde.** Prøv med nye brukere og en fysisk mobiltelefon. Undersøk om de finner avkrysningene og forstår forskjellen på stiplet og hel lås uten veiledning. På de minste mobilene må man fortsatt rulle i objektvinduet for å se alle fargene.
+
+## 20. desember 2026 · kanten rundt illustrasjonen fra 729d198
+
+**Funn.** Bak 3D-lerretet lå to lyse bakgrunner og en lys skyggeramme. I V10 ved 100 % zoom og 1440 × 900 målte den lyse kanten 19 piksler til venstre, 25 til høyre og 8 øverst. Nederst gikk originalstreken allerede nesten helt ut til kanten.
+
+**Rettelse.** Arbeidsflaten synes nå rundt streken. Hjørnene i 3D-visningen og tusjguiden følger samme omriss målt i originalbildet. Ved 45 % zoom skjulte den første avrundingen litt av motivet i hjørnene. Radiene følger nå zoomnivået. Kamera, originalstrek, Blender-fil og utskriftsgrunnlag er uendret.
+
+**Kontroll.** Nettlesertesten i `scripts/review.py` oppdaget den lyse bakgrunnen før retting. Sammenlign et nytt rom ved 320 × 568, 390 × 844, 568 × 320, 844 × 390, 844 × 1120, 900 × 1440 og 1440 × 900. I Chromium forsvant den lyse margen i alle sju oppsett, og tegning og strek beholdt samme størrelse og plassering. Kontroller også 87 % zoom i Tusjlag, zoom inn og flytt motivet helt til et hjørne. Tusjkart og de fire bildene i testens arbeidsark var identiske med førversjonen.
+
+**Neste kontroll.** Prøv ytterstreken ved flere zoomnivåer i Safari på en fysisk mobil, særlig med manuelt justert strek.

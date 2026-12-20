@@ -89,6 +89,14 @@ def review(page):
     expect(loc('.sourceLabel')).to_have_text(standard)
     expect(loc('.threeRoot')).to_have_attribute('data-camera','Illustrasjon')
     loc('.inkFrame img').evaluate('img=>img.decode()')
+    # Clipping the canvas reveals both containers behind the ink. Neither
+    # should add a sheet of paper or a second frame around the drawing.
+    for selector in ['.modelPaper', '.threeRoot']:
+        assert loc(selector).evaluate("""el => {
+            const style = getComputedStyle(el);
+            return style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+                style.borderTopWidth === '0px' && style.boxShadow === 'none';
+        }"""), f'Visible paper outside the original line art in {selector}'
     expect(button('Åpne lokal modell')).to_have_count(0)
     if args.shots:
         page.set_viewport_size(dict(width=1440,height=900))

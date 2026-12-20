@@ -12,6 +12,7 @@ import type { Guide } from '../engine/markers/useMarkerGuide';
 import { captureMarkers } from '../engine/markers/capture';
 import { MarkerMap } from '../engine/markers/MarkerMap';
 import { Overlay } from '../engine/lineart/Overlay';
+import { illustrationClip } from '../engine/lineart/frame';
 
 export type BlenderMeshSelection = NonNullable<ReturnType<typeof pick>>;
 interface Props {
@@ -122,15 +123,7 @@ export default function ThreeScene({
             layout(camera, el, scale, x, y);
             canvas.dataset.pannable = String(zoomRef.current > 1);
             canvas.tabIndex = zoomRef.current > 1 ? 0 : -1;
-            // Distances from the center to the four ink borders in the V6 original.
-            const margin = (v: number, shift: number) => Math.max(0, 50 - v * scale + shift * 100) + '%';
-            canvas.style.clipPath = s.illustration
-              ? 'inset(' +
-                [margin(44.9, y), margin(42.5, -x), margin(45.4, -y), margin(43.3, x)].join(
-                  ' ',
-                ) +
-                ')'
-              : 'none';
+            canvas.style.clipPath = s.illustration ? illustrationClip(scale, x, y) : 'none';
             parts.forEach((p) => {
               p.mesh.visible =
                 !s.illustration ||
