@@ -11,11 +11,12 @@ def check_style_shortcut(page):
     scroll = sidebar.evaluate('el => el.scrollTop')
     button = lambda name: page.get_by_role('button', name=name, exact=True)
     try:
-        for width, height in [(320, 568), (390, 844)]:
+        for width, height in [(320, 521), (320, 568), (390, 844)]:
             page.set_viewport_size({'width': width, 'height': height})
             sidebar.evaluate('el => el.scrollTop = 0')
             button('Stil og lys').click()
             expect(button('Tusj')).to_be_focused()
+            expect(button('Tusj')).to_be_in_viewport(ratio=.95)
             expect(button('Dør på gløtt')).to_be_in_viewport(ratio=.95)
             expect(page.get_by_label('Døråpning', exact=True)).to_be_in_viewport(ratio=.95)
     finally:

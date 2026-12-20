@@ -84,7 +84,14 @@ function App() {
     setAdvanced(false);
     const block = sidebar.current?.querySelector('.moodBlock');
     block?.scrollIntoView({ block:'start' });
-    block?.querySelector<HTMLButtonElement>('.lookStyles [aria-pressed=true],.showIllustration')?.focus({ preventScroll:true });
+    const active = block?.querySelector<HTMLButtonElement>('.lookStyles [aria-pressed=true],.showIllustration');
+    active?.focus({ preventScroll:true });
+    // A second toolbar line or a taller system font can reduce the scroll
+    // area. Keep the slider in view after the layout above has settled.
+    requestAnimationFrame(() => {
+      if (active && document.activeElement === active)
+        block?.querySelector('#doorOpening')?.scrollIntoView({block:'nearest'});
+    });
   }
   function openGuide() {
     setInspector(false);

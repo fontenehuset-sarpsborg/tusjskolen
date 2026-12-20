@@ -40,12 +40,14 @@
 }
 @media(max-height:690px) and (max-width:479px) {
   .moodBlock .lookTitle,.moodBlock .moods svg{display:none}
-  .moodBlock .moods{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-  .moodBlock .moods button,.moodBlock .lookStyles button{min-height:35px;justify-content:center}
-  .moodBlock .lookStyles{margin-bottom:5px}
+  /* The sidebar can have just 140 px left when the toolbar wraps. */
+  .moodBlock{scroll-margin-top:2px}
+  .app:has(.threeRoot) .sidebar .moodBlock .moods{grid-template-columns:1fr 1fr 1.17fr;gap:4px}
+  .moodBlock .moods button,.moodBlock .lookStyles button{min-height:34px;justify-content:center;padding:3px 2px}
+  .moodBlock .lookStyles{margin-bottom:4px}
   .sidebarGroup.moodBlock{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 8px}
   .moodBlock .lookStyles,.moodBlock .moods{grid-column:1/-1}
   .sidebar .moodBlock>label{margin:5px 0;min-width:112px;gap:6px}
-  .sidebar .moodBlock input{margin-top:3px}
+  .sidebar .moodBlock input{margin-top:0}
 }
 .moodBlock .showIllustration{grid-column:1/-1;margin-bottom:10px;font-size:12px}
