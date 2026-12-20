@@ -33,8 +33,8 @@ export function SceneLook({ scene, live, change }: Props) {
         </button>)}
       </div>
     </>}
-    <div className="lookTitle">Stemning</div>
-    <div className="moods" role="group" aria-label="Stemning">
+    <div className="lookTitle">Lys i bildet</div>
+    <div className="moods" role="group" aria-label="Lys i bildet">
       {moods.map((mood, i) => {
         if (!showLook && mood === doorMood) return null;
         const Icon = icons[i];

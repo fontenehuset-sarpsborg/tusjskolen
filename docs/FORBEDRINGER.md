@@ -281,3 +281,21 @@ Kjør kontrollene øverst. Testene i `scripts/test-creative.mjs` bruker V10-navn
 **Neste prøve**
 
 Sammenlign samme dørlys og to fargede lys på tørt papir. Sjekk spesielt sløyfen mot ansiktet og den kjølige delen av bakveggen. Lag på lag kan gi varme og kjølige felt på én flate samme oppskrift når de er like lyse. Rangeringen anslår tegnbarhet fra digitale prøver og lysverdier. Den ser ikke det ferdige bildet eller brukerens papir.
+
+## 20. desember 2026 · enklere mobilvisning og fargevalg fra f6c139f
+
+**Samme rom i Chromium med V10**
+
+- Ved 844 × 390 og 100 % zoom økte motivet fra 238 × 226 til 342 × 324 piksler. Verktøyene står til høyre i liggende format. Ved 390 × 844 var motivet uendret med dagslys og dørlys. Treff på hode og dyne ble gjentatt etter panorering og rotasjon med objektlisten åpen.
+- Ved 320 × 568 og 1440 × 900 skjøv objektlisten Tusjguide ut av syne. Med standardmodellen åpnes listen i plassen til innstillingene. I en tidlig test ble snarveien stående på **Stil og lys** etter bytte fra skjult panel. Nå kontrollerer den terningens plassering ved rulling og størrelsesendring. Test også Escape etter at siste objekt i listen har fått fokus.
+- Ved 390 × 844 på dyna begynte første veiledning ved y = 858. Når fremgangsmåten flyttes foran tekniske detaljer, begynner den ved y = 753. Ved 320 × 568 gir retur fra guiden synlig fokus på **Tusjguide** ved motivet.
+- Panelet viser navn, lyshet og en hake på valgt farge. Et kast ga to blåtoner med avrundet lyshet 64. Den svakere blåtonen #6D91A4 kalles nå gråblå, den sterkere #2197C9 blå. Gjenta med fem farger fra siste kast og de ti vanlige prøvene på smal skjerm.
+- **Utfordring → To tusjer** gikk tilbake til **Blandet** ved **Farger** av og på i samme dialog. Valget beholdes, også ved endring av lys og nivå underveis. Øvelsen viser kodene i strøkrekkefølge. Favorittlisten viser navn på låste objekter og kategorier. Test gjenåpning og angre med to ellers like favoritter.
+
+**Faste kontroller**
+
+Kjør kommandoene øverst. Se `scripts/test-roll.mjs` for fargenavn og lyshet, `scripts/review_practice.py` for terningvalg og strøkrekkefølge, `scripts/review_style.py` for snarvei og objektliste og `scripts/review.py` for favoritter, tastatur og fargevalg. Kontroller hele tegneflaten med `.threeRoot`. Selve 3D-laget er klippet langs originalstreken.
+
+**Neste prøve**
+
+Prøv Safari på en fysisk iPhone med større tekst. Bytt mellom stående og liggende med åpen liste, lokal modell og en skyggelagt flate i guiden. Sammenlign to like lyse farger på eget papir. De digitale fargenavnene og lyshetsverdiene er anslag.

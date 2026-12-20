@@ -3,7 +3,8 @@ import { SceneDice } from './components/SceneDice';
 import { Calibration, ProfileButton } from './components/calibration/Calibration';
 import { usePapers } from './state/usePapers';
 import { useMarkerGuide } from './engine/markers/useMarkerGuide';
-import { GuideButton, GuidePanel, GuideToolbar } from './components/MarkerGuide';
+import { PanelJump } from './components/PanelJump';
+import { GuidePanel, GuideToolbar } from './components/MarkerGuide';
 import { ObjectInspector, type Tab } from './components/ObjectInspector';
 import { AtelierHeader } from './components/AtelierHeader';
 import { useDice } from './state/useDice';
@@ -11,7 +12,7 @@ import {Controls} from './components/Controls';
 import { SceneLook } from './components/SceneLook';
 import {rollMesh,rollGroup} from './state/edit';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { ArrowLeft, ArrowRight, Dice5, Layers3, Lightbulb, Palette, SlidersHorizontal, Sparkles, Sun, WandSparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Dice5, Layers3, Lightbulb, Palette, SlidersHorizontal, Sparkles, WandSparkles } from 'lucide-react';
 import type { SceneObjectId, SceneSettings } from './scene/types';
 
 import { useStoredScene } from './state/useStoredScene';
@@ -86,20 +87,30 @@ function App() {
     const el = sidebar.current;
     if (el && wasGuiding.current !== guide.active) {
       el.scrollTop = 0;
-      if (!guide.active) el.querySelector<HTMLButtonElement>('.guideOpen')?.focus({preventScroll:true});
+      if (!guide.active) el.closest('.workspace')?.querySelector<HTMLButtonElement>('.openStudy')?.focus({preventScroll:true});
     }
     wasGuiding.current = guide.active;
   }, [guide.active]);
+  function showDice() {
+    setInspector(false);
+    setAdvanced(false);
+    setCalibrate(false);
+    const panel=sidebar.current;
+    if(!panel)return;
+    panel.scrollTop=0;
+    requestAnimationFrame(()=>panel.querySelector<HTMLSelectElement>('.creativeRoll select')?.focus({preventScroll:true}));
+  }
   function showLook() {
     setInspector(false);
     setAdvanced(false);
     const block = sidebar.current?.querySelector('.moodBlock');
-    block?.scrollIntoView({ block:'start' });
     const active = block?.querySelector<HTMLButtonElement>('.lookStyles [aria-pressed=true],.showIllustration');
-    active?.focus({ preventScroll:true });
     // A second toolbar line or a taller system font can reduce the scroll
     // area. Keep the slider in view after the layout above has settled.
     requestAnimationFrame(() => {
+      // The object list may have been using the sidebar until this frame.
+      block?.scrollIntoView({block:'start'});
+      active?.focus({ preventScroll:true });
       if (active && document.activeElement === active)
         block?.querySelector('#doorOpening')?.scrollIntoView({block:'nearest'});
     });
@@ -189,6 +200,11 @@ function App() {
       if(measuring || e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]'))return;
       if(e.key==='Escape' && guide.active){guide.close();return;}
       if(e.key==='Escape' && inspector){setInspector(false);return;}
+      if(e.key==='Escape' && advanced){
+        setAdvanced(false);
+        document.querySelector<HTMLButtonElement>('.stageTop [aria-controls="object-list"]')?.focus();
+        return;
+      }
       if(guide.example)return;
       if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
       const key=e.key.toLowerCase();
@@ -199,7 +215,7 @@ function App() {
     }
     document.addEventListener('keydown',shortcuts);
     return ()=>document.removeEventListener('keydown',shortcuts);
-  },[history,future,inspector,scene,guide.active,guide.example,measuring]);
+  },[history,future,inspector,advanced,scene,guide.active,guide.example,measuring]);
   async function importV6(e:ChangeEvent<HTMLInputElement>){
     const file=e.target.files?.[0];if(!file)return;
     if(file.size>30_000_000){window.alert('Filen er for stor (maks 30 MB).');return;}
@@ -234,17 +250,15 @@ function App() {
           change={markerLimit=>guide.example ? guide.setExample({...guide.example,markerLimit}) : update(s=>({...s,markerLimit}))}/> :
         <>{!v6Images.length && <SceneDice scene={scene} meshes={meshList} roll={rollScene}
           plan={dice.plan} setPlan={dice.configure} disabled={diceDisabled} change={next=>update(()=>next)}/>}
-        {modelActive ? <GuideButton open={openGuide}/> : v6Images.length?<p>V6 viser et statisk bilde. Gå tilbake til 3D for å prøve nye farger.</p>:<p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}
+        {!modelActive && (v6Images.length?<p>V6 viser et statisk bilde. Gå tilbake til 3D for å prøve nye farger.</p>:<p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>)}
         <SceneLook scene={scene} live={modelActive} change={applyControls}/>
         {modelActive && scene.illustration && <Practice whiteCount={whiteCount} scene={scene} change={applyControls}
           example={bedroom.isDefault && meshList.some(m=>m.name==='Vase') ? vaseExample : undefined}/>}
         <div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={displayed} change={applyControls} calibrate={calibrate} setCalibrate={setCalibrate}/>}{!scene.challenge?.length && <div className="sidebarGroup"><label htmlFor="markerLimit">Maks tusjer i guiden <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div>}{paperButton}<div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
       <section className={grey && !guide.active && !calibrate ? 'stage greyStudy' : 'stage'} onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · '+(scene.illustration ? scene.stil : 'Hele modellen'):bedroom.loading?'Åpner soverommet …':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}
-        {modelActive && !guide.active && <button className="lookJump" onClick={showLook}>
-          <Sun size={15} aria-hidden="true"/>Stil og lys
-        </button>}
+        {modelActive && !guide.active && <PanelJump sidebar={sidebar} showLook={showLook} showDice={showDice}/>}
         {guide.active ? <button className="guideClose" onClick={guide.close}><ArrowLeft size={15}/>Til atelieret</button> :
-        <button aria-expanded={advanced&&!inspector} onClick={()=>{if(inspector){setInspector(false);setAdvanced(true);}else setAdvanced(v=>!v)}}><SlidersHorizontal size={16}/> {advanced&&!inspector?'Skjul valg':'Vis objektliste'}</button>}</div>{advanced&&<div hidden={inspector} className="objectChips">{modelActive&&meshList.length>0&&<select aria-label="Blender-objekt" value="" onChange={e=>{
+        <button aria-controls={advanced?"object-list":undefined} aria-expanded={advanced&&!inspector} onClick={()=>{if(inspector){setInspector(false);setAdvanced(true);}else setAdvanced(v=>!v)}}><SlidersHorizontal size={16}/> {advanced&&!inspector?'Skjul objektliste':'Vis objektliste'}</button>}</div>{advanced&&<div id="object-list" hidden={inspector} className="objectChips">{modelActive&&meshList.length>0&&<select aria-label="Blender-objekt" value="" onChange={e=>{
         const item=meshList.find(m=>m.name===e.target.value);
         if(item)selectBlenderMesh(item);
       }}><option disabled value="">Velg enkeltobjekt …</option>

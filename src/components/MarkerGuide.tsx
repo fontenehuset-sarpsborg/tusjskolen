@@ -1,7 +1,7 @@
 import { VaseStudy } from './VaseStudy';
 import type { SceneSettings } from '../scene/types';
 import { ArrowLeft, ArrowRight, Download, PenTool } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Guide } from '../engine/markers/useMarkerGuide';
 import type { Recipe } from '../engine/markers/markerEngine';
 import { InkControls, LitColour, MixingStrip } from './InkControls';
@@ -27,9 +27,13 @@ function GuideMethod({ guide }: { guide:Guide }) {
   }
   return <div className="guideMethod inkChoices" role="group" aria-label="Velg fremgangsmåte">
     <button aria-pressed={guide.method==='layers'} onClick={()=>guide.setMethod('layers')}
-      title="Bygg opp lys og skygge med flere strøk">Lag på lag</button>
+      aria-label="Lag på lag" aria-describedby="layers-tip">
+      Lag på lag<small id="layers-tip">Bygg skygger</small>
+    </button>
     <button aria-pressed={guide.method==='nearest'} onClick={()=>guide.setMethod('nearest')}
-      title="Legg én tusj i hvert felt uten å blande">Nærmeste farge</button>
+      aria-label="Nærmeste farge" aria-describedby="nearest-tip">
+      Nærmeste farge<small id="nearest-tip">Ett lag per felt</small>
+    </button>
   </div>;
 }
 
@@ -53,6 +57,7 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
 }) {
   const { recipe:r, plan, ink, step:i, view, stroke, strokeIndex } = guide;
   const panel = useRef<HTMLDivElement>(null);
+  const exerciseInfo = useId(), sheetInfo = useId();
   const [exerciseError, setExerciseError] = useState(false);
   useLayoutEffect(() => {
     const parent = panel.current?.parentElement;
@@ -61,9 +66,10 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
       // Start the vase comparison at its light switches, including on
       // short phones where scrolling to the first code would hide both.
       if (guide.example && view==='3D') return;
-      const card = panel.current?.querySelector('.inkCard')?.getBoundingClientRect();
-      if (card && card.bottom > parent.getBoundingClientRect().bottom)
-        parent.scrollTop = card.bottom - parent.getBoundingClientRect().bottom + 10;
+      // Leave room for the first action as well as the pen code on a phone.
+      const action = panel.current?.querySelector('.guideAction')?.getBoundingClientRect();
+      const bottom = parent.getBoundingClientRect().bottom;
+      if (action && action.top + 20 > bottom) parent.scrollTop = action.top + 26 - bottom;
     }
   }, [r?.id, guide.target]);
   useLayoutEffect(() => {
@@ -124,7 +130,6 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
     <select aria-label="Velg flate" title="Velg flate med originalmateriale" value={r.id} onChange={e => guide.select(plan.recipes.find(v => v.id === +e.target.value)!)}>
       {plan.recipes.map(v => <option key={v.id} value={v.id}>{v.name}{v.material && ' · ' + v.material}</option>)}
     </select>
-    <div className="guideMeta">{r.difficulty} · {r.finish || 'Original'}{r.finish && r.finish !== r.material && ' valgt'} · {mood}</div>
     <div role="group" aria-label="Oppskrift" className="guideSteps">
       {r.steps.map((s,j) => {
         const code = codeFor(s);
@@ -159,15 +164,17 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
       </div>
       {stroke && guide.frame && <WhiteReplay key={strokeIndex} stroke={stroke} name={r.name} number={strokeIndex+1} count={total}
         frame={guide.frame} line={line} width={current.whiteWidth ?? .4}/>}
+      <p className="guideAction">{lesson.text}</p>
+      <small className={(!stroke && view==='Trinn') || (layers && guide.layerMode==='overlap') ? 'zoneHint' : ''}>{hint}</small>
       <LitColour base={plan.challenge ? undefined : r.baseHex} target={current.target}/>
       {(layers || lesson.codes.length>1) && <MixingStrip lesson={lesson} coats={current.coats}/>}
       {pen && plan.profile && <small className="measuredNote">
         {plan.profile.samples[pen.code] ? 'Egen tusjprøve' : 'Digital tusjfarge'}
         {lesson.measured && <> · <i style={{background:lesson.measured}}/>Målt lagprøve</>}
       </small>}
-      <p>{lesson.text}</p>
-      <small className={(!stroke && view==='Trinn') || (layers && guide.layerMode==='overlap') ? 'zoneHint' : ''}>{hint}</small>
+      <div className="guideMeta">{r.difficulty} · {r.finish || 'Original'}{r.finish && r.finish !== r.material && ' valgt'} · {mood}</div>
     </div>
+    {view==='Trinn' && !stroke && <div className="guideTip">Vil du finne tusjkoden for en skygge? Velg <b>Tusjlag</b> og trykk på skyggen.</div>}
     {layers && <InkControls guide={guide} change={changeInk}/>}
     <div className="budget">
       <details>
@@ -180,12 +187,19 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
         <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => change(+e.target.value)}/>
       </>}
     </div>
-    <button className="guideSave" title="Utskrivbart A4-ark med originalstrek og trinn for valgt flate"
+    <button className="guideSave" aria-label="Last ned én øvelse" aria-describedby={exerciseInfo}
       onClick={()=>setExerciseError(!saveExercise(plan,mood,line,ink,r))}>
-      <Download size={15}/> Last ned én øvelse
+      <Download size={17}/><span>Last ned én øvelse
+        <small id={exerciseInfo}>Valgt flate og tegning · én A4-side</small>
+      </span>
     </button>
     {exerciseError && <p role="alert">Kunne ikke åpne originalstreken. Last siden på nytt og prøv igjen.</p>}
-    <button className="guideSave" onClick={()=>saveSheet(plan,mood,line,ink,r)}><Download size={15}/> Last ned arbeidsark</button>
+    <button className="guideSave" aria-label="Last ned arbeidsark" aria-describedby={sheetInfo}
+      onClick={()=>saveSheet(plan,mood,line,ink,r)}>
+      <Download size={17}/><span>Last ned arbeidsark
+        <small id={sheetInfo}>Hele motivet · tusjliste og oppskrifter</small>
+      </span>
+    </button>
     {paperButton}
     <p className="caution">Prøv fargene på samme papir først. Skjermfargene er anslag. Blender 0 er fargeløs og kan flytte blekk. Spar hvitt papir til høylys.</p>
   </div>;

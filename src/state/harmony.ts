@@ -1,5 +1,5 @@
 import { honolulu } from '../engine/markers/honolulu.ts';
-import { lab } from '../engine/markers/oklab.ts';
+import { lab, warmth } from '../engine/markers/oklab.ts';
 
 export function tone(hex:string) {
   const rgb=Number.parseInt(hex.slice(1),16);
@@ -67,12 +67,19 @@ export function colorName(t:Tone) {
   if (t.chroma<.025) return t.L>.9?'Hvit':t.L<.32?'Svart':'Grå';
   const h=t.hue;
   if (h<17 || h>=337) return t.L>.60?'Rosa':'Rød';
+  if (h>=37 && h<69 && t.chroma>.105 && t.L>.6) return 'Oransje';
   if (h<40) return 'Rød';
   if (h<70) return t.L<.67?'Brun':'Oker';
   if (h<101) return 'Gul';
   if (h<156) return 'Grønn';
   if (h<190) return 'Mint';
   if (h<215) return 'Turkis';
-  if (h<277) return 'Blå';
+  if (h<277) return t.chroma<.065 ? 'Gråblå' : 'Blå';
   return 'Lilla';
+}
+
+export function describe(hex:string) {
+  const t = tone(hex);
+  const name = colorName(t);
+  return { hex, name, temperature:warmth(t), lightness:Math.round(t.L * 100) };
 }

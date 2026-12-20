@@ -5,7 +5,7 @@ import { anchors, colorsOnly, defaultPlan, everything, loadPlan, toggleAnchor } 
 import { shotKinds } from '../src/engine/lighting/shots.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { editGroup, editMesh, rollScene, rollGroup, rollMesh, visibleColor } from '../src/state/edit.ts';
-import { separation, tone } from '../src/state/harmony.ts';
+import { describe, separation, tone } from '../src/state/harmony.ts';
 import { fixedDetailColor } from '../src/state/roomStyle.ts';
 import { honolulu } from '../src/engine/markers/honolulu.ts';
 import { classifyBlenderObject } from '../src/scene/blenderMapping.ts';
@@ -18,6 +18,20 @@ const chips = new Set(honolulu.map(p=>p.hex.toLowerCase()));
 const initial = structuredClone(defaultScene);
 const metals = /Messing|Kobber|Krom|Gull|Sølv|Bronse|stål/;
 const locks = {all:false,color:false,material:false,difficulty:false};
+
+test('the picker and marker guide share names and perceptual lightness', () => {
+  assert.deepEqual(describe('#6D91A4'), {hex:'#6D91A4', name:'Gråblå', temperature:'Kjølig', lightness:64});
+  assert.deepEqual(describe('#2197C9'), {hex:'#2197C9', name:'Blå', temperature:'Kjølig', lightness:64});
+  assert.equal(describe('#ff8100').name, 'Oransje');
+  assert.equal(describe('#000000').lightness, 0);
+  assert.equal(describe('#ffffff').lightness, 100);
+  const purples = ['#7a748e', '#ad7ca6'].map(describe);
+  assert.deepEqual(purples.map(p => [p.name,p.lightness]), [['Lilla',57],['Lilla',65]]);
+  for (const hex of chips) {
+    const {name,lightness} = describe(hex);
+    assert.ok(name && Number.isInteger(lightness) && lightness >= 0 && lightness <= 100);
+  }
+});
 
 test('a full shuffle keeps the portrait clear, preserves details and uses the 72 set', () => {
   let s = defaultScene;

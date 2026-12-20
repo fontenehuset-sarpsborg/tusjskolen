@@ -8,6 +8,12 @@ Hvis nedlastingen feiler, brukes den lagrede lokale modellen hvis den finnes. El
 
 Dersom du bytter lokal modell i en annen fane, kan du fortsette å se på den gamle i den første fanen. **Fjern lokal modell** kan bare slette den versjonen du ser. Last siden på nytt og velg **Åpne lokal modell** for å se den nyeste lagrede kopien.
 
+## Finn fram på mobil
+
+**Tusjguide** ligger ved motivet. På en bred mobil i liggende format står zoom, **Gråtoner** og guiden til høyre, slik at illustrasjonen får mer plass i høyden. På små skjermer kan deler av verktøyfeltet rulles.
+
+Velg **Vis objektliste** for å finne en liten detalj eller en hel kategori. Med standardmodellen bruker listen plassen til innstillingene. Velg **Skjul objektliste** for å få dem tilbake. Esc lukker først objektvinduet, så listen.
+
 ## Kamera og strek
 
 Bruk et ortografisk kamera med nodenavn «Illustrasjon». Ellers brukes første ortografiske kamera, deretter et beregnet reservekamera. Behold kamerautsnitt og navn ved ny eksport. Appen bruker originalnavn, også når glTF deler et objekt i flere materialgrupper.
@@ -18,7 +24,7 @@ Illustrasjonsmodus skjuler Himling, Dørvegg, Frontvegg og dørdelene foran moti
 
 ## Fargestil og lys fra gangen
 
-Velg **Tusj → Dør på gløtt**. På mobil tar **Stil og lys** deg til valgene under bildet. Start på 48 % og prøv 0 %, 25 % og 85 %. Se hvordan lyset følger kaninens kinn, dynen og tøflene. Dørbladet er utenfor illustrasjonen. Skyggene kommer fra gjenstandene i det levende rommet.
+Velg **Tusj → Dør på gløtt**. På mobil tar **Stil og lys** deg til **Lys i bildet**. Når du har rullet forbi terningen, fører **Til terning** deg tilbake til **Neste kast** uten å endre bildet. Start på 48 % og prøv 0 %, 25 % og 85 %. Se hvordan lyset følger kaninens kinn, dynen og tøflene. Dørbladet er utenfor illustrasjonen. Skyggene kommer fra gjenstandene i det levende rommet.
 
 | Fargestil | Hva du kan øve på |
 |---|---|
@@ -63,7 +69,7 @@ Velg en retning under **Neste kast** og trykk **Kast terningen**. Å velge retni
 | Blandet | Standard med nye farger og lys. Omtrent hvert fjerde standardkast blir en øvelse. | Finn en dyne du liker, lås den og kast igjen. |
 | Vakkert | Mykt vinduslys eller en varm lampe mot rolige farger. | Finn den lyseste folden på dyna. La papiret stå bart der. |
 | Kult | Farget lys fra to eller tre retninger, eller markante slagskygger. | Følg en lyskant over brettene i dyna. Sammenlign med **Gråtoner**. |
-| Utfordring | Én eller to Honolulu-tusjer. Hvert kast er en øvelse i illustrasjonsmodus. | Lag først prøvene under **Lag for lag** på eget papir. Åpne **Se tutorial** og velg dyna. |
+| Utfordring | Én eller to Honolulu-tusjer. Hvert kast er en øvelse i illustrasjonsmodus. | Lag først prøvene under **Lag for lag** på eget papir. Åpne **Tusjguide** og velg dyna. |
 | Stemning | Lys fra gangen, nattbordslampen eller skumring ved vinduet. | Se hvor en varm lysstripe treffer ansiktet. Lås grunnfargene du liker og prøv et nytt lys. |
 
 I de fire kreative retningene sammenligner appen åtte forslag når farger eller lys er med. Den vurderer blant annet lyshetsforskjellen mellom ansikt, sløyfe og dyne, hvilke tusjer som kan passe i skyggen, og hvor likt forslaget er forrige kast. Beregningen skjer lokalt, vanligvis i bakgrunnen. Bare vinneren tegnes og legges i historikken. Rangeringen bygger på fargeprøver og lysinnstillinger. Kontroller resultatet med **Gråtoner**, særlig ved sterkt vinduslys.
@@ -100,11 +106,11 @@ Bruk **Valg → Lysstil** for de neste kastene. Velg **Varier** eller ett fast o
 
 ### Øv med få tusjer
 
-Velg **Neste kast → Utfordring**. Under **Valg → Utfordring** kan du velge **Varier**, **Én tusj** eller **To tusjer**. Under **Lag for lag** ser du hvitt papir og tre eller fem trinn. **Begge** betyr den mørke tusjen over den lyse når første lag er tørt. **Lås objekter ved kast** viser de fem grunnfargene bak øvelsen. En lås bevarer objektets grunnfarge. Tusjene som brukes til å gjengi den, kan fortsatt endres ved neste kast. Slår du av **Farger**, går du tilbake til Blandet og beholder gjeldende øvelse.
+Velg **Neste kast → Utfordring**. Under **Valg → Utfordring** kan du velge **Varier**, **Én tusj** eller **To tusjer**. Under **Lag for lag** ser du hvitt papir og tre eller fem trinn. Pilen viser rekkefølgen. Ved **R28 → B115** legger du R28 først, lar det tørke og legger B115 oppå. **2× R28** betyr to strøk med R28. **Lås objekter ved kast** viser de fem grunnfargene bak øvelsen. En lås bevarer objektets grunnfarge. Tusjene som brukes til å gjengi den, kan fortsatt endres ved neste kast. Slår du **Farger** av og på igjen i samme vindu, husker appen om du valgte én eller to tusjer. Lukker du med **Farger** av, går neste kast tilbake til **Blandet** og beholder øvelsen på arket.
 
 I **Blandet** med **Valg → Utfordring → Av og til** er omtrent hvert fjerde standardkast en øvelse. Det kommer minst ett fritt kast mellom øvelsene. Velg **Én tusj** eller **To tusjer** for en hel serie. **Ingen** gir frie farger ved neste kast. Med **Behold nåværende** beholder du tusjene i øvelsen. Farger må være valgt for å trekke nye tusjer. Slå på illustrasjonsmodus for å øve.
 
-Med **Øvelse** i sidepanelet kan du prøve samme rom med færre tusjer. Velg **Se tutorial** og trykk på en flate. Følg kodene og skraveringen. Lyshet går fra mørkt ved 0 til lyst ved 100. Prøv en liten stripe på samme papir før du begynner.
+Med **Øvelse** i sidepanelet kan du prøve samme rom med færre tusjer. Velg **Tusjguide** og trykk på en flate. Følg kodene og skraveringen. Lyshet går fra mørkt ved 0 til lyst ved 100. Prøv en liten stripe på samme papir før du begynner.
 
 - **Én tusj**. La høylyset stå hvitt. Legg ett strøk over resten. La det tørke, og legg et nytt strøk bare i skyggen. Gi den mørkeste delen et tredje lag.
 - **To tusjer**. Prøv først den lyse tusjen alene og i to lag. Prøv den mørke alene. Legg så den mørke over den lyse på en egen prøve, og sammenlign med to lag av den mørke. Bruk pilene i guiden for å se rekkefølgen. Ulike flater trenger ulike deler av skalaen.
@@ -120,7 +126,7 @@ En lyseblå tusj kan gi en kjølig refleks på hvitt papir. Over mørk oransje k
 
 Prøv dette i V10. Velg **Tusj**, **Frie farger** og **Natt**. Sett **Hvit tusj** til **Auto**. Sammenlign med **Av**, gjerne i **Gråtoner**. Se etter en kort refleks på lampefoten eller vasen. Plasseringen avhenger av lyset, materialvalgene og originalstreken.
 
-1. Velg **Se tutorial → Vis høylys** når det finnes strøk. Velg **Vis strøket** for å se bevegelsen i nærbildet. Dra glidebryteren for å øve i eget tempo. **Neste høylys** bytter til neste strøk når det er flere.
+1. Velg **Tusjguide → Vis høylys** når det finnes strøk. Velg **Vis strøket** for å se bevegelsen i nærbildet. Dra glidebryteren for å øve i eget tempo. **Neste høylys** bytter til neste strøk når det er flere.
 2. Spar papiret i store lyse felt. Legg fargetusjene først og la blekket tørke. Prøv den hvite pennen på en prøvelapp. Følg formen i ett kort strøk og løft spissen mot slutten.
 3. Velg **Strekbredde** i atelieret for å prøve 0,4 eller 0,7 mm. Lengdene i guiden er omtrentlige ved en bildebredde på 17 cm. Med et mindre motiv gjør du strøket tilsvarende kortere.
 
@@ -131,12 +137,14 @@ Hvit penn er et eget siste trinn i **Tusj** og **Blåtime** med frie farger. Beg
 ## Favoritter og sikkerhetskopier
 
 - Trykk **Behold denne** ved terningen for å lagre rommet på enheten. På små skjermer vises bare hjertet. Du kan fortsette å kaste og komme tilbake via **Favoritter** ved siden av hjertet.
-- En favoritt henter frem farger, overflater, låser, lys, nivå og tusjinnstillinger på den åpne modellen. Modellen, strekkalibreringen og papirprofilen beholdes. Bruk **Angre** for å gå tilbake. Søppelbøtten etterfulgt av **Fjern** sletter den valgte favoritten.
+- **Med lås** viser hvilke objekter eller kategorier du har låst. En favoritt henter frem farger, overflater, låser, lys, nivå og tusjinnstillinger på den åpne modellen. Modellen, strekkalibreringen og papirprofilen beholdes. Bruk **Angre** for å gå tilbake. Søppelbøtten etterfulgt av **Fjern** sletter den valgte favoritten.
 - Under **Filer → Eksporter JSON** kan du laste ned en kopi av rommet med den synlige strekjusteringen. Åpne samme modell og velg **Filer → Åpne JSON** på en annen enhet. Du kan angre en import. Modellfil, favorittliste og papirprofiler følger ikke med.
 - Hvis appen viser **Kun i denne fanen**, trykk **Last ned kopi** før du lukker siden. Frigjør plass eller tillat lokal lagring og velg **Prøv å lagre**. Du kan også åpne kopien senere. Sletting av nettleserdata kan fjerne favoritter og lokale modeller.
 - Angreloggen gjelder den åpne økten. Ved endringer fra en annen fane nullstilles loggen for å unngå at eldre angresteg overskriver nyere arbeid.
 
 ## Redigering
+
+I **Farge** står navnet og lysheten på hver fargeprøve. 0 er svart og 100 er hvitt. Haken viser fargen du har valgt. For eksempel kan både **Blå 64** og **Gråblå 64** være like lyse, men den gråblå har svakere farge. Bruk **Gråtoner** for å se om lyse og mørke felt skiller seg fra hverandre i bildet. Fargenavnene er omtrentlige. Tallet er lyshet i OKLab før belysning. Du finner tusjkodene i **Tusjguide**.
 
 **Ny farge** foreslår også nærliggende tusjfarger på blant annet vasen, blomstene og bilderammen. Enkelte små detaljer, som nesa, holder samme farge ved kast. Velg en prøve eller åpne fargevelgeren for å endre en slik detalj selv.
 
@@ -179,7 +187,7 @@ Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_te
 ## Tusjguide for Ohuhu Honolulu 72
 
 1. Velg en stemning. Prøv **Dagslys** på kaninens hode eller **Skumring** på dyna.
-2. Trykk på en flate og åpne **Teknikk**. **Enkel**, **Klassisk** og **Avansert** bruker inntil henholdsvis to, tre og fire tusjer per materialflate. Hvitt papir kommer i tillegg. Velg **Tusjguide**. Du kan også gå rett inn fra sidepanelet.
+2. Trykk på en flate og åpne **Teknikk**. **Enkel**, **Klassisk** og **Avansert** bruker inntil henholdsvis to, tre og fire tusjer per materialflate. Hvitt papir kommer i tillegg. Velg **Tusjguide**. Du kan også gå rett inn fra knappen ved motivet. Les det første rådet under tusjkoden før du ruller videre til fargeprøvene.
 3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Skravering og omriss markerer feltet du skal arbeide med. Ligger feltet utenfor bildet, flyttes utsnittet automatisk ved valg. Zoomnivået beholdes. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
 4. Spar de lyse feltene som skal være bart papir. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Legg eventuelle strøk med hvit penn helt til slutt.
 5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av. Går du tilbake til guiden uten å endre rom eller papirprofil, fortsetter du på samme trinn i samme visning.

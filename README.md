@@ -10,9 +10,9 @@ V0.7 har Tusjmotor 3.0 for Ohuhu Honolulu 72 Basic med nye og eldre koder. Velg 
 
 Velg **Vakkert**, **Kult**, **Utfordring** eller **Stemning** under **Neste kast**. Trykk **[Kast terningen](docs/ILLUSTRASJON.md#kast-terningen)** for å få det høyest vurderte av åtte forslag. Prøv å låse dyna, kaste igjen og sammenligne med **Angre**, **Gjør om** og **Gråtoner**. **Blandet** er fortsatt standard, med en øvelse omtrent hvert fjerde kast.
 
-Velg **Se tutorial**. Prøv **Lag på lag** eller **Nærmeste farge** med frie farger. Trykk i motivet for å finne et trinn. Velg **Last ned én øvelse** for å få originalstreken og trinnene på én A4-side. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
+Trykk på et objekt for å lese fargenavn og lyshet fra 0 til 100. Åpne **Tusjguide** ved motivet. Prøv **Lag på lag** eller **Nærmeste farge** med frie farger. Trykk i motivet for å finne et trinn. Velg **Last ned én øvelse** for å få originalstreken og trinnene på én A4-side. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
 
-Prøv [White Highlight 2.0](docs/ILLUSTRASJON.md#white-highlight-20) med **Frie farger → Natt** og **Hvit tusj** på **Auto**. Velg **Se tutorial → Vis høylys** for å følge hvert strøk i nærbilde.
+Prøv [White Highlight 2.0](docs/ILLUSTRASJON.md#white-highlight-20) med **Frie farger → Natt** og **Hvit tusj** på **Auto**. Velg **Tusjguide → Vis høylys** for å følge hvert strøk i nærbilde.
 
 **Behold denne** ved terningen legger rommet i **Favoritter** i nettleseren. Under **Filer** kan du eksportere og åpne en JSON-kopi. [Se hva som blir lagret](docs/ILLUSTRASJON.md#favoritter-og-sikkerhetskopier).
 

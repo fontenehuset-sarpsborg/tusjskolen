@@ -101,7 +101,9 @@ def recovery(page, button, settings):
     expect(warning).to_have_count(0)
     assert settings() == new
     button('Favoritter').click()
-    page.locator('.favoriteOpen').click()
+    favorites = page.locator('.favoriteOpen')
+    expect(favorites).to_have_count(2)
+    favorites.filter(has_not=page.locator('.savedLocks')).click()
     assert settings() == initial
     button('Angre').click()
     assert settings() == new
@@ -225,6 +227,10 @@ def review(page):
     pin.click()
     expect(pin).to_have_attribute('aria-pressed','true')
     pinned = settings()
+    button('Behold denne').click()
+    button('Favoritter').click()
+    expect(loc('.savedLocks')).to_contain_text('Sløyfe')
+    button('Lukk favoritter').click()
     button('Valg for terningen').click()
     button('Bare farger').click()
     button('Ferdig').click()
@@ -254,15 +260,20 @@ def review(page):
     button('Dyne').click()
     button('Lås farge ved terningkast').click()
     page.keyboard.press('Escape')
+    expect(button('Dyne')).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(button('Vis objektliste')).to_be_focused()
     expect(button('Behold dyne ved kast')).to_have_attribute('aria-pressed','mixed')
+    expect(loc('.categoryLocks')).to_contain_text('Farger låst i Dyne')
     button('Angre').click()
     expect(button('Behold dyne ved kast')).to_have_attribute('aria-pressed','false')
+    button('Vis objektliste').click()
     button('Kanin').focus()
     page.keyboard.press('Enter')
     expect(loc('.inspector')).to_be_focused()
     page.keyboard.press('Escape')
     expect(button('Kanin')).to_be_focused()
-    button('Skjul valg').click()
+    button('Skjul objektliste').click()
     print('PASS keyboard undo, inspector focus and Escape')
     calibration(page,button)
     recovery(page,button,settings)
@@ -296,7 +307,7 @@ def review(page):
     expect(loc('h3')).to_have_text('Kaninøre.001')
     page.keyboard.press('Escape')
     expect(chooser).to_be_focused()
-    button('Skjul valg').click()
+    button('Skjul objektliste').click()
     # Start in a category without a mesh selection. Previously opened the duvet.
     button('Vis objektliste').click()
     button('Kanin').click()
@@ -432,7 +443,7 @@ def review(page):
     assert loc('.markerMap').evaluate('e=>e.getBoundingClientRect().width') > 2*box['width']
     page.get_by_title('Tilpass').click()
     button('Til atelieret').click()
-    expect(loc('.sidebar .guideOpen')).to_be_focused()
+    expect(loc('.openStudy')).to_be_focused()
     assert not errors, errors
     print('PASS guide category, material slots, masks, limit, undo, worksheet, pan and zoom')
 
@@ -536,7 +547,12 @@ def review(page):
     page.get_by_title('Lås objekt',exact=True).click()
     button('Kun dette objektet').click()
     expect(button('Ny farge')).to_be_disabled()
-    page.get_by_title('#6d91a4').click()
+    blue = loc('.objectInspector').get_by_title('#6d91a4')
+    expect(blue.locator('span')).to_have_text('Gråblå')
+    expect(blue.locator('b')).to_have_text('64')
+    blue.click()
+    expect(blue).to_have_attribute('aria-pressed', 'true')
+    expect(loc('.colourReadout')).to_contain_text('Lyshet 64/100')
     expect(loc('input[type=color]')).to_have_value('#6d91a4')
     page.get_by_title('Lukk').click()
     cast.click()
@@ -640,7 +656,7 @@ def review(page):
       saved.meshOverrides["Dyne • Fluffy"] = {color: "#7a748e"};
       localStorage.setItem(key, JSON.stringify(saved));
     }''')
-    page.get_by_title('#ad7ca6').click()
+    loc('.objectInspector').get_by_title('#ad7ca6').click()
     page.wait_for_function('''() => {
       const edits = JSON.parse(localStorage.getItem("tusjskolen-v01")).meshOverrides;
       return edits.Hode.color === "#ad7ca6" && edits["Dyne • Fluffy"].color === "#7a748e";

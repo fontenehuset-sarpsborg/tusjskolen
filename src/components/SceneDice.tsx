@@ -8,7 +8,7 @@ import {
   selectMode, toggleAnchor, type CreativeMode, type RollPlan,
 } from '../state/dice';
 import { Favorites } from './Favorites';
-import { colorName, tone } from '../state/harmony';
+import { colorName, tone, describe } from '../state/harmony';
 import { shotKinds, type ShotKind } from '../engine/lighting/shots';
 import { challengeStops } from '../engine/markers/challenge';
 import './roll.css';
@@ -40,22 +40,27 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
   const [notice,setNotice]=useState('');
   useEffect(()=>setNotice(''),[scene]);
   const dialog=useRef<HTMLDialogElement>(null);
+  const pausedStudy=useRef<RollPlan|null>(null);
   const active=options.filter(([id])=>plan[id]);
   const action=active.length===0?'Velg hva som endres':active.length===1 ? active[0][2] :
     active.length===options.length?'Overrask meg':'Kast terningen';
   const challenge=plan.mode==='Utfordring';
   const unavailable=challenge && !scene.illustration;
-  const hint=!plan.mode || !active.length ? '' :
+  const custom=plan.material || plan.difficulty || !plan.color || !plan.lighting;
+  const hint=!active.length ? '' :
     unavailable ? 'Slå på illustrasjonsmodus for å øve, eller velg et annet kast.' :
+    custom ? 'Endrer '+active.map(([,label])=>label.toLowerCase()).join(' · ') :
     challenge && plan.practice==='one' ? 'Én tusj i opptil tre lag.' :
     challenge && plan.practice==='two' ? 'To tusjer hver for seg og sammen.' :
     challenge ? hints.Utfordring :
     plan.lighting && plan.shot ? 'Valgt lysstil · '+plan.shot :
-    plan.color && plan.lighting ? hints[plan.mode] :
-    active.map(([,name])=>name).join(' · ');
+    plan.mode ? hints[plan.mode] :
+    plan.practice==='one' ? 'Én tusj ved hvert kast.' :
+    plan.practice==='two' ? 'To tusjer ved hvert kast.' :
+    plan.practice==='mix' ? 'Nye farger og lys, av og til en øvelse.' : 'Nye farger og lys.';
   const codes=scene.illustration ? scene.challenge : undefined;
   const study=codes?.length===1?'Én tusj':codes?.length===2?'To tusjer':'';
-  const summary=scene.shot ? scene.shot+' · '+scene.mood : study || active.map(([,label])=>label).join(' · ');
+  const summary=scene.shot ? scene.shot+' · '+scene.mood : scene.mood;
   const samples=anchors.map(({label,id,match})=>{
     const parts=meshes.filter(m=>match.test(m.name));
     const primary=parts.find(m=>m.name==='Hodegavl')??parts[0];
@@ -82,14 +87,21 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
     : samples.map(s=>s.hex);
 
   function configure(value:RollPlan) {
+    if(value.color)pausedStudy.current=null;
     setPlan(value);
     setNotice('');
   }
   function toggle(key:typeof options[number][0]) {
     const next={...plan,[key]:!plan[key]};
     // With colours disabled, a roll keeps the study already on the paper.
-    if (challenge && !next.color) configure({...next,mode:undefined,practice:'keep'});
-    else configure(next);
+    if (challenge && !next.color) {
+      pausedStudy.current=plan;
+      configure({...next,mode:undefined,practice:'keep'});
+    } else if (key==='color' && next.color && pausedStudy.current) {
+      // Restoring the checkbox within the same dialog should not lose
+      // the chosen study size or revert the other toggles.
+      configure({...next,mode:'Utfordring',practice:pausedStudy.current.practice});
+    } else configure(next);
   }
   function setPractice(value:string) {
     const practice=(value || undefined) as RollPlan['practice'];
@@ -103,24 +115,31 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
   }
   function close() {
     if (!active.length) configure(colorsOnly);
+    pausedStudy.current=null;
     dialog.current?.close();
     setOpen(false);
   }
-  const locks=<div className="anchorRow">
+  const inheritedLocks=[...new Set(samples.map(s=>s.info).filter(Boolean))];
+  const locks=<>
+    <div className="anchorRow">
     {samples.map(({label,hex,parts,held,partial,groupLock,info})=>{
+      const paint=describe(hex);
+      const details=paint.name+' · lyshet '+paint.lightness+'/100';
       const action=partial ? 'Delvis låst. Lås alle deler' : (held?'Lås opp ':'Lås ')+label.toLowerCase();
       const tip=groupLock ? info : info ? info+'. '+action : action;
       return <button key={label} aria-label={'Behold '+label.toLowerCase()+' ved kast'}
         disabled={!parts.length || groupLock} aria-pressed={partial?'mixed':held}
-        aria-description={tip} title={tip+' · '+hex} onClick={()=>{
+        aria-description={tip+' · '+details} title={tip+' · '+details+' · '+hex} onClick={()=>{
           change(toggleAnchor(scene,parts.map(m=>m.name)));
           setNotice('');
         }}>
         <i style={{backgroundColor:hex}}>{(held||partial)&&<Lock size={15}/>}</i>
-        {label}
+        {label}<small>{paint.name}</small>
       </button>;
     })}
-  </div>;
+    </div>
+    {!!inheritedLocks.length && <small className="categoryLocks">{inheritedLocks.join('. ')}. Endre under «Alle» i objektvinduet.</small>}
+  </>;
   return <section className="dicePanel" aria-label="Terning">
     <div className="paletteHeading">
       <div className="sectionHead">{study || 'Farger før lys'}</div>
@@ -144,7 +163,7 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
       </button>
     </div>
     {ready && <Favorites scene={scene} title={title} colors={savedColors} change={change}/>}
-    {(active.length>1 || scene.shot || study) && !open && <div className="rollSummary" aria-live="polite">{summary}</div>}
+
     <dialog ref={dialog} className="rollOptions" id="roll-options" aria-labelledby="roll-heading"
       onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close();}}>
       <div>
@@ -174,6 +193,7 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
         </div>
         <small aria-live="polite">{!active.length?'Velg minst én ting. Lukk for å bruke bare farger.':
           !scene.illustration ? 'Gå tilbake til illustrasjonen for å øve med én eller to tusjer.' :
+          !plan.color && pausedStudy.current ? 'Nye øvelser krever Farger. Slå på igjen for å fortsette med Utfordring.' :
           !plan.color ? 'Slå på Farger for å variere antall tusjer. Låste valg beholdes.' :
           challenge && !plan.practice ? 'Varier mellom øvelser med én og to tusjer. Hvitt er bart papir.' :
           plan.practice==='mix' ? 'Omtrent hvert fjerde kast gir en øvelse med én eller to tusjer.' :
@@ -191,15 +211,16 @@ export function SceneDice({scene,meshes,disabled,plan,setPlan,roll,change}:Props
     </dialog>
     {notice && <div role="status" className="rollNotice">{notice}</div>}
     {ready && <div className="rollResult">
-      <div className="holdHeading"><span>{study ? 'Lag for lag' : <><Lock size={12}/>Lås ved kast</>}</span>
-        <b>{title}</b>
+      <div className="holdHeading">
+        <span>{study ? 'Lag for lag' : <><Lock size={12}/>Lås ved kast</>}</span>
+        <strong aria-live="polite">{study ? title : 'Nå · '+summary}</strong>
       </div>
       {study && <div className={'studySteps'+(codes?.length===2?' pair':'')} aria-label="Fargeprøver i lag" role="list">
         {stops.map(({hex,codes:layers},i)=>{
           const repeated=layers.length>1 && layers[0]===layers[1];
           const caption=!i ? 'Papir' : codes?.length===1 ? layers.length+' lag' :
-            repeated ? '2× '+layers[0] : layers.length===1 ? layers[0] : 'Begge';
-          return <span role="listitem" key={i} title={layers.join(' → ') || 'Bart papir'}>
+            repeated ? '2× '+layers[0] : layers.length===1 ? layers[0] : layers.join(' → ');
+          return <span role="listitem" key={i} aria-label={layers.join(', så ') || 'Bart papir'} title={layers.join(' → ') || 'Bart papir'}>
             <i style={{backgroundColor:hex}}/>{caption}
           </span>;
         })}

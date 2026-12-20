@@ -39,3 +39,22 @@
   .creativeRoll select{font-size:12px;padding-inline:2px;min-height:34px}
   .studySteps{font-size:10px;gap:3px}
 }
+
+.anchorRow button small{display:block;color:#c6bacd;margin-top:3px;font-size:11px}
+.rollResult{margin-top:11px;border-top:1px solid #3e3b47;padding-top:3px}
+.rollResult .holdHeading{margin:8px 0 4px}
+.rollResult .rollSummary{color:#d4cada}
+@media(max-width:760px) and (orientation:portrait) and (min-height:700px){
+  .quickStudy button{min-height:39px;padding-inline:9px;font-size:12px}
+  .sidebar .favoriteButtons button{min-height:40px}
+}
+@media(max-width:360px),(max-height:500px){
+  .anchorRow button small{font-size:10px}
+  .dicePanel .creativeHint{font-size:11px}
+}
+.holdHeading strong{font-weight:500;color:#f3c9de}
+.categoryLocks{display:block;font-size:12px;color:#f3c9de;margin:5px 0}
+.favoriteDialog .favoriteOpen .savedLocks{color:#ffcee6}
+@media(max-height:500px) and (max-width:660px){
+  .anchorRow button small{display:none}
+}

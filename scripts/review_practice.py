@@ -13,7 +13,7 @@ def check_practice(page, settings):
         page.get_by_label('Øvelse', exact=True).select_option(str(count))
         codes = settings()['challenge']
         assert len(codes) == count
-        button('Se tutorial').click()
+        button('Tusjguide').click()
         expect(loc('.budget summary')).to_have_text(
             f'Finn fram {count} {"tusj" if count == 1 else "tusjer"} til motivet')
         assert sorted(loc('.penList b').all_text_contents()) == sorted(codes)
@@ -53,7 +53,7 @@ def check_practice(page, settings):
     assert 1 <= int(layer.get_attribute('data-count')) <= 3
     assert layer.evaluate('el=>getComputedStyle(el).pointerEvents') == 'none'
     page.get_by_label('Strekbredde', exact=True).select_option('0.7')
-    button('Se tutorial').click()
+    button('Tusjguide').click()
     button('Vis høylys').click()
     expect(loc('.whiteReplay')).to_contain_text('0,7 mm')
     progress = page.get_by_label('Følg strøket', exact=True)
@@ -72,12 +72,28 @@ def check_practice(page, settings):
     # Switching direction is a preference. A cast makes one undoable change.
     direction = page.get_by_label('Neste kast', exact=True)
     direction.select_option('Utfordring')
+    # Editing one checkbox in the same dialog must not silently replace
+    # a two-marker challenge with the mixed generator.
+    button('Valg for terningen').click()
+    options = loc('#roll-options')
+    study = options.get_by_label('Utfordring', exact=True)
+    colors = options.get_by_label('Farger', exact=True)
+    study.select_option('two')
+    colors.uncheck()
+    expect(study).to_be_disabled()
+    colors.check()
+    expect(study).to_have_value('two')
+    button('Ferdig').click()
+    expect(direction).to_have_value('Utfordring')
     assert settings() == initial
     loc('.diceRow .fullButton').click()
     expect(loc('.studySteps')).to_be_visible()
-    count = len(settings()['challenge'])
-    assert count in (1, 2)
-    expect(loc('.studySteps [role=listitem]')).to_have_count(2 + 2*count)
+    codes = settings()['challenge']
+    assert len(codes) == 2
+    swatches = loc('.studySteps [role=listitem]')
+    expect(swatches).to_have_count(6)
+    expect(swatches.nth(4)).to_have_text(' → '.join(codes))
+    expect(swatches.nth(4)).to_have_attribute('aria-label', ', så '.join(codes))
     button('Angre').click()
     assert settings() == initial
     expect(direction).to_have_value('Utfordring')

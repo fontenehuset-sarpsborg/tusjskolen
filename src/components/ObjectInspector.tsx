@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { Dice5, GripVertical, Lock, Unlock, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { Check, Dice5, GripVertical, Lock, Unlock, X } from 'lucide-react';
 import { materialLibrary } from '../engine/materials/library';
 import type { ObjectSettings, SceneSettings } from '../scene/types';
+import { describe } from '../state/harmony';
 import { sampleColors } from '../state/dice';
 import { colorOptions, editGroup, editMesh, visibleColor } from '../state/edit';
 import { fixedDetailColor } from '../state/roomStyle';
@@ -9,6 +10,16 @@ import { GuideButton } from './MarkerGuide';
 import type { BlenderMeshSelection } from './ThreeScene';
 import { panelBounds, useInspector } from './useInspector';
 import './objectInspector.css';
+
+// Contrast for the text printed directly on the colour chip, independent of
+// the perceptual 0–100 lightness shown to the student.
+function chipText(hex:string) {
+  const [r,g,b]=[1,3,5].map(i=>{
+    const c=parseInt(hex.slice(i,i+2),16)/255;
+    return c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
+  });
+  return .2126*r+.7152*g+.0722*b>.179 ? '#000' : '#fff';
+}
 
 const tabs = {
   Farge: { field: 'color', roll: 'Ny farge', label: 'Farge' },
@@ -102,11 +113,19 @@ export function ObjectInspector({
     else toggle('all');
   }
   const palette = [...new Set(sampleColors(scene).map(hex => hex.toLowerCase()))];
+  const current = describe(color);
   function swatches(colors: string[]) {
-    return <div className="swatches">{colors.map(c => <button key={c} title={c}
-      aria-label={'Velg ' + c} aria-pressed={color.toLowerCase() === c}
-      className={color.toLowerCase() === c ? 'chosen' : ''} style={{ background: c }}
-      onClick={() => change({ color: c })} />)}</div>;
+    return <div className="swatches">{colors.map(c => {
+      const {name,lightness} = describe(c);
+      const chosen = color.toLowerCase() === c;
+      const label = name + ' · lyshet ' + lightness + '/100 · ' + c.toUpperCase();
+      return <button key={c} title={label} aria-label={'Velg ' + label} aria-pressed={chosen}
+        className={chosen ? 'chosen' : ''} style={{background:c,color:chipText(c)}}
+        onClick={() => change({color:c})}>
+        <span>{name}</span>
+        <b>{chosen && <Check aria-hidden="true" size={11} strokeWidth={3}/>}{lightness}</b>
+      </button>;
+    })}</div>;
   }
 
   return <div className="inspector objectInspector" ref={panel.ref} style={panel.style}
@@ -141,7 +160,11 @@ export function ObjectInspector({
         <div className="propLabel">
           {tab === 'Farge' ? <div className="colorRow">
             <input aria-label="Velg farge" type="color" value={color} onChange={e => change({ color: e.target.value })}/>
-            <code>{color.toUpperCase()}</code>
+            <div className="colourReadout" aria-live="polite" style={{'--chip-text':chipText(color)} as CSSProperties}>
+              <strong>{current.name}</strong>
+              <span>Lyshet {current.lightness}<span>/100</span></span>
+              <code>{color.toUpperCase()}</code>
+            </div>
           </div> : <b>{tab === 'Materiale' ? 'Materialtype' : 'Vanskelighetsgrad'}</b>}
           {!mesh && <button onClick={() => toggle(field)} aria-pressed={locks[field]}
             title={'Lås ' + label.toLowerCase()} aria-label={'Lås ' + label.toLowerCase() + ' ved terningkast'}>

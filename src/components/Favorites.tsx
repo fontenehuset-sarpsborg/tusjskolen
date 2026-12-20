@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, BookHeart, Trash2, X } from 'lucide-react';
 import type { SceneSettings } from '../scene/types';
 import { favoritePrefix, favoriteSettings, favoriteSignature, readFavorites, removeFavorite, restoreSettings, saveFavorite, type Favorite } from '../state/favorites';
+import { anchors } from '../state/dice';
 import './favorites.css';
 
 type Props = {
@@ -10,6 +11,22 @@ type Props = {
   colors: string[];
   change: (scene: SceneSettings)=>void;
 };
+
+function lockNames(settings:Favorite['settings']) {
+  const names=new Set<string>();
+  for (const object of settings.objects) {
+    if (object?.locked && Object.values(object.locked).some(Boolean)) names.add(object.name);
+  }
+  for (const [name,item] of Object.entries(settings.meshOverrides??{})) {
+    if (item?.locked) names.add(anchors.find(a=>a.match.test(name))?.label??name);
+  }
+  return [...names].join(', ');
+}
+
+function SavedLocks({settings}:{settings:Favorite['settings']}) {
+  const labels=lockNames(settings);
+  return labels ? <small className="savedLocks">Med lås · {labels}</small> : null;
+}
 
 function load() {
   try {
@@ -101,6 +118,7 @@ export function Favorites({scene,title,colors,change}: Props) {
             <button className="favoriteOpen" onClick={()=>restore(f)} aria-current={saved===f}>
               <strong>{f.title}{saved===f && <small> · I bruk</small>}</strong>
               <small>{f.settings.stil} · {f.settings.shot && f.settings.shot+' · '}{f.settings.mood}{f.settings.door > 0 && ' · Dør '+f.settings.door+'%'}</small>
+              <SavedLocks settings={f.settings}/>
               <small>{new Date(f.time).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}</small>
               <span>{f.colors.map((color,i)=><i key={i} style={{backgroundColor:color}}/>)}</span>
             </button>

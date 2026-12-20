@@ -170,3 +170,39 @@
   .objectInspector .meshColors .swatches { margin-top: 2px; }
   .meshColors .objectPalette { display: flex; flex-direction: column-reverse; gap: 5px; margin-bottom: 3px; }
 }
+
+/* Labels share the chip's original footprint so they work on touch too. */
+.colourReadout { display: grid; grid-template-columns: auto 1fr; gap: 2px 7px; align-items: baseline; }
+.colourReadout strong { font-size: 13px; }
+.colourReadout > span { grid-column: 1 / -1; white-space: nowrap; color: #f5e4ed; }
+.objectInspector .colourReadout code { grid-column: 2; grid-row: 1; font-size: 11px; color: #c6bccb; }
+.objectInspector .swatches { container-type: inline-size; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; }
+.objectInspector .swatches button {
+  padding: 0; min-width: 0; display: grid; place-content: center;
+  gap: 1px; border-width: 1px; font-size: 11px; font-weight: 600; line-height: 1.05;
+}
+.objectInspector .swatches button b { display:flex; align-items:center; justify-content:center; gap:2px; font-variant-numeric:tabular-nums; }
+.objectInspector .swatches button.chosen { outline-offset: 1px; }
+.objectInspector .swatches button:focus-visible { outline: 2px dashed white; outline-offset: 1px; }
+@media (max-width: 375px) and (max-height: 700px) {
+  .objectInspector .meshColors .colourReadout { display: flex; flex-direction: column; align-items: center; font-size: 10px; }
+  .objectInspector .meshColors .colorRow { width: 65px; position: relative; }
+  .objectInspector .meshColors .colorRow input { width: 65px; }
+  .objectInspector .meshColors .colourReadout strong,
+  .objectInspector .meshColors .colourReadout > span {
+    position: absolute; left: 0; right: 0; text-align: center;
+    pointer-events: none; color: var(--chip-text); line-height: 11px;
+  }
+  .objectInspector .meshColors .colourReadout strong { top: 5px; font-size: 11px; }
+  .objectInspector .meshColors .colourReadout > span { top: 17px; }
+  .objectInspector .meshColors .colourReadout span span { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1159px), (max-width: 375px), (max-height: 500px) {
+  .objectInspector .swatches { gap: 4px; }
+  .objectInspector .swatches button { font-size: 10px; letter-spacing: -.15px; }
+}
+
+/* Keep even ‘Oransje’ inside the chip next to the short-screen picker. */
+@container (max-width: 216px) {
+  .objectInspector .swatches button > span { letter-spacing: -.45px; font-size: clamp(9px, calc(5.5cqi - 1.4px), 10px); }
+}

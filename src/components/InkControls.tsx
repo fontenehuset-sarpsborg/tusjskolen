@@ -1,14 +1,7 @@
 import { useId } from 'react';
 import type { InkSettings, Lesson } from '../engine/markers/ink';
 import type { Guide } from '../engine/markers/useMarkerGuide';
-import { warmth } from '../engine/markers/oklab';
-import { colorName, tone } from '../state/harmony';
-
-function describe(hex:string) {
-  const t = tone(hex);
-  const name = t.hue >= 37 && t.hue < 69 && t.chroma > .105 && t.L > .6 ? 'Oransje' : colorName(t);
-  return { hex, name, temperature:warmth(t), lightness:Math.round(t.L * 100) };
-}
+import { describe } from '../state/harmony';
 
 export function LitColour({ base, target }: { base?:string; target?:[number,number,number] }) {
   if (!target) return null;

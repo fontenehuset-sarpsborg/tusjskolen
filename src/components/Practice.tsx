@@ -53,7 +53,7 @@ export function Practice({scene:s,change,example,whiteCount}:Props & {whiteCount
           <option value="0.4">Fin · 0,4 mm</option><option value="0.7">Bred · 0,7 mm</option>
         </select>
       </div>}
-      {showTip && <p ref={hint}>Spar papiret i store lyse felt. Auto foreslår inntil tre strøk på blanke flater i tydelig lys. På ser etter flere. Uten egnet lys kan begge gi null. Velg Se tutorial for å følge hvert strøk. Legg hvitt på tørr farge til slutt. Bredden er omtrentlig ved 17 cm bildebredde.</p>}
+      {showTip && <p ref={hint}>Spar papiret i store lyse felt. Auto foreslår inntil tre strøk på blanke flater i tydelig lys. På ser etter flere. Uten egnet lys kan begge gi null. Åpne Tusjguide for å følge hvert strøk. Legg hvitt på tørr farge til slutt. Bredden er omtrentlig ved 17 cm bildebredde.</p>}
     </>}
     {example && <button className="vaseLink" onClick={example} title="Åpne et eksempel uten å endre bildet ditt"><BookOpen size={16}/>Oransje vase i blått lys</button>}
   </section>;
@@ -66,9 +66,9 @@ export function QuickStudy({scene:s,grey,toggle,open,change}:Props & {
     {s.illustration && !!s.challenge?.length &&
       <button className="exitStudy" aria-label="Avslutt øvelse" title="Tilbake til frie farger"
         onClick={()=>change({challenge:[]})}>{s.challenge.join(' + ')} ×</button>}
-    <button aria-pressed={grey} onClick={toggle} aria-label="Gråtoner" title="Sammenlign lys og mørke uten farge">
-      <Contrast size={15}/>{grey?'Vis farger':'Gråtoner'}
+    <button aria-pressed={grey} onClick={toggle} title={grey?"Vis farger":"Sammenlign lys og mørke uten farge"}>
+      <Contrast size={15}/>Gråtoner
     </button>
-    <button onClick={open} className="openStudy"><BookOpen size={15}/>Se tutorial</button>
+    <button onClick={open} className="openStudy"><BookOpen size={15}/>Tusjguide</button>
   </div>;
 }

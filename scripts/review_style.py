@@ -11,14 +11,31 @@ def check_style_shortcut(page):
     scroll = sidebar.evaluate('el => el.scrollTop')
     button = lambda name: page.get_by_role('button', name=name, exact=True)
     try:
-        for width, height in [(320, 521), (320, 568), (390, 844)]:
+        for width, height in [(320, 521), (320, 568), (390, 844), (844, 390), (1440, 900)]:
             page.set_viewport_size({'width': width, 'height': height})
             sidebar.evaluate('el => el.scrollTop = 0')
+            page.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))')
+            # The canvas has a deliberate clipPath inside the original outline.
+            # Test the whole drawing frame for clipping by the toolbar or list.
+            paper = page.locator('.threeRoot')
+            bounds = paper.bounding_box()
+            button('Vis objektliste').click()
+            expect(page.get_by_label('Blender-objekt', exact=True)).to_be_in_viewport(ratio=.95)
+            expect(paper).to_be_in_viewport(ratio=.99)
+            expect(button('Tusjguide')).to_be_in_viewport(ratio=.95)
+            assert paper.bounding_box() == bounds, 'Opening the object list moved the drawing'
+            if width == 1440:
+                button('Skjul objektliste').click()
+                continue
             button('Stil og lys').click()
+            expect(page.locator('.objectChips')).to_have_count(0)
             expect(button('Tusj')).to_be_focused()
             expect(button('Tusj')).to_be_in_viewport(ratio=.95)
             expect(button('Dør på gløtt')).to_be_in_viewport(ratio=.95)
             expect(page.get_by_label('Døråpning', exact=True)).to_be_in_viewport(ratio=.95)
+            button('Til terning').click()
+            expect(page.get_by_label('Neste kast',exact=True)).to_be_focused()
+            expect(page.locator('.diceRow .fullButton')).to_be_in_viewport(ratio=.95)
     finally:
         page.set_viewport_size(viewport)
         sidebar.evaluate('(el, scroll) => { el.scrollTop = scroll }', scroll)
