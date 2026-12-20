@@ -1,3 +1,4 @@
+import { vaseStudy } from './vase';
 import type { Profile } from '../calibration/profile';
 import { useMemo, useRef, useState } from 'react';
 import type { SceneObjectId, SceneSettings } from '../../scene/types';
@@ -20,26 +21,48 @@ function choose(recipes: Recipe[], target: Target | null) {
     ?? largest(recipes);
 }
 
-export function useMarkerGuide(s: SceneSettings, url: string | null, profile?: Profile) {
+export function useMarkerGuide(room: SceneSettings, url: string | null, profile?: Profile) {
+  const [example, setExample] = useState<SceneSettings | null>(null);
+  const s = example ?? room;
   const [active, setActive] = useState(false);
+  const [preferred, prefer] = useState<'layers'|'nearest'>('layers');
+  const method = s.challenge?.length ? 'layers' : preferred;
+  function setMethod(value:'layers'|'nearest') {
+    if (value===method || s.challenge?.length) return;
+    prefer(value);
+    if (mode==='overlap') setMode('full');
+    // A different method can merge adjacent bands. Keep the selected
+    // spot, even when the same shadow now has a different step number.
+    if (plan && recipe && !point) {
+      for (let i=0;i<plan.ids.length;i++) {
+        if (plan.ids[i]===recipe.id && plan.zones[i]===step) {
+          setPoint({pixel:i,id:recipe.id});
+          break;
+        }
+      }
+    }
+  }
   const [target, setTarget] = useState<Target | null>(null);
+  const [point, setPoint] = useState<{pixel:number;id:number} | null>(null);
   const [index, setIndex] = useState(0);
   const [view, setView] = useState<View>('Trinn');
   const [mode, setMode] = useState<'full'|'progress'|'overlap'>('full');
   const last = useRef<{ url:string | null; surface:Target; scene:SceneSettings; profile?:Profile } | null>(null);
   const [result, setResult] = useState<Result>();
   // Neither navigating the recipe nor reducing the palette needs another GPU read.
-  const key = active ? JSON.stringify([url, s.stil, s.door, s.lights, s.mood, s.light, s.artistic, s.shadows,
+  const key = active ? JSON.stringify([url, s.stil, s.shot, s.challenge, s.white, s.door, s.lights, s.mood, s.light, s.artistic, s.shadows,
     s.contact, s.extraX, s.extraZ, s.meshOverrides, s.colorOverrides, s.materialOverrides]) : '';
   const frame = result?.key === key ? result.frame : undefined;
   const data = useMemo(() => frame ? analyse(frame, { ...s, illustration:true }) : null,
     [frame, s.objects]);
-  const plan = useMemo(() => data && planFor(data, s.markerLimit, profile), [data, s.markerLimit, profile]);
+  const plan = useMemo(() => data && planFor(data, s.markerLimit, profile, method), [data, s.markerLimit, profile, method]);
   const ink = useMemo(() => plan && renderInk(plan, s.ink), [plan, s.ink]);
   const recipe = plan && choose(plan.recipes, target);
-  const step = Math.min(index, (recipe?.steps.length ?? 1) - 1);
+  const step = point && plan && recipe && point.id===recipe.id && plan.ids[point.pixel]===point.id
+    ? plan.zones[point.pixel] : Math.min(index, (recipe?.steps.length ?? 1) - 1);
   function select(item: Target | null, zone = 0) {
     setTarget(item && { id:item.id, name:item.name, material:item.material, category:item.category });
+    setPoint(null);
     setIndex(zone);
     if (mode === 'overlap') setMode('full');
     if (view !== 'Tusjlag') setView('Trinn');
@@ -57,15 +80,26 @@ export function useMarkerGuide(s: SceneSettings, url: string | null, profile?: P
     }
     setActive(true);
   }
+  function showVase(cool:boolean) {
+    const scene = vaseStudy(cool);
+    setExample(example ? {...scene,markerLimit:example.markerLimit,ink:example.ink} : scene);
+    forget();
+    select({name:'Vase'});
+    setView('3D');
+    setMode('full');
+    setActive(true);
+  }
   function close() {
-    if (recipe) {
+    if (recipe && !example) {
       const {name, material, category} = recipe;
       last.current = { url, scene:s, profile, surface:{name,material,category} };
     }
+    setExample(null);
     setActive(false);
     setResult(undefined);
   }
   function go(i: number) {
+    setPoint(null);
     setIndex(i);
     if (view !== 'Tusjlag') setView('Trinn');
   }
@@ -74,12 +108,15 @@ export function useMarkerGuide(s: SceneSettings, url: string | null, profile?: P
     const pixel = Math.floor(y * plan.height) * plan.width + Math.floor(x * plan.width);
     const id = plan.ids[pixel];
     const hit = plan.recipes.find(r => r.id === id);
-    if (hit) select(hit, view === 'Tusjlag' ? plan.zones[pixel] : 0);
+    if (hit) {
+      select(hit, view === 'Trinn' ? 0 : plan.zones[pixel]);
+      if (view!=='Trinn') setPoint({pixel,id});
+    }
   }
   const overlap = (recipe && ink?.lessons.get(recipe.id)?.[step]?.overlap) || 0;
   const layerMode = mode === 'overlap' && !overlap ? 'full' : mode;
   return {
-    active, open, close, forget, ink, layerMode, setMode, target, select, pick, plan, recipe, step, go, view, setView,
+    method, setMethod, active, example, showVase, setExample, open, close, forget, ink, layerMode, setMode, target, select, pick, plan, recipe, step, go, view, setView,
     failed: frame === null || (plan && !recipe),
     pending: active && frame === undefined,
     receive: (frame: MarkerCapture | null) => setResult({ key, frame }),

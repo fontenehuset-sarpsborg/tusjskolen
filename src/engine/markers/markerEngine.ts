@@ -1,12 +1,22 @@
-import { calibratedPens, type Profile } from '../calibration/profile.ts';
+import { calibratedPens, sampleKey, type Profile } from '../calibration/profile.ts';
 import type { Difficulty, SceneSettings } from '../../scene/types';
 import type { MarkerCapture, MarkerSurface } from './capture';
 import type { Pen } from './honolulu';
 import { match } from './match.ts';
+import { challengeStops, usesWhite } from './challenge.ts';
+
+export type Method = 'layers' | 'nearest';
 
 type Step = {
   pen: Pen | null; count: number; label: string;
   target?: [number, number, number];
+  /** An exact stack on paper, independent of the number of ink colours. */
+  layers?: Pen[];
+  /** Cumulative colour after each dry layer, including the final preview. */
+  coats?: string[];
+  preview?: string;
+  /** Opaque white, applied after the colour dries. Paper has no pen or flag. */
+  white?: boolean;
 };
 export type Recipe = MarkerSurface & {
   steps: Step[];
@@ -16,6 +26,9 @@ export type Recipe = MarkerSurface & {
 };
 export type MarkerPlan = {
   profile?: Profile;
+  mode?: Method;
+  challenge?: boolean;
+  white?: boolean;
   width: number;
   height: number;
   ids: Uint32Array;
@@ -78,6 +91,19 @@ function group(hist: Uint32Array, max: number) {
   return { index, samples: centers.map(() => ({ r: 0, g: 0, b: 0, count: 0 })) };
 }
 
+// A challenge is already painted with a prescribed set of layered swatches.
+// Read those zones directly. Two stacks ending in the same pen can differ
+// greatly in value, and averaging across their edge would invent a third one.
+function closestStop(colors: number[], r: number, g: number, b: number) {
+  let best = Infinity, slot = 0;
+  for (let i = 0; i < colors.length; i++) {
+    const c = colors[i];
+    const error = (r-(c>>16))**2 + (g-((c>>8)&255))**2 + (b-(c&255))**2;
+    if (error < best) { best = error; slot = i; }
+  }
+  return slot;
+}
+
 export function analyse(capture: MarkerCapture, settings: SceneSettings) {
   const { width, height, rgba } = capture;
   const surfaces = capture.surfaces.slice();
@@ -85,6 +111,10 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
   if (sky) surfaces.push({ id: sky, name: 'Himmel', category: null, material: 'Bakgrunn' });
   const ids = capture.ids.slice();
   const light = new Uint8Array(ids.length);
+  const stops = challengeStops(settings);
+  const colors = stops.map(s => parseInt(s.hex.slice(1), 16));
+  const stack = colors.length ? new Uint8Array(ids.length) : undefined;
+  const highlights = !stack && usesWhite(settings) ? new Uint8Array(ids.length) : undefined;
   const contrast = surfaces.map(() => ({
     warm: new Uint32Array(16), cool: new Uint32Array(16), count: 0,
   }));
@@ -100,13 +130,20 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
     // Keep strongly coloured lights (especially yellows) distinct from bare paper.
     const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
     light[i] = Math.round(.21 * r + .60 * g + .09 * b + .10 * Math.min(r, g, b));
+    if (stack) {
+      stack[i] = closestStop(colors, r, g, b);
+      continue;
+    }
+    // The illustration shader reserves pure white for opaque finishing marks.
+    // Window stars, highlights left on bare paper and white backgrounds remain paper.
+    if (highlights && ids[i] !== sky && Math.min(r, g, b) >= 254) highlights[i] = 1;
     if (light[i] >= paper) continue;
     const stats = contrast[ids[i] - 1];
     stats.count++;
     if (r - b >= 40) stats.warm[light[i] >> 4]++;
     if (b - r >= 40) stats.cool[light[i] >> 4]++;
   }
-  const values = soften(soften(light, ids, 1, width), ids, width, height);
+  const values = stack ? light : soften(soften(light, ids, 1, width), ids, width, height);
   // A yellow beam and a blue shadow can have nearly identical brightness.
   // Separate them by up to one band each only when both cover real areas of
   // the same material slot. Keep the RGB targets and paper reserves intact.
@@ -116,7 +153,7 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
     return warm.some((n, k) => k > 0 && n + warm[k - 1] >= min && cool[k] + cool[k - 1] >= min);
   });
   const hist = surfaces.map(() => new Uint32Array(256));
-  for (let i = 0; i < ids.length; i++) if (ids[i]) {
+  if (!stack) for (let i = 0; i < ids.length; i++) if (ids[i]) {
     const slot = ids[i] - 1;
     // The sky is a clean wash. Smoothing it would erase tiny reserved stars.
     if (ids[i] === sky) values[i] = light[i];
@@ -124,6 +161,7 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
       const shift = Math.max(-16, Math.min(16, Math.round((rgba[i * 4] - rgba[i * 4 + 2]) / 5)));
       values[i] = Math.max(0, Math.min(paper - 1, values[i] + shift));
     }
+    if (highlights) values[i] = highlights[i] ? 255 : Math.min(254, values[i]);
     hist[slot][values[i]]++;
   }
   const groups = surfaces.map((surface, i) => {
@@ -133,18 +171,25 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
     const difficulty = Object.hasOwn(maxPens, level) ? level : 'Klassisk';
     const finish = (edit?.material !== undefined ? edit.material :
       category && settings.materialOverrides?.[category]) || material;
-    return { surface, difficulty, finish, white: 0, ...group(hist[i], maxPens[difficulty]) };
+    const bins = stack ? {index:new Uint8Array(0), samples:stops.map(() => ({r:0, g:0, b:0, count:0}))}
+      : group(hist[i], maxPens[difficulty]);
+    return { surface, difficulty, finish, white: 0, posca:0, ...bins };
   });
   const bands = new Uint8Array(ids.length);
   for (let i = 0; i < ids.length; i++) {
     if (!ids[i]) continue;
     const row = groups[ids[i] - 1];
-    if (values[i] >= paper) {
+    if (highlights?.[i]) {
+      bands[i] = 254;
+      row.posca++;
+      continue;
+    }
+    if (stack ? !stops[stack[i]].codes.length : values[i] >= paper) {
       bands[i] = 255;
       row.white++;
       continue;
     }
-    const j = bands[i] = row.index[values[i]];
+    const j = bands[i] = stack ? stack[i] : row.index[values[i]];
     const sample = row.samples[j];
     sample.r += rgba[i * 4];
     sample.g += rgba[i * 4 + 1];
@@ -158,23 +203,40 @@ export function analyse(capture: MarkerCapture, settings: SceneSettings) {
       s.b /= s.count;
     }
   }
-  return { width, height, ids, bands, groups, tones: values };
+  return { width, height, ids, bands, groups, tones:values, study:stack ? settings : undefined };
 }
 
 // Changing the budget reuses all GLB samples, even at a different zoom.
-export function planFor(data: ReturnType<typeof analyse>, limit: number, profile?: Profile): MarkerPlan {
+export function planFor(data: ReturnType<typeof analyse>, limit: number, profile?: Profile, method: Method = 'layers'): MarkerPlan {
   const { width, height, ids, bands, groups } = data;
   const recipes: Recipe[] = [], used = new Set<Pen>();
-  const pens = match(groups.map(g => g.samples.filter(s => s.count)), limit, calibratedPens(profile));
-  const indices = groups.map(({ surface, white, samples, difficulty, finish }, i) => {
+  const chart = calibratedPens(profile);
+  const mode = data.study ? 'layers' : method;
+  const stops = data.study && challengeStops(data.study, profile);
+  const chips = new Map(stops?.map(({codes,hex}) => {
+    const key = sampleKey(codes, false);
+    return [key,profile?.samples[key] ?? hex];
+  }));
+  const pens = stops ? [] : match(groups.map(g => g.samples.filter(s => s.count)), limit, chart, mode === 'nearest');
+  const indices = groups.map(({ surface, white, posca, samples, difficulty, finish }, i) => {
     const steps: Step[] = [];
     if (white) steps.push({ pen: null, label: 'Høylys', count: white });
     let count = white, k = 0;
-    const mapping = samples.map(s => {
+    const mapping = samples.map((s, slot) => {
       if (!s.count) return 0;
+      count += s.count;
+      if (stops) {
+        const {codes} = stops[slot];
+        const layers = codes.map(code => chart.find(p => p.code === code)!);
+        for (const p of layers) used.add(p);
+        const coats = codes.map((_,n) => chips.get(sampleKey(codes.slice(0,n+1),false))!);
+        const preview = coats[coats.length-1];
+        const label = new Set(codes).size > 1 ? 'To farger' : codes.length + ' lag';
+        steps.push({ pen:layers[layers.length-1], count:s.count, layers, coats, label, preview, target:[s.r,s.g,s.b] });
+        return steps.length - 1;
+      }
       const pen = pens[i][k++];
       used.add(pen);
-      count += s.count;
       if (steps.at(-1)?.pen !== pen) steps.push({ pen, label: '', count: 0 });
       const step = steps.at(-1)!;
       // Adjacent bands assigned the same pen share a weighted colour reference.
@@ -185,9 +247,14 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number, profile
       step.count += s.count;
       return steps.length - 1;
     });
+    if (posca) {
+      mapping[254] = steps.length;
+      steps.push({pen:null, white:true, count:posca, label:'Hvitt høylys'});
+      count += posca;
+    }
     if (count) {
       const inks = steps.filter(s => s.pen);
-      inks.forEach((s, j) => {
+      if (!stops) inks.forEach((s, j) => {
         if (s.target) for (let c = 0; c < 3; c++) s.target[c] /= s.count;
         s.label = j === 0 ? 'Grunnfarge' : j === inks.length - 1 ? 'Skygge' : j === 1 ? 'Mellomtone' : 'Halvskygge';
       });
@@ -200,5 +267,8 @@ export function planFor(data: ReturnType<typeof analyse>, limit: number, profile
     if (ids[i] && bands[i] !== 255) zones[i] = indices[ids[i] - 1][bands[i]];
   }
   recipes.sort((a, b) => a.name.localeCompare(b.name, 'nb', {numeric:true}) || b.count - a.count);
-  return { profile, width, height, ids, zones, tones: data.tones, recipes, pens: [...used].sort((a, b) => a.code.localeCompare(b.code)) };
+  const order = data.study?.challenge;
+  return { profile, width, height, ids, zones, tones:data.tones, recipes,
+    mode, challenge:!!stops, white:groups.some(g => g.posca > 0),
+    pens:[...used].sort((a, b) => order ? order.indexOf(a.code) - order.indexOf(b.code) : a.code.localeCompare(b.code)) };
 }

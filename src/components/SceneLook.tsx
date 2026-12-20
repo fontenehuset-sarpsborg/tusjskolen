@@ -40,7 +40,7 @@ export function SceneLook({ scene, live, change }: Props) {
         const Icon = icons[i];
         return <button key={mood} aria-pressed={scene.mood === mood}
           className={scene.mood === mood ? 'active' : ''}
-          onClick={() => change(moodSettings(mood))}>
+          onClick={() => change({...moodSettings(mood),shot:undefined})}>
           <Icon size={16} aria-hidden="true"/>{mood}
         </button>;
       })}

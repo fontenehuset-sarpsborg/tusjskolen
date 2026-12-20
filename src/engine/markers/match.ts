@@ -126,10 +126,14 @@ function ramp(row: Zone[], choices: number[], inks:Lab[], chart:readonly Pen[]):
   return pens;
 }
 
-export function match(rows: Sample[][], limit: number, chart:readonly Pen[] = honolulu): Pen[][] {
+export function match(rows: Sample[][], limit: number, chart:readonly Pen[] = honolulu, nearest = false): Pen[][] {
   const inks = chart.map(swatch);
   const zones = rows.map(row => row.map(s=>target(s,inks)));
   const choices = palette(zones.flat(), Math.max(3, Math.floor(limit) || 3), inks);
   if (choices.length < 12) keepMainColour(zones, choices, inks);
+  // In the single-pass exercise, match the observed colour in each lit
+  // field independently, without imposing a joint light-to-dark gradient.
+  if (nearest) return zones.map(row => row.map(zone =>
+    chart[choices.reduce((best, i) => zone.costs[i] < zone.costs[best] ? i : best)]));
   return zones.map(row => ramp(row, choices, inks, chart));
 }

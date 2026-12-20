@@ -1,0 +1,41 @@
+.practice{display:grid;gap:7px;min-width:0;margin:9px 0 17px}
+.practice>div{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.5fr) auto;align-items:center;gap:4px}
+.practice>div:not(:has(button)) select{grid-column:2/-1}
+.practice label{color:#e6dfe6;font-size:12px}
+.practice select,.practice button,.controls .lightHue select{min-width:0;width:100%;font-size:12px;min-height:35px;border:1px solid #534c60;border-radius:8px;background:#2b2b37;color:#f5eef4;padding:4px}
+.practice button{width:35px;display:grid;place-items:center;color:#f7cbe1}
+.practice p{color:#ded6e1;line-height:1.45;font-size:12px;margin:0}
+.practice p b{color:#f3cadf}
+.practice button:hover,.quickStudy button:hover{border-color:#e9bfd6}
+.controls .lightHue{display:flex;align-items:center;gap:5px}
+.controls .lightHue select{flex:1;width:0}
+.lightHue i{width:16px;height:16px;border-radius:50%;border:1px solid #ffffff55}
+.quickStudy{display:flex;justify-content:center;align-items:center;gap:6px}
+.quickStudy button{display:flex;align-items:center;gap:5px;min-height:34px;font-size:12px}
+.quickStudy .openStudy,.quickStudy [aria-pressed=true]{color:#ffe1f1;background:#493748;border-color:#bc92ad}
+.quickStudy .exitStudy{font-variant-numeric:tabular-nums}
+.stage.greyStudy .threeRoot{filter:grayscale(1)}
+@media(max-width:760px),(max-height:500px){
+  .quickStudy button{font-size:11px;padding:4px 6px;min-height:30px;gap:4px}
+  .v6Controls:has(.quickStudy){gap:5px}
+  .v6Controls:has(.quickStudy .exitStudy) .sourceLabel,.v6Controls:has(button+.quickStudy) .sourceLabel{display:none}
+}
+@media(max-width:355px),(max-height:500px) and (max-width:625px){
+  .quickStudy button svg{display:none}
+  .quickStudy{gap:3px}
+  .quickStudy button{font-size:11px;padding:3px 5px}
+  .v6Controls:has(.quickStudy) .sourceLabel{font-size:10px}
+}
+@media(max-height:500px) and (min-width:480px) and (max-width:720px){
+  .practice>div{grid-template-columns:minmax(0,1fr) auto;gap:3px}
+  .practice label{grid-column:1/-1}
+  .practice>div:not(:has(button)) select{grid-column:1/-1}
+}
+.practice button.vaseLink{display:flex;justify-content:center;gap:6px;width:100%;background:#323242;color:#f1e5f3;margin-top:3px}
+.practice .restoreShadow{width:auto}
+.vaseStudy{display:grid;gap:6px;background:#2d2e40;border-radius:9px;border:1px solid #505579;padding:10px;font-size:12px}
+.vaseStudy p{margin:0;line-height:1.45;color:#ded9eb}
+/* A short screen still needs one unobstructed row of buttons below the art. */
+@media(max-width:760px) and (orientation:portrait) and (max-height:690px){
+  .app:has(.threeRoot) .stage:has(.quickStudy) .modelPaper{width:min(100%,51dvh,calc((100dvh - 294px)*1.055))}
+}

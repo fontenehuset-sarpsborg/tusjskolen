@@ -1,0 +1,20 @@
+.rollOptions .rollSelects{display:grid;gap:9px;margin-top:11px}
+.rollSelects label{display:grid;align-items:center;grid-template-columns:35% minmax(0,1fr);font-size:14px}
+.rollSelects select{min-width:0;padding:7px 8px;font-size:15px;min-height:42px;background:#343441;border-radius:9px;color:#f5ebf2;border:1px solid #686477}
+.rollSelects select:disabled{opacity:.65}
+.rollOptions .rollPresets{margin-bottom:10px}
+.rollOptions .rollPresets button{flex:1;padding:5px 3px;font-size:13px;background:#3f3848}
+.rollOptions .rollPresets button:nth-child(2){flex:1.25}
+.rollOptions .rollPresets button:hover{background:#534259}
+@media(max-height:490px) and (min-width:480px){
+  .dicePanel .rollOptions{width:min(550px,calc(100vw - 24px))}
+  .dicePanel .rollOptions>div{padding:11px 13px;display:grid;grid-template-columns:2fr 1fr;column-gap:8px;align-items:center}
+  .rollOptions>div>:is(strong,.rollChecks,.rollSelects,small){grid-column:1/-1}
+  .rollOptions .rollChecks{grid-template-columns:1fr .85fr 1.2fr .85fr;margin:9px 0}
+  .rollOptions .rollChecks label{padding:6px;font-size:13px;gap:5px}
+  .rollOptions .rollSelects{grid-template-columns:1fr 1fr;margin:0}
+  .rollSelects label{grid-template-columns:1fr;gap:4px;font-size:13px}
+  .rollOptions .rollPresets{margin:0}
+  .rollOptions .rollPresets button{min-height:44px}
+  .dicePanel .rollOptions small{margin:7px 0;min-height:0}
+}

@@ -26,6 +26,11 @@ export function setupShadows(
 ) {
   renderer.shadowMap.type = T.PCFShadowMap;
   const sources = [lights.window, lights.table, lights.wall, lights.sky];
+  // In the hard sun study treat the curtain as translucent linen. The
+  // window frame and mullions then throw a readable silhouette across
+  // the whole room. Keep the cloth in all lamp, contact and pick passes.
+  const cloth = parts.filter(({name})=>/^Gardin(?:bånd)?(?:\.\d+)?$/i.test(name));
+  let translucent = false;
   const masks = parts.map(({ name, mesh }) => {
     const saved = mesh.layers.mask;
     mesh.layers.enable(WINDOW);
@@ -108,7 +113,15 @@ export function setupShadows(
   renderer.domElement.addEventListener('webglcontextlost', releaseMaps);
 
   return {
-    apply(quality: SceneSettings['shadows']) {
+    apply(quality: SceneSettings['shadows'], transmit = false) {
+      if (transmit !== translucent) {
+        for (const {mesh} of cloth) {
+          if (transmit) mesh.layers.disable(WINDOW);
+          else mesh.layers.enable(WINDOW);
+        }
+        sun.needsUpdate = sky.needsUpdate = true;
+        translucent = transmit;
+      }
       for (const { original, proxy } of ceiling) proxy.visible = !original.visible;
       let changed = false;
       for (let i = 0; i < parts.length; i++) {

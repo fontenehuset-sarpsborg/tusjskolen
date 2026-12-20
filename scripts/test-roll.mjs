@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moodSettings } from '../src/engine/lighting/presets.ts';
-import { anchors, colorsOnly, everything, toggleAnchor } from '../src/state/dice.ts';
+import { anchors, colorsOnly, defaultPlan, everything, loadPlan, toggleAnchor } from '../src/state/dice.ts';
+import { shotKinds } from '../src/engine/lighting/shots.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { editGroup, editMesh, rollScene, rollGroup, rollMesh, visibleColor } from '../src/state/edit.ts';
 import { separation, tone } from '../src/state/harmony.ts';
@@ -27,7 +28,7 @@ test('a full shuffle keeps the portrait clear, preserves details and uses the 72
     const colors = s.colorOverrides;
     assert.ok(['Bomull','Lin','Quilt'].includes(materials.blanket));
     assert.equal(materials.rabbit,'Pels');
-    assert.notEqual(s.mood,'Natt');
+    assert.ok(shotKinds.includes(s.shot));
     assert.equal(s.markerLimit,defaultScene.markerLimit);
     assert.equal(s.meshOverrides['Lukkede øyne'].color,null);
     assert.equal(s.meshOverrides['Skuff'].color,null);
@@ -188,10 +189,10 @@ test('a locked white quilt stays distinct from fur on scene, category and mesh t
   assert.notEqual(mesh.meshOverrides.Hode.color,group.colorOverrides.rabbit);
 });
 
-test('first throw changes only colours, retaining original material slots, techniques and custom light', () => {
+test('explicit colour-only throw changes only colours, retaining original material slots, techniques and custom light', () => {
   let before=editMesh(defaultScene,'Dyne • Fluffy',{material:'Silke',difficulty:'Avansert'});
   before={...before,lights:{...before.lights,extra:{...before.lights.extra,enabled:true}}};
-  const next=rollScene(before,names);
+  const next=rollScene(before,names,colorsOnly);
   assert.equal(next.mood,'Dagslys');
   assert.equal(next.lights,before.lights);
   assert.ok(next.colorOverrides.blanket);
@@ -234,7 +235,7 @@ test('all 16 option combinations leave excluded fields and protected parts alone
 test('no empty undo or new palette with every colour or all meshes locked', () => {
   const s=rollScene(defaultScene,names);
   const fixed={...s,objects:s.objects.map(o=>({...o,locked:{...locks,color:true}}))};
-  assert.equal(rollScene(fixed,names),fixed);
+  assert.equal(rollScene(fixed,names,colorsOnly),fixed);
   assert.equal(rollScene(fixed,names,everything).paletteHistory,s.paletteHistory);
   const held=toggleAnchor(s,names);
   assert.equal(rollScene(held,names,{...everything,lighting:false}),held);
@@ -327,4 +328,88 @@ test('the door follows the lighting setting, the drawing style never follows a r
   assert.notEqual(changed.mood,rolled.mood);
   assert.equal(changed.door,0);
   assert.equal(changed.stil,'Blåtime');
+});
+
+test('default casts vary light and offer occasional one- and two-pen studies without changing techniques', t => {
+  let seed=7242;
+  t.mock.method(Math,'random',()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296));
+  let s=defaultScene;
+  const kinds=new Set(), studies=[0,0,0], sets=new Set();
+  let distinctValues=0;
+  for(let i=0;i<130;i++) {
+    const next=rollScene(s,names);
+    assert.notEqual(next.shot,s.shot);
+    assert.notDeepEqual(next.lights,s.lights);
+    assert.equal(next.stil,s.stil);
+    assert.equal(next.materialOverrides,s.materialOverrides);
+    assert.deepEqual(next.objects.map(o=>o.difficulty),s.objects.map(o=>o.difficulty));
+    assert.equal(next.markerLimit,s.markerLimit);
+    assert.ok(next.colorOverrides.blanket);
+    const c=next.colorOverrides;
+    if(Math.abs(tone(c.blanket).L-tone(c.bed).L)>=.085) distinctValues++;
+    kinds.add(next.shot);
+    const study=next.challenge??[];
+    assert.ok(study.length<=2);
+    assert.equal(new Set(study).size,study.length);
+    assert.ok(study.every(code=>honolulu.some(p=>p.code===code)));
+    studies[study.length]++;
+    if (study.length) {
+      assert.ok(!s.challenge?.length);
+      assert.ok(!s.recentStudies?.some(prev=>prev.join(' ')===study.join(' ')));
+      assert.deepEqual(next.recentStudies.at(-1),study);
+      assert.ok(next.recentStudies.length<=4);
+      sets.add(study.join(' '));
+    }
+    s=next;
+  }
+  assert.deepEqual(kinds,new Set(shotKinds));
+  assert.ok(studies[0]>80 && studies[1]>=3 && studies[2]>=6,studies.join(' '));
+  assert.ok(sets.size>9);
+  assert.ok(distinctValues>93,'bed and quilt need contrast beyond hue');
+});
+
+test('fixed shot and pen count stay independent of locked fabric, colour-only and light-only throws', () => {
+  const name='Dyne • Fluffy', locked={color:'#485982',locked:true};
+  let s=editMesh(defaultScene,name,locked);
+  for(const shot of shotKinds) {
+    for(const practice of ['one','two','free']) {
+      s=rollScene(s,names,{...defaultPlan,shot,practice});
+      assert.equal(s.shot,shot);
+      assert.deepEqual(s.meshOverrides[name],locked);
+      assert.equal(s.challenge?.length??0,practice==='one'?1:practice==='two'?2:0);
+      const colors=rollScene(s,names,colorsOnly);
+      assert.equal(colors.lights,s.lights);
+      assert.equal(colors.challenge,s.challenge);
+      const lit=rollScene(s,names,{...defaultPlan,color:false});
+      assert.equal(lit.colorOverrides,s.colorOverrides);
+      assert.equal(lit.challenge,s.challenge);
+      assert.notEqual(lit.shot,shot);
+    }
+  }
+  const raw=rollScene({...s,illustration:false},names,{...defaultPlan,practice:'one'});
+  assert.ok(!raw.challenge?.length);
+  const off=rollScene({...s,shadows:'Av',shot:'Hovedlys'},names,{...defaultPlan,practice:'one'});
+  assert.ok(shotKinds.includes(off.shot) && off.shot!=='Slagskygge');
+  assert.equal(off.shadows,'Av');
+});
+
+test('existing dice preferences take precedence and corrupt storage falls back to the new standard', () => {
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  try {
+    let raw=null;
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>raw}});
+    assert.deepEqual(loadPlan(),defaultPlan);
+    raw=JSON.stringify(colorsOnly);
+    assert.deepEqual(loadPlan(),colorsOnly);
+    const plan={...defaultPlan,shot:'Tre lys',practice:'two'};
+    raw=JSON.stringify(plan);
+    assert.deepEqual(loadPlan(),plan);
+    raw=JSON.stringify({...colorsOnly,shot:'?',practice:'unknown'});
+    assert.deepEqual(loadPlan(),colorsOnly);
+    raw='{';
+    assert.deepEqual(loadPlan(),defaultPlan);
+  } finally {
+    if(original)Object.defineProperty(globalThis,'localStorage',original);
+    else delete globalThis.localStorage;
+  }
 });

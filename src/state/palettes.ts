@@ -60,7 +60,7 @@ function compose(s:SceneSettings, fixed:Fixed, previous:Tone[], current:Partial<
   const main=fixed.quilt ?? base;
   const root=main.chroma>.025 ? main.hue : hue;
   const accent=fixed.ribbon ? echoInk(accents,fixed.ribbon) :
-    matchTone(apart(accents,current.decor).filter(p=>!dark || p.L>=.71),
+    matchTone(apart(accents,current.decor),
       root+offset(),between(.655,.765),.12,present(main,fixed.rabbit),.16);
   const pop=fixed.ribbon ?? accent;
   const echo=()=>pick([root,pop.chroma>.025 ? pop.hue : root])+between(-28,28);
@@ -100,7 +100,7 @@ export function nextPalette(s:SceneSettings, meshes:readonly Surface[] = [],
   const candidate=()=>{
     const chosen=compose(s,fixed,previous,current,target);
     const colors=roles.map(role=>fixed[role]??ink(chosen[role]));
-    const [primary,frame,,,,accent]=colors;
+    const [primary,frame,pillow,,,accent]=colors;
     const title=colorName(primary)+' + '+colorName(accent).toLowerCase();
     const key=colors.map(c=>c.hex).join('/');
     // The duvet covers more of the drawing than either the bow or bed.
@@ -108,6 +108,11 @@ export function nextPalette(s:SceneSettings, meshes:readonly Surface[] = [],
     // remaining visible fields over the impossible task of changing a lock.
     let penalty=0;
     if (target===undefined) {
+      // Keep the main shapes distinct by lightness too. Hue alone can
+      // disappear in one-ink studies and for people with colour blindness.
+      const near=(a:Tone,b:Tone,step:number)=>Math.max(0,step-Math.abs(a.L-b.L));
+      penalty+=5*(near(primary,accent,.11)+near(primary,frame,.11)+near(primary,pillow,.10)
+        +near(frame,pillow,.085)+near(frame,accent,.08));
       const big=key.slice(0,key.lastIndexOf('/'));
       if (seen.some(k=>k.startsWith(big))) penalty+=100;
       if (title===s.paletteTitle) penalty+=4;
@@ -124,12 +129,4 @@ export function nextPalette(s:SceneSettings, meshes:readonly Surface[] = [],
     if (next.penalty<best.penalty) best=next;
   }
   return best;
-}
-
-export function lightingFor(quilt:Tone, accent:Tone) {
-  if (Math.min(quilt.L,accent.L)<.68) return pick(['Morgen','Dagslys']);
-  const contrast=separation(quilt,accent);
-  if (quilt.L>.73 && accent.L>.70 && contrast>.16)
-    return pick(['Morgen','Dagslys','Skumring','Julelys']);
-  return pick(['Dagslys','Dagslys','Morgen','Morgen','Skumring']);
 }

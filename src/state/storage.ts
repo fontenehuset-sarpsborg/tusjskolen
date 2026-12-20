@@ -1,3 +1,5 @@
+import { validChallenge, validRecent } from '../engine/markers/challenge.ts';
+import { shotKinds } from '../engine/lighting/shots.ts';
 import { normalizeInk } from '../engine/markers/ink.ts';
 import { preset, styles } from '../engine/lighting/presets.ts';
 import type { SceneSettings } from '../scene/types';
@@ -8,6 +10,13 @@ function parseScene(raw: string | null): SceneSettings {
     if (!raw) return defaultScene;
     const parsed = JSON.parse(raw) as Partial<SceneSettings>;
     if (!Array.isArray(parsed.objects)) return defaultScene;
+    if (parsed.shot && !shotKinds.includes(parsed.shot)) delete parsed.shot;
+    if (!validChallenge(parsed.challenge)) delete parsed.challenge;
+    if (!validRecent(parsed.recentStudies)) delete parsed.recentStudies;
+    if (parsed.white && !['Auto','På','Av'].includes(parsed.white)) delete parsed.white;
+    for (const src of Object.values(parsed.lights??{})) {
+      if (src?.tint!==undefined && !/^#[\da-f]{6}$/i.test(src.tint)) delete src.tint;
+    }
     return {
       ...defaultScene,
       lights: preset(parsed.mood ?? defaultScene.mood),

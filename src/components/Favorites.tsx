@@ -100,7 +100,7 @@ export function Favorites({scene,title,colors,change}: Props) {
           </div> : <>
             <button className="favoriteOpen" onClick={()=>restore(f)} aria-current={saved===f}>
               <strong>{f.title}{saved===f && <small> · I bruk</small>}</strong>
-              <small>{f.settings.stil} · {f.settings.mood}{f.settings.door > 0 && ' · Dør '+f.settings.door+'%'}</small>
+              <small>{f.settings.stil} · {f.settings.shot && f.settings.shot+' · '}{f.settings.mood}{f.settings.door > 0 && ' · Dør '+f.settings.door+'%'}</small>
               <small>{new Date(f.time).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}</small>
               <span>{f.colors.map((color,i)=><i key={i} style={{backgroundColor:color}}/>)}</span>
             </button>

@@ -4,9 +4,10 @@ import * as T from 'three';
 // The clear colour is still used in daylight, debug views and other GLBs.
 export function nightSky(scene:T.Scene, camera:T.OrthographicCamera) {
   const background = scene.background;
+  const studySky = new T.Color();
   let sky:T.CanvasTexture | undefined;
   let key = '';
-  function draw(color:T.Color) {
+  function draw(color:T.Color, ink?:string) {
     if (!sky) {
       const paper = document.createElement('canvas');
       paper.height = paper.width = 1024;
@@ -14,16 +15,17 @@ export function nightSky(scene:T.Scene, camera:T.OrthographicCamera) {
       sky.colorSpace = T.SRGBColorSpace;
       sky.matrixAutoUpdate = false;
     }
-    if (key === color.getHexString()) return;
-    key = color.getHexString();
+    const palette = ink ?? color.getHexString();
+    if (key === palette) return;
+    key = palette;
     const ctx = (sky.image as HTMLCanvasElement).getContext('2d')!;
     const wash = ctx.createLinearGradient(0, 183, 60, 536);
     wash.addColorStop(0, '#181f4b');
     wash.addColorStop(.63, color.clone().multiplyScalar(.69).getStyle());
     wash.addColorStop(1, color.clone().lerp(new T.Color(0x8bb8dc), .26).getStyle());
-    ctx.fillStyle = wash;
+    ctx.fillStyle = ink ?? wash;
     ctx.fillRect(0,0,1024,1024);
-    ctx.fillStyle = '#fff3ce';
+    ctx.fillStyle = ink ? '#fffdfa' : '#fff3ce';
     for (const [x,y,r] of [[93,344,2.6],[117,375,1.6],[171,402,2.5],[220,325,1.6],[201,435,1.8]]) {
       ctx.beginPath();
       ctx.arc(x,y,r,0,Math.PI*2);
@@ -39,10 +41,10 @@ export function nightSky(scene:T.Scene, camera:T.OrthographicCamera) {
     sky.needsUpdate = true;
   }
   return {
-    apply(enabled:boolean) {
-      scene.background = background;
+    apply(enabled:boolean, stops:{hex:string}[] = []) {
+      scene.background = stops.length ? studySky.set(stops[0].hex) : background;
       if (!enabled || !(background instanceof T.Color)) return;
-      draw(background);
+      draw(background, stops.at(-1)?.hex);
       const zoom = camera.zoom;
       const view = camera.view;
       const dx = view?.enabled ? view.offsetX / view.fullWidth : 0;

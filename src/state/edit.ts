@@ -6,10 +6,9 @@ import type {
   SceneObjectId,
 } from '../scene/types';
 import { detail, fixedDetailColor, roomStyle, type Room } from './roomStyle.ts';
-import { lightingFor, nextPalette, surfaceName, type Palette, type Surface } from './palettes.ts';
+import { nextPalette, surfaceName, type Palette, type Surface } from './palettes.ts';
 import { pick } from './harmony.ts';
-import { colorsOnly, type RollField, type RollPlan } from './dice.ts';
-import { moodSettings } from '../engine/lighting/presets.ts';
+import { colorsOnly, defaultPlan, rollLook, type RollField, type RollPlan } from './dice.ts';
 
 export const colorOptions = [
   '#ad7ca6',
@@ -137,26 +136,22 @@ const fields:RollField[]=['color','material','difficulty'];
 const nextLevel=(current?:ObjectSettings['difficulty'])=>
   pick((['Enkel','Klassisk','Avansert'] as const).filter(level=>level!==current));
 
-export function rollScene(s:SceneSettings, meshes:readonly Surface[] = [], plan:RollPlan=colorsOnly) {
-  const {chosen,title,history,primary,accent}=nextPalette({...s,keepLighting:!plan.lighting},meshes,
+export function rollScene(s:SceneSettings, meshes:readonly Surface[] = [], plan:RollPlan=defaultPlan) {
+  const look=rollLook(s,plan);
+  if (!plan.color && !plan.material && !plan.difficulty) return look;
+  const {chosen,title,history,primary}=nextPalette({...look,keepLighting:true},meshes,
     plan.color ? undefined : null);
   const names=meshes.map(surfaceName);
-  let next=s;
-  if (plan.color || plan.material || plan.difficulty) {
-    const room=roomStyle(chosen,{},primary);
-    next=s.objects.reduce((state,o)=>dress(state,o,names,chosen,room,plan),s);
-  }
-  const freshColor=plan.color && next!==s && (!names.length ?
+  const room=roomStyle(chosen,{},primary);
+  let next=s.objects.reduce((state,o)=>dress(state,o,names,chosen,room,plan),look);
+  const freshColor=plan.color && next!==look && (!names.length ?
     next.colorOverrides!==s.colorOverrides : names.some(name=>{
       const id=classifyBlenderObject(name);
       return id && changed(s,next,id,name,'color');
     }));
   if (freshColor) next={...next,paletteHistory:history,paletteTitle:title};
-  if (plan.lighting) {
-    let mood=lightingFor(primary,accent);
-    if (mood===s.mood) mood=mood==='Dagslys'?'Morgen':'Dagslys';
-    next={...next,...moodSettings(mood)};
-  }
+  // An incidental study must not change a completely locked drawing.
+  else if (next===look && !plan.lighting && plan.practice==='mix') return s;
   return next;
 }
 

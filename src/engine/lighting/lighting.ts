@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { hardWindow } from './shots.ts';
 import type { Part } from '../../scene/model';
 import type { SceneSettings } from '../../scene/types';
 import { windowAngle, type Source } from './presets.ts';
@@ -103,8 +104,12 @@ export function rig(
   lights.wall.distance = .7 * size;
   // Suggest warm reflected light along the pillow and the folds on the
   // near side of the duvet. Rapid falloff protects the far side and stand.
-  reflected.position.copy(lights.table.position).lerp(focus, .49)
+  const tableBounce = lights.table.position.clone().lerp(focus, .49)
     .addScaledVector(across, size * .083).addScaledVector(up, size * .022);
+  // A wall lamp shines mostly behind the headboard. Suggest its bounce
+  // on the rabbit and the top folds when used as the sole key light.
+  const wallBounce = lights.wall.position.clone().lerp(focus, .38)
+    .addScaledVector(across, size * .175).addScaledVector(bearing, size * .12);
   const gain = {
     ambient: .87, window: 4.25,
     table: .26 * size ** 1.5, wall: .122 * size ** 1.5,
@@ -130,10 +135,12 @@ export function rig(
 
   return {
     apply(s: SceneSettings) {
+      const hard = hardWindow(s);
       const angle = windowAngle(s.mood, s.lights.window.elevation);
       // Low morning light reaches the back wall. At night a sliver
       // reaches the pillow instead of duplicating the noon pattern.
-      const azimuth = s.mood === 'Morgen' ? .66 : s.mood === 'Natt' ? .15 : 0;
+      const azimuth = hard ? T.MathUtils.clamp(.088 + angle * .016, .2, .56)
+        : s.mood === 'Morgen' ? .66 : s.mood === 'Natt' ? .15 : 0;
       windowLight.position.copy(bearing).applyAxisAngle(up, azimuth);
       windowLight.position.y = Math.tan(T.MathUtils.degToRad(angle));
       windowLight.position.normalize().multiplyScalar(size * 1.6).add(focus);
@@ -144,23 +151,28 @@ export function rig(
         const cfg = s.lights[id];
         const l = lights[id];
         l.intensity = cfg.enabled ? cfg.power / 100 * gain[id] : 0;
-        l.color.copy(tint(cfg.kelvin));
+        if (cfg.tint && /^#[0-9a-f]{6}$/i.test(cfg.tint)) l.color.set(cfg.tint);
+        else l.color.copy(tint(cfg.kelvin));
       }
       const day = windowLight.intensity / gain.window;
       const table = lights.table.intensity / gain.table;
       const wall = lights.wall.intensity / gain.wall;
       sky.color.copy(windowLight.color);
-      sky.intensity = day * .44 * size ** sky.decay;
-      reflected.color.copy(lights.table.color);
-      reflected.intensity = table * .109 * size ** reflected.decay;
+      // Keep the directional beam strong in hard light. The diffuse sky
+      // and bounce would otherwise wash out the shape of the window bars.
+      sky.intensity = day * (hard ? .052 : .44) * size ** sky.decay;
+      const wallKey = s.shot==='Hovedlys' && !table && wall>0;
+      reflected.position.copy(wallKey ? wallBounce : tableBounce);
+      reflected.color.copy(wallKey ? lights.wall.color : lights.table.color);
+      reflected.intensity = (wallKey ? wall*.083 : table*.109) * size ** reflected.decay;
       lights.ambient.groundColor.copy(lights.ambient.color).multiply(ground);
       fill.color.copy(moon).lerp(paper, Math.min(1, lights.ambient.intensity));
-      fill.intensity = .19 + s.artistic * .006;
+      fill.intensity = (.19 + s.artistic * .006) * (hard ? .43 : 1);
       scene.environmentIntensity = .055 + day * .156 + (table + wall) * .036 + lights.ambient.intensity * .09;
       renderer.toneMappingExposure = .44 + s.light * .009;
       background.copy(night).lerp(windowLight.color, Math.min(1, day * .88));
       for (const update of shades) update();
-      shadows.apply(s.shadows);
+      shadows.apply(s.shadows,hard);
       contact.apply(s.illustration && s.shadows !== 'Av' ? s.contact / 100 : 0, s.shadows === 'Høy');
     },
     dispose() {

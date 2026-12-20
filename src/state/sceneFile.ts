@@ -1,3 +1,5 @@
+import { validChallenge, validRecent } from '../engine/markers/challenge.ts';
+import { shotKinds } from '../engine/lighting/shots.ts';
 import { defaultScene } from '../scene/defaults.ts';
 import type { SceneSettings } from '../scene/types';
 import { normalizeInk } from '../engine/markers/ink.ts';
@@ -43,6 +45,10 @@ export function readSceneFile(raw:string):SceneSettings {
   check(dictionary(s) && Array.isArray(s.objects) && s.objects.length===defaultScene.objects.length);
   check(category(s.selected) && moods.includes(s.mood));
   check(s.stil === undefined || styles.includes(s.stil));
+  check(s.shot===undefined || shotKinds.includes(s.shot));
+  check(s.challenge===undefined || validChallenge(s.challenge));
+  check(s.recentStudies===undefined || validRecent(s.recentStudies));
+  check(s.white===undefined || ['Auto','På','Av'].includes(s.white));
   check(s.door === undefined || number(s.door,0,100));
   check(typeof s.illustration==='boolean' && ['Av','Normal','Høy'].includes(s.shadows));
   check(number(s.light,0,100) && number(s.artistic,0,100) && number(s.contact,0,100));
@@ -52,7 +58,7 @@ export function readSceneFile(raw:string):SceneSettings {
     number(s.line.x,-25,25) && number(s.line.y,-25,25) && number(s.line.scale,60,140));
   for (const id of Object.keys(defaultScene.lights) as (keyof SceneSettings['lights'])[]) {
     const light=s.lights?.[id];
-    check(light && typeof light.enabled==='boolean' && number(light.kelvin,2000,11000) &&
+    check(light && (light.tint===undefined || color(light.tint)) && typeof light.enabled==='boolean' && number(light.kelvin,2000,11000) &&
       number(light.power,0,200) && (light.elevation===undefined || number(light.elevation,5,65)));
   }
   for (const o of s.objects) {
@@ -85,6 +91,10 @@ export function readSceneFile(raw:string):SceneSettings {
     objects:defaultScene.objects.map(o=>objects.find(item=>item.id===o.id)!),
     meshOverrides:meshOverrides??{},colorOverrides:colorOverrides??{},selected,mood,light,
     artistic,markerLimit,ink:normalizeInk(ink),detail,
+    ...(s.shot && {shot:s.shot}),
+    ...(s.challenge && {challenge:s.challenge}),
+    ...(s.recentStudies && {recentStudies:s.recentStudies}),
+    ...(s.white && {white:s.white}),
     ...(materialOverrides && {materialOverrides}),
     ...(paletteTitle!==undefined && {paletteTitle}),
     ...(paletteHistory && {paletteHistory}),

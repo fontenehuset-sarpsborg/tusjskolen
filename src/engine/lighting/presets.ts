@@ -15,7 +15,7 @@ export const labels = {
 export type Source = keyof typeof labels;
 export type Lights = Record<
   Source,
-  { enabled: boolean; power: number; kelvin: number; elevation?: number }
+  { enabled: boolean; power: number; kelvin: number; elevation?: number; tint?: string }
 >;
 // Older locally saved presets have no elevation field.
 export function windowAngle(mood: string, degrees?: number) {

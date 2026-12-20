@@ -1,7 +1,13 @@
+import { colorName, tone } from '../state/harmony';
 import { useId, useState } from 'react';
 import type { SceneSettings } from '../scene/types';
 import { defaultScene } from '../scene/defaults';
 import { labels, windowAngle, type Source } from '../engine/lighting/presets';
+
+const lightColors:Record<string,string> = {
+  '#76beff':'Isblå', '#639aff':'Blå', '#885aff':'Fiolett', '#ff68a6':'Rosa',
+  '#ff9573':'Korall', '#ffb457':'Gyllen', '#ffe578':'Gul', '#4edfcf':'Turkis',
+};
 
 export function Controls({
   scene: s,
@@ -149,8 +155,18 @@ export function Controls({
           </div>
           {slider('Intensitet', light.power, 0, 200, 1,
             (power) => setLight({ power }), '%', statusId)}
+          <label className="lightHue">
+            Fargetone
+            {light.tint && <i aria-hidden="true" style={{background:light.tint}}/>}
+            <select value={light.tint??''} aria-label="Fargetone" onChange={e=>setLight({tint:e.target.value || undefined})}>
+              <option value="">Temperatur</option>
+              {light.tint && !lightColors[light.tint] && <option value={light.tint}>{colorName(tone(light.tint))} · valgt</option>}
+              {Object.entries(lightColors).map(([hex,name])=><option key={hex} value={hex}>{name}</option>)}
+            </select>
+          </label>
+          {light.tint && <small>Juster temperaturen for å fjerne fargetonen.</small>}
           {slider('Temperatur', light.kelvin, 2000, 11000, 100,
-            (kelvin) => setLight({ kelvin }), ' K', statusId)}
+            (kelvin) => setLight({ kelvin, tint:undefined }), ' K', statusId)}
           {id === 'window' &&
             slider('Lysvinkel', windowAngle(s.mood, light.elevation), 5, 65, 1,
               (elevation) => setLight({ elevation }), '°', statusId)}
@@ -165,7 +181,7 @@ export function Controls({
         </div>
         <label>
           Skygger{' '}
-          <select
+          <select aria-label="Skygger"
             value={s.shadows}
             onChange={(e) =>
               change({ shadows: e.target.value as SceneSettings['shadows'] })

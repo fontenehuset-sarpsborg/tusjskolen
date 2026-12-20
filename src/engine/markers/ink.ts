@@ -14,7 +14,7 @@ export type InkPreview = {
 export type { Lesson };
 
 type RGB = [number, number, number];
-type Range = { low: number; high: number; center: number; pen: Pen | null; density: RGB; lum: number; repeat?: RGB };
+type Range = { low: number; high: number; center: number; pen: Pen | null; density: RGB; lum: number; white?: boolean; repeat?: RGB };
 type Edge = { width: number; returnStroke: boolean; caution: boolean; glaze?: boolean; mixture?: RGB };
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -43,8 +43,8 @@ function pigment(color?: string) {
 
 function rangesFor(plan: MarkerPlan) {
   const ranges: Range[][] = [];
-  for (const r of plan.recipes) ranges[r.id] = r.steps.map(({pen}) =>
-    ({ low:255, high:0, center:0, pen, ...pigment(pen?.hex) }));
+  for (const r of plan.recipes) ranges[r.id] = r.steps.map(({pen,white}) =>
+    ({ low:255, high:0, center:0, pen, white, ...pigment(pen?.hex) }));
   for (let i = 0; i < plan.ids.length; i++) {
     if (!plan.ids[i]) continue;
     const r = ranges[plan.ids[i]][plan.zones[i]], tone = plan.tones[i];
@@ -128,6 +128,11 @@ function firstDye(zone: Range, v: number, s: InkSettings, join = 0): RGB {
 // printable practice strip. Only neighbouring pens on this surface can mix.
 function colour(bands: Range[], edges: Edge[], s: InkSettings, v: number, j: number, through: number) {
   const zone = bands[j];
+  if (zone.white) {
+    if (through >= j) return 0xffffff;
+    const base = bands.find((b,i)=>b.pen && i<=through);
+    return base ? deposit(base.density,1,base.density,0) : sheet;
+  }
   if (!zone.pen) return sheet;
   const right = overlap(bands,edges,v,j);
   if (right) {
@@ -183,7 +188,8 @@ function strip(bands: Range[], edges: Edge[], s: InkSettings, j: number) {
 
 function lookup(r: Recipe, bands: Range[], s: InkSettings, through: number, profile?: Profile, lessons?: Map<number,Lesson[]>, joins?: Uint8Array) {
   const edges = bands.map((b,j) => edge(bands[j-1], b, r.finish, s));
-  const j = bands.length - 1, last = edges[j], target = r.steps[j].target;
+  const j = Math.max(0,bands.length - (bands.at(-1)?.white ? 2 : 1));
+  const last = edges[j], target = r.steps[j].target;
   if (last.width && !last.caution && target && !glossyFinish.test(r.finish))
     last.glaze = useUndercoat(bands[j-1], bands[j], target, s);
   // A jump in lighting can skip the entire join. In that case no pixel
@@ -230,7 +236,44 @@ function write(dst: Uint8ClampedArray, i: number, rgb: number) {
   dst[i+3] = 255;
 }
 
+// In the one-pass method each field gets its nearest chip, with no edge
+// blending. A challenge uses exactly the printed dry stack in each field.
+// Neither uses the ordinary ramp lookup, which indexes only by luminosity.
+function fixedInk(plan: MarkerPlan): InkPreview {
+  const settings:InkSettings = {passes:1, wet:false, softness:0};
+  const lessons = new Map<number,Lesson[]>();
+  const palette: number[][] = [];
+  for (const r of plan.recipes) {
+    const colors:number[] = palette[r.id] = [];
+    const rows = r.steps.map((step,j) => {
+      const lesson = explain(r,j,settings,{width:0,caution:false,returnStroke:false},false);
+      const codes = lesson.codes;
+      const hex = step.preview ?? step.pen?.hex ?? (step.white ? '#ffffff' : '#fffdfa');
+      colors.push(parseInt(hex.slice(1),16));
+      if (codes.length > 1) {
+        settings.passes = Math.max(settings.passes,codes.length) as InkSettings['passes'];
+        const measured = plan.profile?.samples[sampleKey(codes,false)];
+        if (measured) lesson.measured = measured;
+      }
+      // Discrete swatches show each coat, never a fictitious wet gradient.
+      if (step.pen) {
+        const strip = step.coats ?? [hex];
+        lesson.strip = Array.from({length:33}, (_, i)=>strip[Math.floor(i*strip.length/33)]);
+      }
+      return lesson;
+    });
+    lessons.set(r.id,rows);
+  }
+  const rgba = new Uint8ClampedArray(plan.ids.length*4);
+  for (let i=0; i<plan.ids.length; i++) {
+    const id = plan.ids[i];
+    if (id) write(rgba,4*i,palette[id][plan.zones[i]]);
+  }
+  return {settings,rgba,joins:new Uint8Array(plan.ids.length),lessons};
+}
+
 export function renderInk(plan: MarkerPlan, input: InkSettings): InkPreview {
+  if (plan.challenge || plan.mode === 'nearest') return fixedInk(plan);
   const settings = normalizeInk(input);
   const ranges = rangesFor(plan), lessons = new Map<number,Lesson[]>();
   const tables: Uint32Array[] = [];
@@ -253,8 +296,17 @@ export function renderInk(plan: MarkerPlan, input: InkSettings): InkPreview {
 // Rebuild only the selected surface. Never change the cached complete preview.
 export function throughStep(plan: MarkerPlan, ink: InkPreview, r: Recipe, step: number) {
   if (step >= r.steps.length - 1) return ink.rgba;
-  const table = lookup(r, rangesFor(plan)[r.id], ink.settings, step, plan.profile);
   const rgba = ink.rgba.slice();
+  if (plan.challenge || plan.mode === 'nearest') {
+    const pen = r.steps.find((s,i)=>s.pen && i<=step)?.pen;
+    const base = pen ? parseInt(pen.hex.slice(1),16) : sheet;
+    for (let i=0; i<plan.ids.length; i++) {
+      if (plan.ids[i] !== r.id || plan.zones[i] <= step) continue;
+      write(rgba,4*i,r.steps[plan.zones[i]].white ? base : sheet);
+    }
+    return rgba;
+  }
+  const table = lookup(r, rangesFor(plan)[r.id], ink.settings, step, plan.profile);
   for (let i = 0; i < plan.ids.length; i++) {
     if (plan.ids[i] === r.id) write(rgba, i*4, table[plan.tones[i]]);
   }

@@ -18,3 +18,10 @@ export function lab(r: number, g: number, b: number): Lab {
   const blue = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
   return { L, a, b: blue, chroma: Math.hypot(a, blue) };
 }
+
+// A blue-to-orange drawing cue for both the colour key and the lesson.
+// Near the neutral axis, avoid asking a student to distinguish a weak tint.
+export function warmth({a,b,chroma}: Lab) {
+  const axis = a * .5 + b * .86;
+  return chroma < .025 || Math.abs(axis) < .015 ? 'Nøytral' : axis > 0 ? 'Varm' : 'Kjølig';
+}

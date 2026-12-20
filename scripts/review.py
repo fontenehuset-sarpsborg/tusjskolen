@@ -9,6 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
+from review_practice import check_practice
 from review_style import check_art_style
 from review_mobile import check_panel_rotation
 
@@ -113,11 +114,11 @@ def recovery(page, button, settings):
         choose.value.set_files(dict(name='room.json',mimeType='application/json',buffer=raw))
     restore(b'{"objects":[]}')
     expect(page.locator('.sceneNotice')).to_contain_text('Kunne ikke lese scenen')
+    button('Lukk melding').click()
     assert settings() == initial
     restore(data)
     expect(page.locator('.sceneNotice')).to_contain_text('Rommet er åpnet')
     assert settings() == new
-    button('Lukk melding').click()
     button('Angre').click()
     assert settings() == initial
     print('PASS quota warning, retry, favorite, undo and validated JSON recovery')
@@ -180,6 +181,21 @@ def review(page):
     assert previous['mood'] == 'Dagslys' and previous['markerLimit'] == 18
     assert all(o['difficulty']=='Klassisk' for o in previous['objects'])
     cast = loc('.diceRow .fullButton')
+    expect(cast).to_have_text('Kast terningen')
+    cast.click()
+    page.wait_for_function('()=>JSON.parse(localStorage.getItem("tusjskolen-v01")).shot')
+    first = settings()
+    assert first['lights'] != previous['lights'] and first['paletteHistory']
+    assert first.get('materialOverrides') == previous.get('materialOverrides')
+    assert [o['difficulty'] for o in first['objects']] == [o['difficulty'] for o in previous['objects']]
+    button('Angre').click()
+    assert settings() == previous
+    button('Valg for terningen').click()
+    expect(loc('#roll-options').get_by_label('Lys',exact=True)).to_be_checked()
+    expect(loc('#roll-options').get_by_label('Utfordring')).to_have_value('mix')
+    button('Bare farger').click()
+    button('Ferdig').click()
+    print('PASS default roll combines lighting and colour. Exact undo and independent preferences')
     expect(cast).to_have_text('Nye farger')
     expect(loc('.anchorRow i')).to_have_count(5)
     for i in range(2):
@@ -251,6 +267,7 @@ def review(page):
     calibration(page,button)
     recovery(page,button,settings)
     check_art_style(page,settings,args.shots)
+    check_practice(page,settings)
     assert not errors, errors
     if not args.glb:
         print('SKIP private bedroom checks (pass --glb)')
@@ -438,7 +455,7 @@ def review(page):
         shot(mood)
     button('Dagslys').click()
     page.get_by_text('Lyskilder og skygger',exact=True).click()
-    shadow = loc('.controls select')
+    shadow = page.get_by_label('Skygger', exact=True)
     shadow.select_option('Av')
     shot('Uten-skygger')
     shadow.select_option('Normal')

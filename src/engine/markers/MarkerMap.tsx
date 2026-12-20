@@ -1,23 +1,25 @@
 import { useLayoutEffect, useRef } from 'react';
 import { illustrationClip } from '../lineart/frame';
 import type { Guide } from './useMarkerGuide';
-import { throughStep, type InkPreview } from './ink';
+import { throughStep, type InkPreview, type Lesson } from './ink';
 import type { MarkerPlan } from './markerEngine';
 
 function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number, step: number,
-  all: boolean, undercoat: boolean, overlap?: InkPreview) {
+  all: boolean, lesson?: Lesson, overlap?: InkPreview) {
   const { width, height, ids, recipes } = plan;
   const zones = overlap ? overlap.joins : plan.zones;
   const colors: number[][] = [];
   for (const r of recipes)
-    colors[r.id] = r.steps.map(s => s.pen ? parseInt(s.pen.hex.slice(1), 16) : 0xfffdfa);
+    colors[r.id] = r.steps.map(s => parseInt((s.preview ?? s.pen?.hex ?? '#fffdfa').slice(1), 16));
   const pixels = ctx.createImageData(width, height);
   const dst = pixels.data;
   // Draw the outline outwards so small highlights retain their true colour.
   const mask = new Uint8Array(ids.length);
+  const compact = ctx.canvas.clientWidth < 500;
   if (!all) {
-    const active = (p: number) => ids[p] === selected && (zones[p] === step || (undercoat && zones[p] === step+1));
-    const thickness = ctx.canvas.clientWidth < 500 ? 5 : 3;
+    const active = (p: number) => ids[p] === selected && (zones[p] === step ||
+      zones[p] === lesson?.highlight || (lesson?.undercoat && zones[p] === step+1));
+    const thickness = compact ? 5 : 3;
     for (let i = 0; i < ids.length; i++) {
       if (!active(i)) continue;
       mask[i] = 2;
@@ -31,15 +33,17 @@ function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number
   for (let i = 0, p = 0; i < ids.length; i++, p += 4) {
     const id = ids[i];
     if (!id) continue;
-    if (overlap && mask[i] === 2) {
-      dst[p] = overlap.rgba[p];
-      dst[p+1] = overlap.rgba[p+1];
-      dst[p+2] = overlap.rgba[p+2];
-      dst[p+3] = 255;
-      continue;
-    }
     let rgb = colors[id][mask[i] === 2 ? step : plan.zones[i]], alpha = 255;
-    if (!all && mask[i] !== 2) {
+    if (mask[i] === 2) {
+      if (overlap) rgb = (overlap.rgba[p] << 16) | (overlap.rgba[p+1] << 8) | overlap.rgba[p+2];
+      // Keep a visible cue even in greyscale. The hatch follows the page,
+      // never replaces the ink in the full picture or crosses a surface.
+      const stripe = (i % width + Math.floor(i / width)) % (compact ? 28 : 18);
+      if (stripe < (compact ? 4 : 2)) {
+        const light = (rgb >> 16) + 2 * ((rgb >> 8) & 255) + (rgb & 255);
+        rgb = ((rgb & 0xfefefe) >>> 1) + (light > 520 ? 0x10101b : 0x7f7f7f);
+      }
+    } else if (!all) {
       if (mask[i] === 1) {
         rgb = 0x92237a;
       } else if (id === selected) {
@@ -70,8 +74,8 @@ export function MarkerMap({ guide }: { guide: Guide }) {
       ctx.putImageData(pixels, 0, 0);
       return;
     }
-    const undercoat = view === 'Trinn' && !!ink?.lessons.get(recipe.id)?.[step].undercoat;
-    const draw = () => paint(ctx, plan, recipe.id, step, view === 'Alle tusjer', undercoat,
+    const lesson = view === 'Trinn' ? ink?.lessons.get(recipe.id)?.[step] : undefined;
+    const draw = () => paint(ctx, plan, recipe.id, step, view === 'Alle tusjer', lesson,
       view === 'Tusjlag' && ink ? ink : undefined);
     draw();
     let small = ctx.canvas.clientWidth < 500;

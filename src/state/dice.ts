@@ -1,20 +1,57 @@
 import type { SceneSettings } from '../scene/types';
+import { shotFor, shotKinds, type ShotKind } from '../engine/lighting/shots.ts';
+import { nextStudy } from '../engine/markers/challenge.ts';
+import { pick } from './harmony.ts';
 
 export type RollField = 'color' | 'material' | 'difficulty';
-export type RollPlan = Record<RollField | 'lighting',boolean>;
+export const practiceOptions = {
+  mix:'Av og til', one:'Én tusj', two:'To tusjer', free:'Ingen', keep:'Behold nåværende',
+};
+export type RollPlan = Record<RollField | 'lighting',boolean> & {
+  shot?: ShotKind;
+  practice?: keyof typeof practiceOptions;
+};
 export const colorsOnly: RollPlan = {color:true, material:false, difficulty:false, lighting:false};
-export const everything: RollPlan = {color:true, material:true, difficulty:true, lighting:true};
+export const defaultPlan: RollPlan = {...colorsOnly, lighting:true, practice:'mix'};
+export const everything: RollPlan = {...defaultPlan, material:true, difficulty:true};
 export const diceKey='tusjskolen-dice-v1';
 
 // Preferences belong to the tool. Undoing a drawing must not change the next throw.
 export function loadPlan(): RollPlan {
   try {
     const value=JSON.parse(localStorage.getItem(diceKey) ?? 'null');
-    const fields=Object.keys(colorsOnly) as (keyof RollPlan)[];
+    const fields=Object.keys(colorsOnly) as (RollField|'lighting')[];
     if (fields.every(k=>typeof value?.[k]==='boolean') && fields.some(k=>value[k]))
-      return {color:value.color, material:value.material, difficulty:value.difficulty, lighting:value.lighting};
+      return {
+        color:value.color, material:value.material, difficulty:value.difficulty, lighting:value.lighting,
+        ...(shotKinds.includes(value.shot) && {shot:value.shot}),
+        ...(typeof value.practice==='string' && Object.hasOwn(practiceOptions,value.practice) && {practice:value.practice}),
+      };
   } catch { /* Local storage may be disabled. */ }
-  return colorsOnly;
+  return defaultPlan;
+}
+
+// Pick the light first so the palette can adapt to night or a hard shadow.
+// Occasional studies last one roll. A free roll has a 1/3 chance of being
+// followed by a study, for an average of one study per four casts.
+export function rollLook(s:SceneSettings,plan:RollPlan) {
+  const practice=plan.color && s.illustration ? plan.practice : undefined;
+  let count=0;
+  if (practice==='mix' && !s.challenge?.length && Math.random()<1/3)
+    count=Math.random()<1/3 ? 1 : 2;
+  if (practice==='one') count=1;
+  if (practice==='two') count=2;
+  let next=s;
+  if (plan.lighting) {
+    // A single ink benefits more from a clean cast shadow than coloured gels.
+    const mono=count===1 || ((!practice || practice==='keep') && s.challenge?.length===1);
+    const choices=shotKinds.filter(k=>k!==s.shot && (s.shadows!=='Av' || k!=='Slagskygge'));
+    const studies=choices.filter(k=>k==='Hovedlys' || k==='Slagskygge');
+    next={...s,...shotFor(s,plan.shot ?? pick(mono && studies.length ? studies : choices))};
+  }
+  if (count===1 || count===2) return {...next,...nextStudy(count,next)};
+  if ((practice==='free' || practice==='mix') && s.challenge?.length) return {...next,challenge:[]};
+  return next;
 }
 
 export function sampleColors(scene:SceneSettings) {

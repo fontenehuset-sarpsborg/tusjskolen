@@ -6,6 +6,7 @@ export type MarkerSurface = {
   id: number;
   name: string;
   material: string;
+  baseHex?: string;
   category: Part['category'];
 };
 
@@ -86,7 +87,8 @@ export function captureMarkers(
         if (!id) {
           id = surfaces.length + 1;
           keys.set(key, id);
-          surfaces.push({ id, name, material, category });
+          const baseHex = slot instanceof T.MeshStandardMaterial ? '#'+slot.color.getHexString() : undefined;
+          surfaces.push({ id, name, material, category, baseHex });
         }
         const mask = new T.MeshBasicMaterial({
           color: new T.Color().setHex(id, T.LinearSRGBColorSpace),

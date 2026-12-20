@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { applyMaterials, editable } from '../src/engine/materials/apply.ts';
-import { preset, windowAngle } from '../src/engine/lighting/presets.ts';
+import { doorMood, moodSettings, preset, windowAngle } from '../src/engine/lighting/presets.ts';
+import { shotKinds, shotFor } from '../src/engine/lighting/shots.ts';
 import { doorLight, doorway } from '../src/engine/lighting/door.ts';
 import { rig } from '../src/engine/lighting/lighting.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
@@ -182,4 +183,94 @@ test('door slider reuses the depth map and restores face visibility and renderer
   projector.apply({...defaultScene,door:48,illustration:false});
   assert.equal(projector.uniforms.aperture.value.x,0);
   projector.dispose();
+});
+
+test('shot choices are repeatable as data and scoped to lights, including door and gel resets', () => {
+  let seed = 18463;
+  const random = Math.random;
+  Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  try {
+    for (const kind of shotKinds) {
+      const variants = new Set();
+      let s = { ...defaultScene, stil:'Blåtime', shadows:'Av' };
+      let doors = 0;
+      for (let i=0; i<100; i++) {
+        const original = structuredClone(s);
+        const patch = shotFor(s,kind);
+        assert.deepEqual(s,original);
+        assert.deepEqual(Object.keys(patch).sort(), ['door','lights','mood','shot']);
+        assert.equal(patch.shot,kind);
+        assert.notEqual(s.mood,patch.mood);
+        s = { ...s, ...patch };
+        variants.add(JSON.stringify(patch));
+        assert.equal(s.door > 0,s.mood === doorMood);
+        if (s.door) doors++;
+        const active = [s.lights.window,s.lights.table,s.lights.wall].filter(l => l.enabled);
+        if (kind === 'Tre lys' || kind === 'To lys') {
+          assert.equal(active.length,kind==='Tre lys' ? 3 : 2);
+          assert.equal(new Set(active.map(l=>l.tint)).size,active.length);
+          for (const light of active) assert.match(light.tint,/^#[0-9a-f]{6}$/i);
+        } else if (kind==='Hovedlys' && !s.door) assert.equal(active.length,1);
+        for (const l of Object.values(s.lights)) {
+          assert.ok(l.power > 0 && l.power <= 200);
+          assert.ok(l.kelvin >= 2000 && l.kelvin <= 11000);
+        }
+        const reset = { ...s, ...moodSettings('Dagslys') };
+        assert.equal(reset.door,0);
+        assert.deepEqual(reset.lights,defaultScene.lights);
+      }
+      assert.ok(variants.size >= 95);
+      if (kind==='Slagskygge' || kind==='Hovedlys') assert.ok(doors > 0 && doors < 60);
+    }
+  } finally { Math.random = random; }
+});
+
+test('a light gel affects only its own source and is removable without changing geometry', () => {
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-4,4,4,-4,.1,100);
+  const renderer = {
+    shadowMap:{}, domElement:new EventTarget(), extensions:{has:()=>false},
+    capabilities:{maxTextureSize:4096},
+  };
+  const setup = rig(scene, renderer, [], camera);
+  const s = {...defaultScene,...shotFor(defaultScene,'Tre lys')};
+  setup.apply(s);
+  const window = scene.children.find(l=>l.isDirectionalLight);
+  const [table,wall] = scene.children.filter(l=>l.isPointLight && l.castShadow);
+  const hex = l => '#'+l.color.getHexString();
+  assert.deepEqual([window,table,wall].map(hex),[s.lights.window,s.lights.table,s.lights.wall].map(l=>l.tint));
+  const normal = window.position.clone();
+  const custom = {...s.lights,table:{...s.lights.table,tint:'#76a5fa'}};
+  setup.apply({...s,lights:custom});
+  assert.deepEqual([window,table,wall].map(hex),[s.lights.window.tint,'#76a5fa',s.lights.wall.tint]);
+  assert.ok(normal.equals(window.position));
+  setup.apply({...s,lights:{...s.lights,table:{...s.lights.table,tint:undefined,kelvin:2000}}});
+  assert.equal(hex(table),'#ff812b');
+  setup.dispose();
+});
+
+test('hard sunlight transmits through curtain only for window shadows and resets without touching selection', () => {
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-4,4,4,-4,.1,100);
+  const renderer = {
+    shadowMap:{}, domElement:new EventTarget(), extensions:{has:()=>false},
+    capabilities:{maxTextureSize:4096},
+  };
+  const parts = ['Gardin.001','Vindussprosse','Gardinlist'].map(name=>part(name,new T.MeshStandardMaterial(),'curtain'));
+  const setup = rig(scene, renderer, parts, camera);
+  const sun = scene.children.find(l=>l.isDirectionalLight);
+  const table = scene.children.find(l=>l.isPointLight);
+  const hard = { ...defaultScene, illustration:false, shot:'Slagskygge' };
+  setup.apply(hard);
+  const visible = c => parts.map(p=>p.mesh.layers.test(c.layers));
+  assert.deepEqual(visible(camera),[true,true,true]);
+  assert.deepEqual(visible(sun.shadow.camera),[false,true,true]);
+  assert.deepEqual(visible(table.shadow.camera),[true,true,true]);
+  const pos = sun.position.clone();
+  setup.apply({...hard,door:5});
+  assert.ok(sun.position.equals(pos));
+  setup.apply({...hard,shot:undefined});
+  assert.deepEqual(visible(sun.shadow.camera),[true,true,true]);
+  setup.dispose();
+  assert.deepEqual(parts.map(p=>p.mesh.layers.mask),[1,1,1]);
 });

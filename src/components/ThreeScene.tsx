@@ -62,6 +62,20 @@ export default function ThreeScene({
   // Reframe only on a guide selection. Dragging or zooming manually must
   // still let the user look away from the active area.
   const {plan,recipe,step,view,layerMode,ink}=guide;
+  const originalView = useRef<{zoom:number;pan:{x:number;y:number}} | null>(null);
+  useLayoutEffect(()=>{
+    if (guide.example && plan && recipe && !originalView.current) {
+      originalView.current = {zoom:zoomRef.current, pan:pan.current};
+      zoomRef.current = 3.25;
+      pan.current = revealStep(plan,plan.zones,recipe.id,step,{x:0,y:0},zoomRef.current);
+    } else if (!guide.example && originalView.current) {
+      zoomRef.current=originalView.current.zoom;
+      pan.current=originalView.current.pan;
+      originalView.current=null;
+    } else return;
+    setZoom(zoomRef.current);
+    refresh.current();
+  },[guide.example,plan,recipe,step]);
   useLayoutEffect(()=>{
     if (!plan || !recipe || view==='3D' || view==='Alle tusjer') return;
     const zones=view==='Tusjlag' && layerMode==='overlap' && ink ? ink.joins : plan.zones;
@@ -77,6 +91,9 @@ export default function ThreeScene({
   }, [
     settings.illustration,
     settings.stil,
+    settings.shot,
+    settings.challenge,
+    settings.white,
     settings.door,
     settings.mood,
     settings.lights,

@@ -3,9 +3,12 @@ import { Dice5, Lock, SlidersHorizontal } from 'lucide-react';
 import type { SceneSettings } from '../scene/types';
 import type { BlenderMeshSelection } from './ThreeScene';
 import { allLocked, visibleColor } from '../state/edit';
-import { anchors, colorsOnly, diceKey, everything, loadPlan, toggleAnchor, type RollPlan } from '../state/dice';
+import { anchors, colorsOnly, defaultPlan, diceKey, everything, loadPlan, practiceOptions, toggleAnchor, type RollPlan } from '../state/dice';
 import { Favorites } from './Favorites';
 import { colorName, tone } from '../state/harmony';
+import { shotKinds, type ShotKind } from '../engine/lighting/shots';
+import { challengeStops } from '../engine/markers/challenge';
+import './roll.css';
 
 const options = [
   ['color','Farger','Nye farger'],
@@ -30,7 +33,9 @@ export function SceneDice({scene,meshes,disabled,roll,change}:Props) {
   const active=options.filter(([id])=>plan[id]);
   const action=active.length===0?'Velg hva som endres':active.length===1 ? active[0][2] :
     active.length===options.length?'Overrask meg':'Kast terningen';
-  const summary=active.map(([,label])=>label).join(' · ');
+  const codes=scene.illustration ? scene.challenge : undefined;
+  const study=codes?.length===1?'Én tusj':codes?.length===2?'To tusjer':'';
+  const summary=scene.shot ? scene.shot+' · '+scene.mood : study || active.map(([,label])=>label).join(' · ');
   const samples=anchors.map(({label,id,match})=>{
     const parts=meshes.filter(m=>match.test(m.name));
     const primary=parts.find(m=>m.name==='Hodegavl')??parts[0];
@@ -46,8 +51,15 @@ export function SceneDice({scene,meshes,disabled,roll,change}:Props) {
     return {label,hex,parts,held,partial,groupLock,info};
   });
   const ready=!disabled && meshes.length>0;
-  const title=ready ? colorName(tone(samples[0].hex))+' + '+colorName(tone(samples[1].hex)).toLowerCase()
+  const palette=ready ? colorName(tone(samples[0].hex))+' + '+colorName(tone(samples[1].hex)).toLowerCase()
     : 'Fargepalett';
+  const title=codes?.length ? codes.join(' + ') : palette;
+  // Favourites have five swatches. In a study show the actual progression
+  // from paper through the challenge inks instead of the underlying paints.
+  const stops=study ? challengeStops(scene) : [];
+  const savedColors=stops.length
+    ? samples.map((_,i)=>stops[Math.round(i*(stops.length-1)/(samples.length-1))].hex)
+    : samples.map(s=>s.hex);
 
   function configure(value:RollPlan) {
     setPlan(value);
@@ -64,7 +76,7 @@ export function SceneDice({scene,meshes,disabled,roll,change}:Props) {
   }
   return <section className="dicePanel" aria-label="Terning">
     <div className="paletteHeading">
-      <div className="sectionHead">Fargepalett</div>
+      <div className="sectionHead">{study || 'Fargepalett'}</div>
       <h2 aria-live="polite">{title}</h2>
     </div>
     <div className="diceRow">
@@ -75,8 +87,8 @@ export function SceneDice({scene,meshes,disabled,roll,change}:Props) {
         <SlidersHorizontal size={15}/>Valg
       </button>
     </div>
-    {ready && <Favorites scene={scene} title={title} colors={samples.map(s=>s.hex)} change={change}/>}
-    {active.length>1 && !open && <div className="rollSummary">{summary}</div>}
+    {ready && <Favorites scene={scene} title={title} colors={savedColors} change={change}/>}
+    {(active.length>1 || scene.shot || study) && !open && <div className="rollSummary" aria-live="polite">{summary}</div>}
     <dialog ref={dialog} className="rollOptions" id="roll-options" aria-labelledby="roll-heading"
       onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close();}}>
       <div>
@@ -87,21 +99,40 @@ export function SceneDice({scene,meshes,disabled,roll,change}:Props) {
             {label}
           </label>)}
         </div>
+        <div className="rollSelects">
+          <label>Lysstil
+            <select aria-label="Lysstil" value={plan.shot ?? ''} disabled={!plan.lighting} onChange={e=>
+              configure({...plan,shot:(e.target.value || undefined) as ShotKind|undefined})}>
+              <option value="">Varier</option>
+              {shotKinds.map(kind=><option key={kind}>{kind}</option>)}
+            </select>
+          </label>
+          <label>Utfordring
+            <select aria-label="Utfordring" value={plan.practice ?? 'keep'} disabled={!plan.color || !scene.illustration} onChange={e=>
+              configure({...plan,practice:e.target.value as RollPlan['practice']})}>
+              {Object.entries(practiceOptions).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+        <small aria-live="polite">{!active.length?'Velg minst én ting. Lukk for å bruke bare farger.':
+          !scene.illustration ? 'Gå tilbake til illustrasjonen for å øve med én eller to tusjer.' :
+          !plan.color ? 'Slå på Farger for å variere antall tusjer. Låste valg beholdes.' :
+          plan.practice==='mix' ? 'Omtrent hvert fjerde kast gir en øvelse med én eller to tusjer.' :
+          plan.practice==='one' ? 'Bruk samme tusj i flere lag. La papiret stå igjen der lyset treffer.' :
+          plan.practice==='two' ? 'Legg tusjene over hverandre for å lage en tredje tone.' :
+          plan.practice==='free' ? 'Neste kast bruker hele paletten. Tusjgrensen i guiden beholdes.' :
+          'Du beholder tusjene i en pågående øvelse.'}</small>
         <div className="rollPresets">
+          <button onClick={()=>configure(defaultPlan)}>Standard</button>
           <button onClick={()=>configure(colorsOnly)}>Bare farger</button>
           <button onClick={()=>configure(everything)}>Alt</button>
         </div>
-        <small aria-live="polite">{!active.length?'Velg minst én ting. Lukk for å bruke bare farger.':
-          plan.lighting && plan.difficulty ? 'Lys stiller lampene på nytt. Nivå endrer antall tusjer per flate.' :
-          plan.difficulty ? 'Nivå endrer hvor mange tusjer guiden foreslår per flate.' :
-          plan.lighting ? 'Lys velger en ny stemning og stiller lampene på nytt.' :
-          'Lys og nivå beholdes. Låste ting står i ro.'}</small>
         <button className="doneOptions" onClick={close}>{active.length?'Ferdig':'Bruk bare farger'}</button>
       </div>
     </dialog>
     {notice && <div role="status" className="rollNotice">{notice}</div>}
     {ready && <div className="rollResult">
-      <div className="holdHeading"><span><Lock size={12}/>Lås ved kast</span>
+      <div className="holdHeading"><span><Lock size={12}/>{study?'Lås grunnfarger':'Lås ved kast'}</span>
         <b>{title}</b>
       </div>
       <div className="anchorRow">

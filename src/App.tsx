@@ -1,3 +1,4 @@
+import { Practice, QuickStudy } from './components/Practice';
 import { SceneDice } from './components/SceneDice';
 import { Calibration, ProfileButton } from './components/calibration/Calibration';
 import { usePapers } from './state/usePapers';
@@ -5,7 +6,7 @@ import { useMarkerGuide } from './engine/markers/useMarkerGuide';
 import { GuideButton, GuidePanel, GuideToolbar } from './components/MarkerGuide';
 import { ObjectInspector, type Tab } from './components/ObjectInspector';
 import { AtelierHeader } from './components/AtelierHeader';
-import type { RollPlan } from './state/dice';
+import { loadPlan, type RollPlan } from './state/dice';
 import {Controls} from './components/Controls';
 import { SceneLook } from './components/SceneLook';
 import {rollMesh,rollGroup,rollScene as randomScene} from './state/edit';
@@ -61,8 +62,17 @@ function App() {
   const selected = useMemo(() => scene.objects.find((item) => item.id === scene.selected)!, [scene]);
   const modelActive=Boolean(modelUrl && !v6Images.length);
   const papers = usePapers();
+  const [grey,setGrey] = useState(false);
   const [measuring,setMeasuring] = useState(false);
   const guide=useMarkerGuide(scene,modelUrl,papers.profile);
+  const viewed = guide.example ? {...guide.example, line} :
+    guide.active&&!displayed.illustration ? {...displayed, illustration:true} : displayed;
+  function vaseExample() {
+    setInspector(false);
+    setAdvanced(false);
+    setCalibrate(false);
+    guide.showVase(true);
+  }
   const guideCodes = guide.recipe && guide.ink?.lessons.get(guide.recipe.id)?.[guide.step]?.codes;
   const paperButton = <ProfileButton book={papers} open={()=>setMeasuring(true)}/>;
   const loadError = !v6Images.length && !guide.active && bedroom.failed && <div className="modelMessage" role="alert">
@@ -154,7 +164,7 @@ function App() {
     const changed=update(s=>meshActive?rollMesh(s,meshActive.name,meshList,field):rollGroup(s,selected.id,meshList,field));
     if (!changed) setNotice('Ingen andre forslag');
   }
-  function rollScene(plan?:RollPlan){return update(s=>randomScene(s,meshList,plan))}
+  function rollScene(plan?:RollPlan){return update(s=>randomScene(s,meshList,plan??loadPlan()))}
   function undo(){
     const previous=history.at(-1);
     if (!previous) return;
@@ -176,6 +186,7 @@ function App() {
       if(measuring || e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]'))return;
       if(e.key==='Escape' && guide.active){guide.close();return;}
       if(e.key==='Escape' && inspector){setInspector(false);return;}
+      if(guide.example)return;
       if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
       const key=e.key.toLowerCase();
       if (key!=='z' && key!=='y') return;
@@ -185,7 +196,7 @@ function App() {
     }
     document.addEventListener('keydown',shortcuts);
     return ()=>document.removeEventListener('keydown',shortcuts);
-  },[history,future,inspector,scene,guide.active,measuring]);
+  },[history,future,inspector,scene,guide.active,guide.example,measuring]);
   async function importV6(e:ChangeEvent<HTMLInputElement>){
     const file=e.target.files?.[0];if(!file)return;
     if(file.size>30_000_000){window.alert('Filen er for stor (maks 30 MB).');return;}
@@ -196,13 +207,13 @@ function App() {
     setV6Images(matches);setV6Index(0);setV6Lineart(0);setMeshSelection(null);
     e.target.value='';
   }
-  function exportState(){const content=sceneFile(scene,key);const blob=new Blob([content],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='tusjskolen-scene.json';anchor.click();URL.revokeObjectURL(url);}
+  function exportState(){const content=sceneFile(guide.example ? viewed : scene,key);const blob=new Blob([content],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='tusjskolen-scene.json';anchor.click();URL.revokeObjectURL(url);}
   return <div className="app" onPointerDownCapture={e=>{
     rangeDrag.current=e.target instanceof HTMLInputElement && e.target.type==='range'?'started':'idle';
   }}>
     <input ref={v6Input} type="file" accept=".html,text/html" hidden onChange={importV6}/>
     <input ref={glbInput} type="file" accept=".glb,model/gltf-binary" hidden onChange={chooseGlb}/>
-    <AtelierHeader undo={history.length?undo:undefined} redo={future.length?redo:undefined}
+    <AtelierHeader undo={!guide.example && history.length?undo:undefined} redo={!guide.example && future.length?redo:undefined}
       importScene={importScene} notify={storage.setNotice}
       importModel={()=>glbInput.current?.click()} openReference={()=>v6Input.current?.click()} exportScene={exportState}/>
     {storage.unsaved && <div className="saveWarning" role="alert">
@@ -216,13 +227,16 @@ function App() {
     {measuring && <Calibration book={papers} initial={guideCodes || []} wet={scene.ink.wet} close={()=>setMeasuring(false)}/>}
     <main className="workspace">
       <aside ref={sidebar} className="sidebar">{!modelActive && loadError}{guide.active ?
-        <GuidePanel paperButton={paperButton} guide={guide} limit={scene.markerLimit} mood={scene.mood} line={line} changeInk={ink=>update(s=>({...s,ink}))} change={markerLimit=>update(s=>({...s,markerLimit}))}/> :
+        <GuidePanel paperButton={paperButton} guide={guide} limit={viewed.markerLimit} mood={viewed.mood} line={line} changeInk={ink=>guide.example ? guide.setExample({...guide.example,ink}) : update(s=>({...s,ink}))}
+          change={markerLimit=>guide.example ? guide.setExample({...guide.example,markerLimit}) : update(s=>({...s,markerLimit}))}/> :
         <>{!v6Images.length && <SceneDice scene={scene} meshes={meshList} roll={rollScene}
           disabled={bedroom.loading || (modelActive && !meshList.length)} change={next=>update(()=>next)}/>}
         {modelActive ? <GuideButton open={openGuide}/> : v6Images.length?<p>V6 viser et statisk bilde. Gå tilbake til 3D for å prøve nye farger.</p>:<p>{bedroom.loading?'Laster modellen …':'Åpne en GLB-fil for å lage en tusjguide med Ohuhu Honolulu 72.'}</p>}
         <SceneLook scene={scene} live={modelActive} change={applyControls}/>
-        <div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={displayed} change={applyControls} calibrate={calibrate} setCalibrate={setCalibrate}/>}<div className="sidebarGroup"><label htmlFor="markerLimit">Maks tusjer i guiden <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div>{paperButton}<div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
-      <section className="stage" onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · '+(scene.illustration ? scene.stil : 'Hele modellen'):bedroom.loading?'Åpner soverommet …':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}
+        {modelActive && scene.illustration && <Practice scene={scene} change={applyControls}
+          example={bedroom.isDefault && meshList.some(m=>m.name==='Vase') ? vaseExample : undefined}/>}
+        <div className="sidebarGroup"><label htmlFor="exposure">Lysstyrke <strong>{scene.light}%</strong></label><input type="range" min="0" max="100" id="exposure" value={scene.light} onChange={e=>update(s=>({...s,light:Number(e.target.value)}))}/></div><div className="sidebarGroup"><label htmlFor="fill">Løft mørke partier <strong>{scene.artistic}%</strong></label><input type="range" min="0" max="100" id="fill" value={scene.artistic} onChange={e=>update(s=>({...s,artistic:Number(e.target.value)}))}/></div>{modelActive&&<Controls scene={displayed} change={applyControls} calibrate={calibrate} setCalibrate={setCalibrate}/>}{!scene.challenge?.length && <div className="sidebarGroup"><label htmlFor="markerLimit">Maks tusjer i guiden <strong>{scene.markerLimit}</strong></label><input type="range" min="3" max="72" id="markerLimit" value={scene.markerLimit} onChange={e=>update(s=>({...s,markerLimit:Number(e.target.value)}))}/></div>}{paperButton}<div className="sideNote"><Sparkles size={16}/> <span>Lyset er en kunstnerisk tilnærming. Fargene på skjermen kan avvike fra tusj på papir.</span></div></>}</aside>
+      <section className={grey && !guide.active && !calibrate ? 'stage greyStudy' : 'stage'} onDragOver={e=>e.preventDefault()} onDrop={dropGlb}><div className="stageTop"><div><span className="dot"/> {v6Images.length?'V6 · eldre Blender-referanse (statisk)':guide.active?'Tusjguide · Trykk på en flate':modelActive?'Kaninens soverom · '+(scene.illustration ? scene.stil : 'Hele modellen'):bedroom.loading?'Åpner soverommet …':'Illustrativ skisse – åpne GLB fra Blender'}</div>{modelActive&&<div className="zoomHost" ref={setZoomHost}/>}
         {modelActive && !guide.active && <button className="lookJump" onClick={showLook}>
           <Sun size={15} aria-hidden="true"/>Stil og lys
         </button>}
@@ -235,7 +249,7 @@ function App() {
         const matches=meshList.filter(m=>m.category===o.id);
         return matches.length?<optgroup label={o.name} key={o.id}>{matches.map(m=><option key={m.name}>{m.name}</option>)}</optgroup>:null;
       })}</select>}{scene.objects.map(o=><button key={o.id} className={o.id===scene.selected?'selected':''} onClick={()=>{guide.forget();setMeshSelection(null);setScene(s=>({...s,selected:o.id}));setInspector(true)}}>{o.name}</button>)}</div>}
-      <div className="artWrap"><div className={modelActive || bedroom.loading?'paper modelPaper':'paper'}>{v6Images.length?<div className="v6Preview"><img src={v6Images[v6Index]} alt={'Sovekrok V6: '+v6Names[v6Index]}/>{v6Index<6&&<img className="v6Overlay" src={v6Images[13]} alt="" aria-hidden="true" style={{opacity:v6Lineart/100}}/>}</div>:modelUrl?<Suspense fallback={<Opening/>}><ThreeScene guide={guide} zoomHost={zoomHost} onObjects={setMeshList} onResult={bedroom.result} key={modelUrl} calibrate={calibrate} modelUrl={modelUrl} settings={guide.active&&!displayed.illustration?{...displayed,illustration:true}:displayed} onSelect={selectBlenderMesh}/></Suspense>:bedroom.loading?<Opening/>:<SceneIllustration scene={scene} onSelect={id=>{setMeshSelection(null);setScene(s=>({...s,selected:id}));setInspector(true);}} />}</div></div>
+      <div className="artWrap"><div className={modelActive || bedroom.loading?'paper modelPaper':'paper'}>{v6Images.length?<div className="v6Preview"><img src={v6Images[v6Index]} alt={'Sovekrok V6: '+v6Names[v6Index]}/>{v6Index<6&&<img className="v6Overlay" src={v6Images[13]} alt="" aria-hidden="true" style={{opacity:v6Lineart/100}}/>}</div>:modelUrl?<Suspense fallback={<Opening/>}><ThreeScene guide={guide} zoomHost={zoomHost} onObjects={setMeshList} onResult={bedroom.result} key={modelUrl} calibrate={calibrate} modelUrl={modelUrl} settings={viewed} onSelect={selectBlenderMesh}/></Suspense>:bedroom.loading?<Opening/>:<SceneIllustration scene={scene} onSelect={id=>{setMeshSelection(null);setScene(s=>({...s,selected:id}));setInspector(true);}} />}</div></div>
       {modelActive && <div className="v6Controls">{guide.active ? <GuideToolbar guide={guide}/> :
         !bedroom.checking && <>
           <b className="sourceLabel">{bedroom.isDefault ? 'Standard · '+bedroom.version : 'Lokal modell'}</b>
@@ -252,7 +266,7 @@ function App() {
               bedroom.switchSource(bedroom.isDefault);
             }}>{bedroom.isDefault ? 'Åpne lokal modell' : 'Til standardmodell'}</button>}
           {!bedroom.isDefault && <button onClick={()=>{prepareModel();void bedroom.remove();}}>Fjern lokal modell</button>}
-          <span className="editHint">Trykk i bildet for å redigere</span>
+          {!calibrate && <QuickStudy scene={scene} grey={grey} toggle={()=>setGrey(!grey)} open={openGuide} change={applyControls}/>}
         </>}
       </div>}
       {modelActive && loadError}

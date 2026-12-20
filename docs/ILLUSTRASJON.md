@@ -26,7 +26,7 @@ Velg **Tusj → Dør på gløtt**. På mobil tar **Stil og lys** deg til valgene
 | Blåtime | Prøv **Natt** og se hvor lyset går fra gyllent til blått. Bruk verdiforskjeller i de blå feltene til å skille gjenstandene. |
 | 3D | Studer hvor lyset treffer og se hvordan materialene reagerer før du forenkler bildet med tusjer. |
 
-**Døråpning** kan justeres fra 0 til 100 % uansett stemning. Velg for eksempel **Natt** først for å kombinere dørlyset med lampen. Hvis du velger en ny stemning, stilles åpningen til 48 % for **Dør på gløtt** og 0 % for de andre. Stil og grunnfarger beholdes. **Nye farger** lar stilen og lyset stå med standardvalgene for terningen.
+**Døråpning** kan justeres fra 0 til 100 % uansett stemning. Velg for eksempel **Natt** først for å kombinere dørlyset med lampen. Hvis du velger en ny stemning, stilles åpningen til 48 % for **Dør på gløtt** og 0 % for de andre. Stil og grunnfarger beholdes. Velg **Valg → Bare farger → Ferdig** hvis du vil beholde belysningen ved neste kast.
 
 **Tusjguide** bruker det valgte lyset og stilen. Den forsøker å beholde varme og kjølige felt på samme flate selv ved lik lyshet. Små lysområder får ekstra vekt i kjølige rom med få tusjer. Se etter trinnet **Papir** for de lyse stjernene i vinduet i mørke scener. Dette er en forenkling av motivet. Tusjvalg og overganger påvirkes av antall tusjer og papirprofil.
 
@@ -56,23 +56,55 @@ Lys, indirekte refleksjoner og temperaturer er kunstneriske tilnærminger. Fylll
 
 ## Kast terningen
 
-Trykk **Nye farger**. Finner du en dyne du liker, trykker du på **Dyne** under **Lås ved kast**. Kast en gang til for å prøve andre farger rundt den. Bruk **Angre** og **Gjør om** for å sammenligne de to forslagene. Du kan også bruke Ctrl eller Cmd + Z og legge til Shift for å gjøre om. På Windows virker Ctrl + Y også.
+Trykk **Kast terningen**. Finner du en dyne du liker, trykker du på **Dyne** under **Lås ved kast**. Kast en gang til for å prøve andre farger rundt den. Bruk **Angre** og **Gjør om** for å sammenligne de to forslagene. Du kan også bruke Ctrl eller Cmd + Z og legge til Shift for å gjøre om. På Windows virker Ctrl + Y også.
 
-Første gang er bare **Farger** valgt. Åpne **Valg** ved terningen og kryss av for det du vil variere. Valgene huskes i nettleseren, også når du angrer et kast.
+Standard er **Farger** og **Lys** med en og annen tusjøvelse. Tidligere lagrede valg beholdes. Velg **Valg → Standard → Ferdig** for å få den nye blandingen. Åpne **Valg** ved terningen og kryss av for det du vil variere. Valgene huskes i nettleseren, også når du angrer et kast.
 
 | Valg | Hva som kan endre seg |
 | --- | --- |
 | Farger | Nye kombinasjoner fra Ohuhu Honolulu 72. Dyna gir hovedfargen. Sløyfa gir en kontrast som går igjen i små detaljer. Med et begrenset sett og mange låser kan farger gjenta seg. |
-| Lys | En annen stemning med nye lampeinnstillinger. La dette være av hvis du har justert lyset selv. |
+| Lys | Et nytt lysoppsett og en ny stemning. La dette være av hvis du har justert lyset selv. |
 | Materialer | Forslag som passer til flaten, for eksempel ulike tekstiler på dyna. Noen flater har bare ett anbefalt materiale. |
 | Nivå | Hvor mange tusjer guiden kan foreslå per flate. Grensen for hele motivet beholdes. |
 
-- **Alt** gir knappen **Overrask meg**. **Bare farger** tar deg tilbake til standarden. Velg **Ferdig** og trykk på terningen når du vil prøve.
+- **Alt** gir knappen **Overrask meg**. **Bare farger** beholder lys, materialer, nivå og eventuell øvelse. Velg **Ferdig** og trykk på terningen når du vil prøve.
 - De fem fargeprøvene viser grunnfarger før belysning. Trykk for å låse eller låse opp. **Sløyfe** omfatter begge halvdelene og knuten. **Seng** omfatter begge gavlene. Stiplet ramme betyr at bare noen deler eller egenskaper er låst. En kategorilås endres i objektvinduet under **Alle**.
 - Vil du bare endre én ting, trykk på den i bildet og velg **Ny farge**, **Nytt materiale** eller **Nytt nivå** i riktig fane. **Fra siste kast** lar deg hente en av fargene fra det siste fargeforslaget for rommet.
 - Åpne **Tusjguide → Tusjlag** for å se hvor fargene kan overlappe og hvilke flater du kan spare som papir. Trykk på en tusjkode for å gå direkte til det trinnet.
 
 Guiden velger tusjer ut fra lys, skygger, aktiv papirprofil og tusjgrense. Kodene i et forslag kan derfor avvike fra grunnfargene i 3D. Prøv fargene på eget papir før du fyller store områder.
+
+### Finn en lyssetting du liker
+
+Bruk **Valg → Lysstil** for de neste kastene. Velg **Varier** eller ett fast oppsett. Med **Lysoppsett** i sidepanelet kan du prøve de samme mulighetene på bildet du allerede har. Den lille terningen ved siden av gir en ny variant med samme grunnfarger.
+
+| Lysoppsett | Hva du kan øve på |
+| --- | --- |
+| Mykt lys | Følg rundingen på dyne og pute med en myk skygge. |
+| Slagskygge | Følg én lyskant fra veggen over sengen. Se hvordan formen endrer seg når lyset treffer foldene. Velg minst Normal under Skygger. |
+| Hovedlys | Finn den lyseste flaten ved lampen eller i lyset fra døren. La resten av rommet få færre detaljer. |
+| To lys | Let etter varme og kjølige sider av samme gjenstand. |
+| Tre lys | Finn det tredje fargete lyset på veggen og ved hodegavlen. |
+
+**Gråtoner** viser kontrasten uten farge. Sammenlign særlig sløyfen, hodet og dyna. Trykk på samme knapp for å se fargene igjen. Rommet beholder fargene mens du sammenligner.
+
+### Øv med få tusjer
+
+Med **Valg → Utfordring → Av og til** er omtrent hvert fjerde standardkast en øvelse. Det kommer minst ett fritt kast mellom øvelsene. Velg **Én tusj** eller **To tusjer** for en hel serie. **Ingen** gir frie farger ved neste kast. Med **Behold nåværende** beholder du tusjene i øvelsen. Farger må være valgt for å trekke nye tusjer. Slå på illustrasjonsmodus for å øve.
+
+Med **Øvelse** i sidepanelet kan du prøve samme rom med færre tusjer. Velg **Se tutorial** og trykk på en flate. Følg kodene og skraveringen. Lyshet går fra mørkt ved 0 til lyst ved 100. Prøv en liten stripe på samme papir før du begynner.
+
+- **Én tusj**. La høylyset stå hvitt. Legg ett strøk over resten. La det tørke, og legg et nytt strøk bare i skyggen. Gi den mørkeste delen et tredje lag.
+- **To tusjer**. Prøv først den lyse tusjen alene og i to lag. Prøv den mørke alene. Legg så den mørke over den lyse på en egen prøve, og sammenlign med to lag av den mørke. Bruk pilene i guiden for å se rekkefølgen. Ulike flater trenger ulike deler av skalaen.
+- Trykk **×** ved tusjkoden under motivet for å avslutte. Grunnfarger og låser ligger fortsatt i rommet. **Angre** tar deg tilbake til forrige tilstand.
+
+### Lær hva lyset gjør med fargen
+
+Åpne **Oransje vase i blått lys** i V10. Bytt mellom **I dagslys** og **I blått lys**. Se på samme sted i vasen. Les navnet på grunnfargen, målfargen i lyset, temperaturen og lysheten. Prøv **Lag på lag** for rekkefølge og overlapp eller **Nærmeste farge** for én tusj per fargefelt. I en øvelse med én eller to tusjer følger du lagene. **Til atelieret** tar deg ut av eksemplet og tilbake til ditt eget utsnitt.
+
+En lyseblå tusj kan gi en kjølig refleks på hvitt papir. Over mørk oransje kan den gjøre fargen brunere. Spar derfor papiret der refleksen skal være. Bruk en smal overgang til den varme siden av vasen. Lyssetting og tusjblandinger er digitale anslag. Egne papirprøver kan endre oppskriften i guiden.
+
+**Hvit tusj** kan settes til **Auto**, **På** og **Av** i Tusj og Blåtime med frie farger. Auto vurderer lysoppsettet og ser etter korte reflekser på belyste kanter med kontrast. På gjør slike kanter tilgjengelige også i mykt lys. Bruk dekkende hvitt som Posca til slutt på tørr farge der guiden viser det. I øvelser med én eller to tusjer er alt hvitt bart papir.
 
 ## Favoritter og sikkerhetskopier
 
@@ -126,10 +158,10 @@ Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_te
 
 1. Velg en stemning. Prøv **Dagslys** på kaninens hode eller **Skumring** på dyna.
 2. Trykk på en flate og åpne **Teknikk**. **Enkel**, **Klassisk** og **Avansert** bruker inntil henholdsvis to, tre og fire tusjer per materialflate. Hvitt papir kommer i tillegg. Velg **Tusjguide**. Du kan også gå rett inn fra sidepanelet.
-3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Det lilla omrisset markerer feltet du skal arbeide med. Ligger feltet utenfor bildet, flyttes utsnittet automatisk ved valg. Zoomnivået beholdes. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
+3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Skravering og omriss markerer feltet du skal arbeide med. Ligger feltet utenfor bildet, flyttes utsnittet automatisk ved valg. Zoomnivået beholdes. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
 4. Spar markerte høylys. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Bruk det hvite papiret til høylys.
 5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av. Går du tilbake til guiden uten å endre rom eller papirprofil, fortsetter du på samme trinn i samme visning.
-6. Juster **Tusjgrense** fra 3 til 72 for hele bildet. I atelieret heter innstillingen **Maks tusjer i guiden**. Ved 3–11 tusjer forsøker guiden å bevare en fremtredende farge uten å miste for mye kontrast. Flere flater deler tusj, og noen trinn kan gå sammen. Prøv seks eller flere hvis en viktig detaljfarge mangler. Åpne **Finn fram** for å se hele tusjlisten. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
+6. Med frie farger kan du justere **Tusjgrense** fra 3 til 72 for hele bildet. I atelieret heter innstillingen **Maks tusjer i guiden**. Ved 3–11 tusjer forsøker guiden å bevare en fremtredende farge uten å miste for mye kontrast. Flere flater deler tusj, og noen trinn kan gå sammen. Prøv seks eller flere hvis en viktig detaljfarge mangler. Åpne **Finn fram** for å se hele tusjlisten. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
 7. Velg **Tusjlag** (**Lag** på smal skjerm). Trykk direkte i motivet for å finne trinnet for akkurat det stedet. Bruk **Til trinn** og pilene for å bygge opp den valgte flaten. Resten av motivet forblir ferdig. **Overlapp** viser med lilla omriss hvor to tusjer legges over hverandre. Knappen vises bare hvis trinnet inneholder slike områder. **Ferdig** viser hele resultatet.
 8. Velg for eksempel **Dyne • Fluffy · Bomull** og trykk **Last ned én øvelse**. Åpne HTML-filen i nettleseren og skriv ut på A4. Den viser originaltegningen i svart med plass til fargelegging, utsnitt med lilla markeringer og tusjkoder for flaten. Zoom og strekstyrke på skjermen påvirker ikke den store tegningen.
 9. **Last ned arbeidsark** gir en lokal HTML-fil med det ferdige motivet, en øvelse for valgt flate, tusjliste med avkryssing og rekkefølge for hver flate. Åpne filen i en nettleser og skriv ut med Ctrl+P eller Cmd+P. Arket inneholder et bilde av motivet og navn fra modellen. GLB-filen følger ikke med. Last ned på nytt etter endringer.

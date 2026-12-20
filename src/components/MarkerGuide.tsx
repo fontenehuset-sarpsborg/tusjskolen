@@ -1,15 +1,34 @@
+import { VaseStudy } from './VaseStudy';
 import type { SceneSettings } from '../scene/types';
 import { ArrowLeft, ArrowRight, Download, PenTool } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Guide } from '../engine/markers/useMarkerGuide';
-import { InkControls, MixingStrip } from './InkControls';
+import type { Recipe } from '../engine/markers/markerEngine';
+import { InkControls, LitColour, MixingStrip } from './InkControls';
 import { saveExercise, saveSheet } from '../engine/markers/sheet';
 import './markers.css';
 
 export function GuideButton({ open }: { open: () => void }) {
-  return <button className="guideOpen" aria-label="Tusjguide" title="Se tusjkoder og følg trinnene på papir" onClick={open}>
-    <PenTool size={16}/>Tusjguide<small>Se koder</small><ArrowRight size={15}/>
+  return <button className="guideOpen" aria-label="Tusjguide" title="Se tusjkoder og øv på papir" onClick={open}>
+    <PenTool size={16}/>Tusjguide<small>Se trinnene</small><ArrowRight size={15}/>
   </button>;
+}
+
+const codeFor = (s:Recipe['steps'][number]) => s.white ? 'Hvit' : s.pen?.code ?? 'Papir';
+const mixed = (s:Recipe['steps'][number]) => s.layers?.some(p=>p.code!==s.pen?.code);
+
+function GuideMethod({ guide }: { guide:Guide }) {
+  if (guide.plan?.challenge) {
+    const pens=guide.plan.pens;
+    return <div className="guideChallenge"><b>{pens.length===1 ? 'Én tusj' : 'To tusjer'}</b>
+      <span>{pens.map(p=>p.code).join(' + ')}</span></div>;
+  }
+  return <div className="guideMethod inkChoices" role="group" aria-label="Velg fremgangsmåte">
+    <button aria-pressed={guide.method==='layers'} onClick={()=>guide.setMethod('layers')}
+      title="Bygg opp lys og skygge med flere strøk">Lag på lag</button>
+    <button aria-pressed={guide.method==='nearest'} onClick={()=>guide.setMethod('nearest')}
+      title="Legg én tusj i hvert felt uten å blande">Nærmeste farge</button>
+  </div>;
 }
 
 export function GuideToolbar({ guide }: { guide: Guide }) {
@@ -37,6 +56,9 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
     const parent = panel.current?.parentElement;
     if (parent) {
       parent.scrollTop = 0;
+      // Start the vase comparison at its light switches, including on
+      // short phones where scrolling to the first code would hide both.
+      if (guide.example && view==='3D') return;
       const card = panel.current?.querySelector('.inkCard')?.getBoundingClientRect();
       if (card && card.bottom > parent.getBoundingClientRect().bottom)
         parent.scrollTop = card.bottom - parent.getBoundingClientRect().bottom + 10;
@@ -49,15 +71,21 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
       const code = el.querySelector('.instruction');
       if (code) {
         const area = sidebar.getBoundingClientRect(), card = code.getBoundingClientRect();
-        if (card.top < area.top || card.top + 80 > area.bottom)
-          sidebar.scrollTop += card.top - area.top - 7;
+        // On a phone, keep the pressed step and as much of its lesson as
+        // possible in view together. Arrow buttons stay above the panel.
+        const steps = el.querySelector('.guideSteps')!.getBoundingClientRect();
+        const top = document.activeElement.closest('.guideSteps') ? steps.top : card.top;
+        const offset = Math.min(top - area.top - 5, card.bottom - area.bottom + 6);
+        if (offset > 0 || top < area.top)
+          sidebar.scrollTop += top < area.top ? top - area.top - 5 : offset;
       }
     }
   }, [i,view]);
   const ready = Boolean(r);
   useLayoutEffect(() => {
     if (ready && document.activeElement === document.body) {
-      panel.current?.querySelector('select')?.focus({preventScroll:true});
+      const focus = guide.example ? '.vaseStudy [aria-pressed=true]' : 'select';
+      panel.current?.querySelector<HTMLElement>(focus)?.focus({preventScroll:true});
     }
   }, [ready]);
   if (!r || !plan || !ink) return <div ref={panel} role="status">
@@ -68,46 +96,56 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
   const lesson = ink.lessons.get(r.id)![i];
   const layers = view === 'Tusjlag';
   const previewHint = guide.layerMode === 'progress' ? 'Valgt flate til og med trinn ' + (i+1) + '.' :
-    guide.layerMode === 'overlap' ? 'Lilla omriss viser hvor fargene overlapper.' :
+    guide.layerMode === 'overlap' ? 'Skraveringen viser hvor strøkene overlapper.' :
     'Simulert på papir. Trykk i bildet for å velge trinn.';
-  const count = current.count + (lesson.undercoat ? r.steps[i+1].count : 0);
+  const count = current.count + (lesson.undercoat ? r.steps[i+1].count : 0) +
+    (lesson.highlight!==undefined ? r.steps[lesson.highlight].count : 0);
   const area = Math.round(100 * count / r.count) || '<1';
   const hint = layers ? previewHint : view === 'Trinn'
-    ? (pen ? 'Fargelegg' : 'Spar papiret') + ' innenfor lilla omriss · ' + area + ' %.'
-    : view === '3D' ? 'Du ser lyset i 3D. Velg Trinn for å fortsette.'
-    : 'Trykk på en flate i fargekartet for å se trinnene.';
+    ? (current.white ? 'Zoom inn på de små merkene' : 'Skravert felt') + ' · ' + area + ' % av flaten.'
+    : 'Trykk i bildet for å finne trinnet for akkurat det feltet.';
   return <div className="markerGuide" ref={panel}>
     <div className="guideTitle">Ohuhu Honolulu 72<span>Trykk på en flate i bildet</span></div>
+    <GuideMethod guide={guide}/>
+    {guide.example && <VaseStudy guide={guide}/>}
     <select aria-label="Velg flate" title="Velg flate med originalmateriale" value={r.id} onChange={e => guide.select(plan.recipes.find(v => v.id === +e.target.value)!)}>
       {plan.recipes.map(v => <option key={v.id} value={v.id}>{v.name}{v.material && ' · ' + v.material}</option>)}
     </select>
     <div className="guideMeta">{r.difficulty} · {r.finish || 'Original'}{r.finish && r.finish !== r.material && ' valgt'} · {mood}</div>
     <div role="group" aria-label="Oppskrift" className="guideSteps">
       {r.steps.map((s,j) => {
-        const code = s.pen?.code ?? 'Papir';
-        const label = `${j+1}. ${s.label} ${code}`;
+        const code = codeFor(s);
+        const label = `${j+1}. ${s.label} ${s.layers?.map(p=>p.code).join(', så ') || code}`;
         return <button key={j} title={label} aria-label={label}
           aria-pressed={(view === 'Trinn' || layers) && i === j} onClick={()=>guide.go(j)}>
-          <span>{j+1}<i style={{background:s.pen?.hex || '#fff'}}/></span>
+          <span>{j+1}<i style={{background:s.preview ?? s.pen?.hex ?? '#fff'}}/></span>
+          {mixed(s) && <small className="firstCoat">{s.layers![0].code} ↓</small>}
           <b>{code}</b>
+          {s.layers?.length && !mixed(s) ? <small>{s.layers.length} lag</small> : null}
         </button>;
       })}
     </div>
     <div className="instruction" aria-live="polite">
       <div className="inkCard">
-        <i style={{background:pen?.hex || '#fff'}}/>
+        <i style={{background:current.preview ?? pen?.hex ?? '#fff'}}/>
         <div><small>Trinn {i+1} av {r.steps.length} · {current.label}</small>
-          <b>{pen?.code ?? 'Papir'}</b>
-          <small>{pen ? 'Eldre kode ' + pen.old : 'Uten tusj'}</small>
+          {mixed(current) ? <>
+            <b>{lesson.codes.join(' → ')}</b>
+            <small>Eldre koder {current.layers!.map(p=>p.old).join(' → ')}</small>
+          </> : <>
+            <b>{codeFor(current)}</b>
+            <small>{pen ? 'Eldre kode ' + pen.old : current.white ? 'Dekkende tusj · Posca' : 'Uten tusj'}</small>
+          </>}
         </div>
       </div>
-      {layers && <MixingStrip lesson={lesson} />}
+      <LitColour base={plan.challenge ? undefined : r.baseHex} target={current.target}/>
+      {(layers || lesson.codes.length>1) && <MixingStrip lesson={lesson} coats={current.coats}/>}
       {pen && plan.profile && <small className="measuredNote">
         {plan.profile.samples[pen.code] ? 'Egen tusjprøve' : 'Digital tusjfarge'}
         {lesson.measured && <> · <i style={{background:lesson.measured}}/>Målt lagprøve</>}
       </small>}
       <p>{lesson.text}</p>
-      <small>{hint}</small>
+      <small className={view==='Trinn' || (layers && guide.layerMode==='overlap') ? 'zoneHint' : ''}>{hint}</small>
     </div>
     {layers && <InkControls guide={guide} change={changeInk}/>}
     <div className="budget">
@@ -115,8 +153,11 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
         <summary>Finn fram {plan.pens.length} {plan.pens.length===1 ? 'tusj' : 'tusjer'} til motivet</summary>
         <div className="penList">{plan.pens.map(p => <div key={p.code}><i style={{background:p.hex}}/><b>{p.code}</b><span>eldre {p.old}</span></div>)}</div>
       </details>
-      <label htmlFor="guideLimit">Tusjgrense <b>{limit}</b></label>
-      <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => change(+e.target.value)}/>
+      {plan.white && <p className="whitePen">I tillegg kan du bruke en hvit Posca til de markerte høylysene.</p>}
+      {!plan.challenge && <>
+        <label htmlFor="guideLimit">Tusjgrense <b>{limit}</b></label>
+        <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => change(+e.target.value)}/>
+      </>}
     </div>
     <button className="guideSave" title="Utskrivbart A4-ark med originalstrek og trinn for valgt flate"
       onClick={()=>setExerciseError(!saveExercise(plan,mood,line,ink,r))}>

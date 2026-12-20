@@ -90,3 +90,49 @@ test('automatic startup offers Tusj while preserving a returning user’s colors
   assert.equal(loadScene().stil,'Blåtime');
   assert.equal(loadScene().door,53);
 });
+
+test('study stacks and colour gels round-trip, reject unknown pens and leave older scenes valid',()=>{
+  const colors={...defaultScene.lights, window:{...defaultScene.lights.window,tint:'#42baff'}};
+  const room={...defaultScene,shot:'To lys',white:'Auto',challenge:['YR17','BV29'],recentStudies:[['G114'],['YR17','BV29']],lights:colors};
+  assert.deepEqual(readSceneFile(sceneFile(room)),room);
+  const saved=sceneFile(defaultScene);
+  assert.equal(readSceneFile(saved).challenge,undefined);
+  for (const invalid of [{challenge:['YR17','YR17']},{challenge:['0']},{challenge:['123']},
+    {challenge:['YR17','R28','BV29']},{challenge:'B115'},{recentStudies:['B115']},{recentStudies:[[]]},{white:'Ja'},{shot:'Studio'},
+    {lights:{...colors,window:{...colors.window,tint:'not a color'}}}])
+    assert.throws(()=>readSceneFile(sceneFile({...room,...invalid})));
+});
+
+test('digital exercise values remain separable in greyscale, white is always paper in a study',async t=>{
+  const {pickChallenge,challengeStops,usesWhite}=await import('../src/engine/markers/challenge.ts');
+  const {lab}=await import('../src/engine/markers/oklab.ts');
+  let seed=554;
+  t.mock.method(Math,'random',()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const variants=new Set();
+  for (let i=0;i<800;i++) {
+    const count=i%2+1;
+    const scene={...defaultScene,challenge:pickChallenge(count,defaultScene),white:'På'};
+    assert.equal(usesWhite(scene),false);
+    assert.equal(new Set(scene.challenge).size,count);
+    const stops=challengeStops(scene);
+    assert.equal(stops[0].codes.length,0);
+    assert.equal(stops.length,count===1?4:6);
+    const values=stops.map(({hex})=>{
+      const v=Number.parseInt(hex.slice(1),16);
+      return lab(v>>16,v>>8&255,v&255).L;
+    });
+    assert.ok(values.every((v,j)=>j===0||values[j-1]-v>=.04));
+    variants.add(scene.challenge.join('/'));
+  }
+  assert.ok(variants.size>45);
+});
+
+test('the vase lesson compares the same object under different light without editing the room',async()=>{
+  const {vaseStudy}=await import('../src/engine/markers/vase.ts');
+  const before=sceneFile(defaultScene), cool=vaseStudy(true), day=vaseStudy(false);
+  assert.deepEqual(day.meshOverrides,cool.meshOverrides);
+  assert.ok(cool.lights.extra.enabled && cool.lights.extra.tint);
+  assert.equal(day.lights.extra.enabled,false);
+  assert.equal(sceneFile(defaultScene),before);
+  assert.deepEqual(readSceneFile(sceneFile(cool)),cool);
+});

@@ -1,9 +1,10 @@
 import test from 'node:test';
+import { challengeStops } from '../src/engine/markers/challenge.ts';
 import assert from 'node:assert/strict';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { honolulu } from '../src/engine/markers/honolulu.ts';
 import { analyse, planFor } from '../src/engine/markers/markerEngine.ts';
-import { renderInk } from '../src/engine/markers/ink.ts';
+import { renderInk, throughStep } from '../src/engine/markers/ink.ts';
 
 function chart(colors) {
   const width = colors.length * 16, height = 16;
@@ -127,4 +128,122 @@ test('pinpoints of starlight stay bare paper in the sky and in the marker layers
   const ink = renderInk(plan, defaultScene.ink);
   assert.deepEqual([...ink.rgba.slice(star*4, star*4+4)], [255,253,250,255]);
   assert.match(ink.lessons.get(sky.id)[0].text, /stjerne/);
+});
+
+function stackChart(challenge) {
+  const scene = {...settings,challenge};
+  const stops = challengeStops(scene);
+  const frame = chart(stops.map(()=>0));
+  for (let i=0; i<frame.ids.length; i++) {
+    const {hex} = stops[Math.floor((i%frame.width)/16)];
+    const rgb = parseInt(hex.slice(1),16);
+    frame.rgba.set([rgb>>16,(rgb>>8)&255,rgb&255,255],4*i);
+  }
+  return {data:analyse(frame,scene),stops};
+}
+
+test('a dry challenge retains the exact layers in each region, even with one pen and no extra budget', () => {
+  for (const challenge of [['BV310'], ['YR17','B115']]) {
+    const {data,stops} = stackChart(challenge);
+    const plan = planFor(data,72,undefined,'nearest');
+    assert.equal(plan.challenge,true);
+    assert.equal(plan.mode,'layers');
+    assert.deepEqual(plan.pens.map(p=>p.code),challenge);
+    const ink = renderInk(plan,{passes:1,wet:true,softness:100});
+    const [r] = plan.recipes;
+    assert.equal(r.steps.length,stops.length);
+    assert.deepEqual(ink.lessons.get(r.id).map(l=>l.codes),stops.map(s=>s.codes));
+    for (const [index,{hex,codes}] of stops.entries()) {
+      const p = 8+16*index;
+      assert.equal(plan.zones[p],index);
+      assert.equal(r.steps[index].count,16*16);
+      assert.equal(r.steps[index].layers?.length??0,codes.length);
+      const rgb = parseInt(hex.slice(1),16);
+      assert.deepEqual([...ink.rgba.slice(4*p,4*p+4)],[rgb>>16,(rgb>>8)&255,rgb&255,255]);
+    }
+    assert.deepEqual(renderInk(plan,{passes:3,wet:false,softness:0}),ink);
+  }
+});
+
+test('dry challenge samples apply by exact order without remapping the scene zones', () => {
+  const {data} = stackChart(['YR17','B115']);
+  const plan = planFor(data,18,{name:'Prøve',samples:{
+    'YR17+B115:dry':'#443322','B115+YR17:dry':'#001122','YR17+B115:wet':'#998877',
+  }});
+  assert.deepEqual(plan.zones,planFor(data,18).zones);
+  const ink = renderInk(plan,defaultScene.ink);
+  const mix = plan.recipes[0].steps[4];
+  assert.equal(mix.preview,'#443322');
+  assert.equal(ink.lessons.get(1)[4].measured,'#443322');
+  const p = (8+16*4)*4;
+  assert.deepEqual([...ink.rgba.slice(p,p+4)],[68,51,34,255]);
+  assert.equal(ink.lessons.get(1)[5].measured,undefined);
+});
+
+test('the nearest method paints each target with one calibrated chip and no edge blends', () => {
+  const data = analyse(chart([200,170,130,95,30]),settings);
+  const plan = planFor(data,3,undefined,'nearest');
+  const ink = renderInk(plan,defaultScene.ink);
+  assert.ok(plan.pens.length<=3);
+  assert.ok(ink.lessons.get(1).every(s=>s.codes.length===1 && !s.overlap));
+  assert.ok(!ink.joins.some(Boolean));
+  for (let i=0; i<plan.ids.length; i++) {
+    const pen = plan.recipes[0].steps[plan.zones[i]].pen;
+    const rgb = parseInt(pen.hex.slice(1),16);
+    assert.deepEqual([...ink.rgba.slice(i*4,i*4+3)],[rgb>>16,(rgb>>8)&255,rgb&255]);
+  }
+  assert.notDeepEqual(ink.rgba,renderInk(planFor(data,3),defaultScene.ink).rgba);
+});
+
+test('opaque white is the last mark, separate from both bare paper and the Honolulu budget', () => {
+  const frame = chart([248,153,54]);
+  const mark = frame.width*7+24;
+  frame.rgba.set([255,255,255,255],mark*4);
+  for (const mode of ['layers','nearest']) {
+    const plan = planFor(analyse(frame,{...defaultScene,white:'På'}),3,undefined,mode);
+    const [r] = plan.recipes, last = r.steps.at(-1);
+    assert.equal(r.steps[0].pen,null);
+    assert.ok(!r.steps[0].white && plan.white && last.white);
+    assert.equal(last.pen,null);
+    assert.equal(last.count,1);
+    assert.equal(plan.zones[mark],r.steps.length-1);
+    const ink = renderInk(plan,defaultScene.ink);
+    const lessons = ink.lessons.get(r.id);
+    assert.match(lessons.at(-1).text,/Posca/);
+    const base = r.steps.findIndex(step=>step.pen);
+    assert.equal(lessons[base].highlight, r.steps.length-1);
+    assert.ok(!lessons.at(-2).undercoat);
+    const before = throughStep(plan,ink,r,r.steps.length-2);
+    const rgb = parseInt(r.steps[base].pen.hex.slice(1),16);
+    assert.deepEqual([...before.slice(4*mark,4*mark+4)],[rgb>>16,(rgb>>8)&255,rgb&255,255]);
+    assert.deepEqual([...ink.rgba.slice(4*mark,4*mark+4)],[255,255,255,255]);
+    assert.ok(plan.pens.length<=3);
+  }
+  assert.ok(!planFor(analyse(frame,{...defaultScene,white:'Av'}),3).white);
+});
+
+test('the same warm vase needs a cooler pen where the rendered light is blue', () => {
+  const frame = litFabric(['YR17','B08']);
+  frame.surfaces[0] = {...frame.surfaces[0],name:'Vase',material:'Keramikk',baseHex:'#ee7e26'};
+  for (const mode of ['layers','nearest']) {
+    const plan = planFor(analyse(frame,settings),18,undefined,mode);
+    const ink = renderInk(plan,defaultScene.ink);
+    const recipe = plan.recipes[0];
+    assert.equal(recipe.steps[plan.zones[8]].pen.code,'YR17');
+    assert.equal(recipe.steps[plan.zones[24]].pen.code,'B08');
+    assert.match(ink.lessons.get(1)[plan.zones[24]].text,/kjølig.*papir.*B08/);
+  }
+});
+
+test('the three-coat lesson includes the measured second coat even when only the deepest zone is visible', () => {
+  const code = 'BV310';
+  const scene = {...settings,challenge:[code]};
+  const frame = chart([0]);
+  const rgb = parseInt(challengeStops(scene).at(-1).hex.slice(1),16);
+  for (let i=0; i<frame.ids.length; i++) frame.rgba.set([rgb>>16,(rgb>>8)&255,rgb&255,255],4*i);
+  const plan = planFor(analyse(frame,scene),18,{name:'Prøve',samples:{'BV310+BV310:dry':'#445566'}});
+  assert.equal(plan.recipes[0].steps.length,1);
+  const lesson = renderInk(plan,scene.ink).lessons.get(1)[0];
+  assert.deepEqual(lesson.codes,[code,code,code]);
+  assert.equal(lesson.strip[16],'#445566');
 });
