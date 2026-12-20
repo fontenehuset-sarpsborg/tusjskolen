@@ -1,6 +1,7 @@
+import { PrintOutline } from './PrintOutline';
 import { readSceneFile } from '../state/sceneFile';
 import type { SceneSettings } from '../scene/types';
-import { ChevronDown, Download, FileJson, FolderOpen, Images, PenLine, Redo2, Undo2, Upload } from 'lucide-react';
+import { ChevronDown, Download, FileJson, FolderOpen, Images, PenLine, Printer, Redo2, Undo2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Props {
@@ -21,6 +22,7 @@ export function AtelierHeader({undo,redo,importModel,openReference,exportScene,i
     catch {notify('Kunne ikke lese scenen. Velg en JSON-fil fra Tusjskolen. Rommet er uendret.');}
   }
   const [open,setOpen]=useState(false);
+  const [print,setPrint]=useState(false);
   const files=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
@@ -49,7 +51,8 @@ export function AtelierHeader({undo,redo,importModel,openReference,exportScene,i
     trigger.current?.focus();
     action();
   }
-  return <header className="topbar">
+  return <>
+  <header className="topbar">
     <div className="brand"><span className="brandMark"><PenLine size={23}/></span>
       <div><b>Tusjskolen</b><small>Kaninens soverom</small></div>
     </div>
@@ -68,6 +71,9 @@ export function AtelierHeader({undo,redo,importModel,openReference,exportScene,i
           <FolderOpen size={17}/>Filer<ChevronDown size={13}/>
         </button>
         <div id="fileChoices" hidden={!open}>
+          <button aria-haspopup="dialog" onClick={()=>select(()=>setPrint(true))}>
+            <Printer size={16} aria-hidden/>Skriv ut strektegning
+          </button>
           <button onClick={()=>select(importModel)}><Upload size={16}/>Åpne GLB</button>
           <button onClick={()=>select(openReference)}><Images size={16}/>V6-bilder</button>
           <button onClick={()=>select(()=>sceneInput.current?.click())}><FileJson size={16}/>Åpne JSON</button>
@@ -75,5 +81,7 @@ export function AtelierHeader({undo,redo,importModel,openReference,exportScene,i
         </div>
       </div>
     </div>
-  </header>;
+  </header>
+  <PrintOutline open={print} close={()=>{setPrint(false);trigger.current?.focus({preventScroll:true});}}/>
+  </>;
 }

@@ -1,3 +1,4 @@
+import { blackOutline } from '../lineart/original.ts';
 import type { SceneSettings } from '../../scene/types';
 import type { Pen } from './honolulu';
 import type { InkPreview } from './ink';
@@ -301,15 +302,8 @@ export function saveExercise(
   plan: MarkerPlan, mood: string, line: SceneSettings['line'], ink: InkPreview, selected: Recipe,
 ): boolean {
   const source = document.querySelector<HTMLImageElement>('.inkFrame img');
-  if (!source?.complete || !source.naturalWidth) return false;
-  const paper = document.createElement('canvas');
-  paper.width = source.naturalWidth;
-  paper.height = source.naturalHeight;
-  const ctx = paper.getContext('2d');
-  if (!ctx) return false;
-  ctx.drawImage(source, 0, 0);
-  ctx.globalCompositeOperation = 'source-in';
-  ctx.fillRect(0, 0, paper.width, paper.height);
+  const paper = source && blackOutline(source);
+  if (!paper) return false;
   const { regions } = illustrations(plan, { ...line, opacity:100, dark:true }, ink, selected, true);
   if (!regions.length) return false;
   const outline = paper.toDataURL();

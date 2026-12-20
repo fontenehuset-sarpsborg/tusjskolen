@@ -8,6 +8,20 @@ Hvis nedlastingen feiler, brukes den lagrede lokale modellen hvis den finnes. El
 
 Dersom du bytter lokal modell i en annen fane, kan du fortsette å se på den gamle i den første fanen. **Fjern lokal modell** kan bare slette den versjonen du ser. Last siden på nytt og velg **Åpne lokal modell** for å se den nyeste lagrede kopien.
 
+## Skriv ut strektegning
+
+1. Velg **Filer → Skriv ut strektegning**. Forhåndsvisningen viser hvor stor tegningen blir på arket.
+2. Velg **Papirformat** og **Motivbredde**. Bredden måles fra ytterkant til ytterkant av den håndtegnede rammen. Høyden følger proporsjonene i originalen.
+3. Velg **Skriv ut** eller **Last ned PDF**. For mest presise mål, skriv ut PDF-en med samme papirformat i **Faktisk størrelse / 100 %** og slå av «Tilpass til side».
+
+| Stående ark | Motivbredder i cm |
+|---|---|
+| A5 | 8, 10, 12 |
+| A4 | 8, 10, 12, 15, **17** (standard), 19 |
+| A3 | 8, 10, 12, 15, 17, 19, 21, 24, 27 |
+
+Utskriften viser bare den svarte originalstreken på hvitt papir. Den beholder rammen og de myke kantene. Tomrom og en rest av et sidetall under motivet er utelatt. Zoom, strekinnstillinger, lys og lokal modell påvirker ikke utskriften. Du kan åpne den selv om 3D-modellen ikke har lastet. Vil du ha trinn og tusjkoder på arket, bruk **Tusjguide → Last ned én øvelse**.
+
 ## Finn fram på mobil
 
 **Tusjguide** ligger ved motivet. På en bred mobil i liggende format står zoom, **Gråtoner** og guiden til høyre, slik at illustrasjonen får mer plass i høyden. På små skjermer kan deler av verktøyfeltet rulles.

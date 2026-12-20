@@ -303,3 +303,19 @@ Prøv Safari på en fysisk iPhone med større tekst. Bytt mellom stående og lig
 ### Oppfølging av 176087e · fra lys via objektlisten
 
 Når **Stil og lys** allerede hadde rullet panelet ned, ga **Vis objektliste → Til terning** fokus utenfor skjermen ved 320 × 568 og 390 × 844. Nettleseren ignorerte rulling mens panelet var skjult. Vent til neste bilderamme før både rulling og fokus. Ved nytt forsøk var **Neste kast** synlig etter ett trykk på begge breddene. Begge veier mellom lys og terning via objektlisten prøves i `scripts/review_style.py`.
+
+## 20. desember 2026 · svart originalstrek til utskrift fra a1474f8
+
+**Filer → Skriv ut strektegning** gir én side med bare motivet. Størrelsen gjelder den håndtegnede rammen. Kilden er fortsatt `public/lineart/original.webp`. Selve motivet fyller 1786 × 1787 piksler fra (123, 86). Etter 41 tomme rader lå en rest av et sidetall. Utskriften utelater den og de tomme margene. Kontroller utsnittet på nytt ved bytte av kildebilde. GLB-bytte påvirker ikke utsnittet.
+
+- Ved 480 × 320 måtte man rulle 92 piksler for å nå begge knappene. Vis arket ved siden av valgene på lave skjermer fra 450 piksler. Etter endringen var begge knappene synlige uten rulling ved 450 × 320 og 480 × 320.
+- Testet alle 18 kombinasjoner av ark og bredde både i Chromium-utskrift og som direkte PDF. Alle 36 filer hadde én side uten tekst og beholdt svart strek med original dekning i alle piksler. Direkte PDF traff valgt mål. Chromium avrundet bredden med opptil 0,253 mm.
+- Samme PDF med 3D, lokal modell, skjult eller flyttet strek, zoom, kalibrering, guide og uten GLB. Samme motiv før og etter utskrift ved 132 % zoom. Kontrollerte også objektvalg, skygger, låser, angre og gjenåpning etter bildefeil.
+
+**Faste kontroller**
+
+`scripts/test-print-pdf.mjs` tester blant annet mål, bildeinnhold og komprimert og ukomprimert PDF. `scripts/review_print.py` åpner dialogen, sammenligner originalstrek og svart utskriftsbilde piksel for piksel og kontrollerer papirbytte, nedlasting, utskriftsstil og fokus etter lukking.
+
+**Neste prøve**
+
+Skriv ut A4 med 17 cm bredde fra Safari på iPhone og fra en PDF-leser ved 100 %. Mål fra ytterkant til ytterkant av rammen på papiret. Kontroller også at hele rammen er med ved 19 cm på A4.

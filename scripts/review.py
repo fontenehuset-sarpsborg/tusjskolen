@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright, expect
 from review_practice import check_practice
 from review_style import check_art_style
 from review_mobile import check_panel_rotation
+from review_print import check_print
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--glb', type=Path)
@@ -160,6 +161,7 @@ def review(page):
         page.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))))")
         page.screenshot(path=args.shots / 'Standard.png')
     print('PASS automatic startup, '+standard+', camera and line art')
+    check_print(page)
     for width in [320, 390, 844, 1440]:
         page.set_viewport_size(dict(width=width, height=900))
         assert page.evaluate('document.documentElement.scrollWidth') <= width, width

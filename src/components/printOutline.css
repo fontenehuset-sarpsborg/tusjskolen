@@ -1,0 +1,83 @@
+.outlineDialog {
+  width:min(566px,calc(100vw - 24px)); max-width:none; max-height:calc(100dvh - 22px);
+  margin:auto; padding:0; border:1px solid #5d5366; border-radius:18px;
+  background:#21232e; color:#faf6fb; box-shadow:0 18px 66px #0008;
+  overscroll-behavior:contain;
+}
+.outlineDialog::backdrop {background:#090a13bb}
+.outlineContent {
+  padding:22px; display:grid; align-items:center;
+  grid-template-columns:41% minmax(0,1fr); gap:20px 24px;
+}
+.outlineContent header {
+  grid-column:1/-1; display:flex; justify-content:space-between;
+  align-items:flex-start; gap:6px; border-bottom:1px solid #443f4f; padding-bottom:15px;
+}
+.outlineContent h2 {font-size:21px; line-height:1.2; margin:2px 0 5px; letter-spacing:-.4px}
+.outlineContent p {font-size:14px; line-height:1.45; color:#d0c8d6; margin:0}
+.outlineContent header p {font-size:13px}
+.outlineContent header button {
+  display:grid; place-items:center; background:#302e3d; flex:none;
+  border:1px solid #544e62; width:38px; height:38px; border-radius:10px;
+}
+.outlinePreview {
+  justify-self:center; display:grid; place-items:center; width:100%; background:white;
+  color:#454052; font-size:13px; box-shadow:0 5px 18px #05061260; border-radius:2px;
+}
+.outlinePreview img {display:block; height:auto; grid-area:1/1}
+.outlineOptions {display:grid; gap:18px}
+.outlineSizes, .outlineActions {display:grid; gap:10px}
+.outlineSizes label {display:grid; gap:6px; color:#e2d8e7; font-size:14px; min-width:0}
+.outlineSizes select {
+  width:100%; min-width:0; min-height:44px; padding:7px 10px; border:1px solid #63576a;
+  border-radius:9px; background:#2b2b38; color:white; font-size:16px;
+}
+.outlineOptions b {color:#fff}
+.outlineActions button, .outlineActions a, .outlineOptions [role=alert] button {
+  display:flex; align-items:center; justify-content:center; gap:7px; text-decoration:none;
+  min-height:44px; border:1px solid #64556b; background:#322f40; border-radius:10px;
+  padding:8px; font-weight:600; font-size:14px; color:#fff0f7;
+}
+.outlineOptions [role=alert] {font-size:14px; line-height:1.4}
+.outlineOptions [role=alert] button {margin-top:6px; width:100%}
+.outlineActions .printNow {background:#edb6d2; color:#311b29; border-color:transparent}
+.outlineActions a:focus-visible {outline:2px solid #efbfd6; outline-offset:3px}
+.outlineActions :is(a,button):hover,.outlineContent header button:hover {filter:brightness(1.13)}
+.outlineContent button:disabled {opacity:.5; cursor:wait}
+@media(max-width:499px) {
+  .outlineDialog {width:min(390px,calc(100vw - 18px))}
+  .outlineContent {grid-template-columns:1fr; padding:16px; gap:15px}
+  .outlinePreview {width:min(72%,31dvh)}
+  .outlineContent h2 {font-size:18px}
+  .outlineSizes,.outlineActions {grid-template-columns:1fr 1fr}
+  .outlineOptions {gap:13px}
+  .outlineActions button,.outlineActions a {font-size:13px; padding:7px 3px; gap:4px}
+}
+@media(max-height:670px) {
+  .outlineContent {gap:10px 16px; padding:12px}
+  .outlineContent header {padding-bottom:8px}
+  .outlineContent h2 {font-size:17px}
+  .outlinePreview {width:min(100%,26dvh)}
+  .outlineOptions {gap:10px}
+  .outlineSizes,.outlineActions {grid-template-columns:1fr 1fr}
+  .outlineOptions p {font-size:13px}
+}
+@media(min-width:450px) and (max-height:500px) {
+  .outlineDialog {width:min(566px,calc(100vw - 24px))}
+  .outlineContent {grid-template-columns:30% minmax(0,1fr)}
+  .outlinePreview {width:min(100%,40dvh)}
+}
+.outlinePage {display:none}
+@media print {
+  html:has(.outlinePage), body:has(.outlinePage) {
+    margin:0; padding:0; min-height:0; min-width:0; background:white; color-scheme:light;
+  }
+  body:has(.outlinePage) > :not(.outlinePage), .outlineDialog, .outlineDialog::backdrop {
+    display:none !important;
+  }
+  .outlinePage {display:block; position:fixed; inset:0; background:white}
+  .outlinePage img {
+    display:block; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    max-width:none; height:auto; filter:none;
+  }
+}

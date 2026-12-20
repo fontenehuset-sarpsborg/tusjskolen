@@ -1,3 +1,4 @@
+import { originalPath } from './original';
 import { useState } from 'react';
 import type { SceneSettings } from '../../scene/types';
 export function Overlay({
@@ -18,7 +19,7 @@ export function Overlay({
     >
       <img
         alt=""
-        src={import.meta.env.BASE_URL + 'lineart/original.webp' + (attempt ? '?retry='+attempt : '')}
+        src={import.meta.env.BASE_URL + originalPath + (attempt ? '?retry='+attempt : '')}
         onError={()=>{setMissing(true);onReady()}}
         onLoad={()=>{setMissing(false);onReady()}}
         style={{

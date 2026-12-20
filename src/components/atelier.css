@@ -5,8 +5,9 @@
 .headerActions button:disabled{opacity:.42;cursor:default}
 .files{margin-left:6px}
 .files>button{color:#f1d4e6;background:#372c3b;border-color:#675167}
-#fileChoices{position:fixed;right:28px;top:62px;z-index:45;width:195px;background:#242531;border-radius:14px;box-shadow:0 14px 42px #0007;padding:5px;border:1px solid #514859}
+#fileChoices{position:fixed;right:28px;top:62px;z-index:45;width:min(236px,calc(100vw - 20px));background:#242531;border-radius:14px;box-shadow:0 14px 42px #0007;padding:5px;border:1px solid #514859}
 #fileChoices button{width:100%;background:transparent;border:0;font-size:13px;padding:12px}
+#fileChoices button:first-child{border-bottom:1px solid #514859;color:#f9cde6}
 #fileChoices button:hover{background:#413547}
 .app:has(.threeRoot) .sidebar:not(:has(.markerGuide)){scrollbar-width:thin;scrollbar-color:#555263 transparent}
 .dicePanel{grid-column:1/-1;padding-bottom:12px;min-width:0}
