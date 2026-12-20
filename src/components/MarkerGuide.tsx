@@ -1,9 +1,9 @@
 import type { SceneSettings } from '../scene/types';
 import { ArrowLeft, ArrowRight, Download, PenTool } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Guide } from '../engine/markers/useMarkerGuide';
 import { InkControls, MixingStrip } from './InkControls';
-import { saveSheet } from '../engine/markers/sheet';
+import { saveExercise, saveSheet } from '../engine/markers/sheet';
 import './markers.css';
 
 export function GuideButton({ open }: { open: () => void }) {
@@ -32,6 +32,7 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
 }) {
   const { recipe:r, plan, ink, step:i, view } = guide;
   const panel = useRef<HTMLDivElement>(null);
+  const [exerciseError, setExerciseError] = useState(false);
   useLayoutEffect(() => {
     const parent = panel.current?.parentElement;
     if (parent) {
@@ -69,7 +70,8 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
   const previewHint = guide.layerMode === 'progress' ? 'Valgt flate til og med trinn ' + (i+1) + '.' :
     guide.layerMode === 'overlap' ? 'Lilla omriss viser hvor fargene overlapper.' :
     'Simulert på papir. Trykk i bildet for å velge trinn.';
-  const area = Math.round(100 * current.count / r.count) || '<1';
+  const count = current.count + (lesson.undercoat ? r.steps[i+1].count : 0);
+  const area = Math.round(100 * count / r.count) || '<1';
   const hint = layers ? previewHint : view === 'Trinn'
     ? (pen ? 'Fargelegg' : 'Spar papiret') + ' innenfor lilla omriss · ' + area + ' %.'
     : view === '3D' ? 'Du ser lyset i 3D. Velg Trinn for å fortsette.'
@@ -116,6 +118,11 @@ export function GuidePanel({ paperButton, guide, limit, change, changeInk, mood,
       <label htmlFor="guideLimit">Tusjgrense <b>{limit}</b></label>
       <input id="guideLimit" type="range" min={3} max={72} value={limit} onChange={e => change(+e.target.value)}/>
     </div>
+    <button className="guideSave" title="Utskrivbart A4-ark med originalstrek og trinn for valgt flate"
+      onClick={()=>setExerciseError(!saveExercise(plan,mood,line,ink,r))}>
+      <Download size={15}/> Last ned én øvelse
+    </button>
+    {exerciseError && <p role="alert">Kunne ikke åpne originalstreken. Last siden på nytt og prøv igjen.</p>}
     <button className="guideSave" onClick={()=>saveSheet(plan,mood,line,ink,r)}><Download size={15}/> Last ned arbeidsark</button>
     {paperButton}
     <p className="caution">Prøv fargene på samme papir først. Skjermfargene er anslag. Blender 0 er fargeløs og kan flytte blekk. Spar hvitt papir til høylys.</p>

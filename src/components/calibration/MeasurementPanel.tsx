@@ -81,7 +81,7 @@ export function MeasurementPanel({book,edit,initial,wet,tell}:Props) {
       const image = await decodePhoto(f);
       setPhoto(image); reset([]);
     } catch(e) {
-      setPhoto(null); reset([]);setProblem((e as Error).message);
+      setProblem((e as Error).message + (photo ? ' Forrige bilde og målepunkter er beholdt.' : ''));
     } finally {setLoading(false);}
   }
   function save() {

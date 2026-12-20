@@ -196,9 +196,11 @@ function lookup(r: Recipe, bands: Range[], s: InkSettings, through: number, prof
   const table = new Uint32Array(256);
   const rows: Lesson[] = [];
   bands.forEach((band,j) => {
-    const repeat = band.low < band.lum - 6 && s.passes > 1;
-    const lesson = explain(r,j,s,edges[j],repeat);
-    if (edges[j+1]?.glaze) lesson.text += ' Fortsett med et tynt lag under skyggen.';
+    const undercoat = edges[j+1]?.glaze;
+    // Reserve the next pass for the tint. Repeating the base now would
+    // teach three passes in a two-pass exercise and pick the wrong sample.
+    const repeat = !undercoat && band.low < band.lum - 6 && s.passes > 1;
+    const lesson = explain(r,j,s,edges[j],repeat,undercoat);
     // Bind the exact stroke order and drying mode before rendering either
     // side of the join. A two-pass swatch cannot stand in for a third pass.
     const sample = lesson.codes.length > 1 && profile?.samples[sampleKey(lesson.codes,s.wet)];

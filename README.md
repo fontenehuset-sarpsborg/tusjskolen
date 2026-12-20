@@ -8,7 +8,9 @@ V0.7 har Tusjmotor 3.0 for Ohuhu Honolulu 72 Basic med nye og eldre koder. Velg 
 
 [Åpne Tusjskolen](https://fontenehuset-sarpsborg.github.io/tusjskolen/). Nyeste publiserte soverom åpnes automatisk. Du ser versjonen under motivet. **Filer → Åpne GLB** er valgfritt for egne utkast. Se [modellbytte og publisering](docs/BLENDER_IMPORT.md).
 
-Trykk **[Nye farger](docs/ILLUSTRASJON.md#kast-terningen)**. Liker du dyna, trykker du på fargeprøven **Dyne** under **Behold ved kast**. Kast igjen og sammenlign med **Angre** og **Gjør om**. I **Valg** kan du også la terningen endre lys, materialer og nivå. Velg **Tusjguide → Tusjlag**. Trykk på en farge i motivet for å se hvilke tusjer du kan prøve og hvor de møtes. Last ned et arbeidsark med en øvelse for valgt flate. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
+Trykk **[Nye farger](docs/ILLUSTRASJON.md#kast-terningen)**. Liker du dyna, trykker du på fargeprøven **Dyne** under **Lås ved kast**. Kast igjen og sammenlign med **Angre** og **Gjør om**. I **Valg** kan du også la terningen endre lys, materialer og nivå. Velg **Tusjguide → Tusjlag**. Trykk på en farge i motivet for å se hvilke tusjer du kan prøve og hvor de møtes. Trykk **Last ned én øvelse** for å få originalstreken og trinnene på én A4-side. Se [brukerveiledningen](docs/ILLUSTRASJON.md) for innstillinger og begrensninger.
+
+**Behold denne** ved terningen legger rommet i **Favoritter** i nettleseren. Under **Filer** kan du eksportere og åpne en JSON-kopi. [Se hva som blir lagret](docs/ILLUSTRASJON.md#favoritter-og-sikkerhetskopier).
 
 ## Lokal utvikling
 ```bash

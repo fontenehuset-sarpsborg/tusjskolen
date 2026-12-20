@@ -5,7 +5,7 @@ import type {
   SceneSettings,
   SceneObjectId,
 } from '../scene/types';
-import { detail, roomStyle, type Room } from './roomStyle.ts';
+import { detail, fixedDetailColor, roomStyle, type Room } from './roomStyle.ts';
 import { lightingFor, nextPalette, surfaceName, type Palette, type Surface } from './palettes.ts';
 import { pick } from './harmony.ts';
 import { colorsOnly, type RollField, type RollPlan } from './dice.ts';
@@ -188,6 +188,7 @@ export function rollMesh(s:SceneSettings,name:string,meshes:readonly Surface[]=[
   const group=s.objects.find(o=>o.id===category);
   const current=s.meshOverrides?.[name];
   if (current?.locked || group?.locked.all || group?.locked[field]) return s;
+  if (field==='color' && fixedDetailColor(name)) return s;
   if (field==='difficulty')
     return editMesh(s,name,{difficulty:nextLevel(current?.difficulty??group?.difficulty)});
   const mesh=meshes.find(m=>surfaceName(m)===name);
@@ -195,7 +196,7 @@ export function rollMesh(s:SceneSettings,name:string,meshes:readonly Surface[]=[
   const previous=(current?.color!==undefined ? current.color : category && s.colorOverrides?.[category]) ?? original;
   const {chosen:p,primary}=nextPalette({...s,keepLighting:true},meshes,category,previous);
   const material=field==='material' && group ? currentMaterial(s,group,mesh??name) : undefined;
-  const style=detail(name,p) ?? (category ? roomStyle(p,{[category]:previous},primary,material)[category] :
+  const style=detail(name,p,field==='color' ? previous : undefined) ?? (category ? roomStyle(p,{[category]:previous},primary,material)[category] :
     {color:pick(colorOptions),material:null});
   const next=editMesh(s,name,{[field]:style[field]});
   return category && !changed(s,next,category,name,field) ? s : next;

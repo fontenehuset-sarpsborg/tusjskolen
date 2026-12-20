@@ -6,13 +6,15 @@ Nyeste publiserte modell åpnes automatisk. Under motivet står for eksempel **S
 
 Hvis nedlastingen feiler, brukes den lagrede lokale modellen hvis den finnes. Ellers vises skissen. Velg **Prøv igjen** for å hente standardmodellen.
 
+Dersom du bytter lokal modell i en annen fane, kan du fortsette å se på den gamle i den første fanen. **Fjern lokal modell** kan bare slette den versjonen du ser. Last siden på nytt og velg **Åpne lokal modell** for å se den nyeste lagrede kopien.
+
 ## Kamera og strek
 
 Bruk et ortografisk kamera med nodenavn «Illustrasjon». Ellers brukes første ortografiske kamera, deretter et beregnet reservekamera. Behold kamerautsnitt og navn ved ny eksport. Appen bruker originalnavn, også når glTF deler et objekt i flere materialgrupper.
 
 Illustrasjonsmodus skjuler Himling, Dørvegg, Frontvegg og dørdelene foran motivet. Bakvegg og Vindusvegg beholdes. Slå av modusen for å se rått utsnitt uten strek. Rull eller bruk − og +. Trykk på prosenttallet for å tilpasse utsnittet.
 
-Åpne **Visning og strek**. Originalstrek styrer synlighet fra 0 til 100 %. **Kalibrer strek** viser rutenett og rosa originalstrek. Start ved sløyfen og sammenlign så vinduskarm og lampefot. X og Y angir prosent av kameraets bredde og høyde. Skala endrer begge akser likt rundt midten. Avslutt med **Ferdig med kalibrering**. Justeringer lagres fortløpende. Nullstill strek gjenoppretter V6-verdiene. Lokale formavvik må korrigeres i Blender.
+Åpne **Visning og strek**. Originalstrek styrer synlighet fra 0 til 100 %. **Kalibrer strek** viser rutenett og rosa originalstrek. Start ved sløyfen og sammenlign så vinduskarm og lampefot. X og Y angir prosent av kameraets bredde og høyde. Skala endrer begge akser likt rundt midten. Avslutt med **Ferdig med kalibrering**. Appen husker strekinnstillingene separat for hver publiserte versjon og hver ny lokal import. Velg **Åpne lokal modell** for å bruke den lagrede kopien med samme justering. Eldre felles innstillinger følger V10. **Nullstill strek** gjenoppretter utgangspunktet på modellen du ser. Lokale formavvik må korrigeres i Blender.
 
 ## Lys og skygger
 
@@ -38,7 +40,7 @@ Lys, indirekte refleksjoner og temperaturer er kunstneriske tilnærminger. Fylll
 
 ## Kast terningen
 
-Trykk **Nye farger**. Finner du en dyne du liker, trykker du på **Dyne** under **Behold ved kast**. Kast en gang til for å prøve andre farger rundt den. Bruk **Angre** og **Gjør om** for å sammenligne de to forslagene. Du kan også bruke Ctrl eller Cmd + Z og legge til Shift for å gjøre om. På Windows virker Ctrl + Y også.
+Trykk **Nye farger**. Finner du en dyne du liker, trykker du på **Dyne** under **Lås ved kast**. Kast en gang til for å prøve andre farger rundt den. Bruk **Angre** og **Gjør om** for å sammenligne de to forslagene. Du kan også bruke Ctrl eller Cmd + Z og legge til Shift for å gjøre om. På Windows virker Ctrl + Y også.
 
 Første gang er bare **Farger** valgt. Åpne **Valg** ved terningen og kryss av for det du vil variere. Valgene huskes i nettleseren, også når du angrer et kast.
 
@@ -56,7 +58,17 @@ Første gang er bare **Farger** valgt. Åpne **Valg** ved terningen og kryss av 
 
 Guiden velger tusjer ut fra lys, skygger, aktiv papirprofil og tusjgrense. Kodene i et forslag kan derfor avvike fra grunnfargene i 3D. Prøv fargene på eget papir før du fyller store områder.
 
+## Favoritter og sikkerhetskopier
+
+- Trykk **Behold denne** ved terningen for å lagre rommet på enheten. På små skjermer vises bare hjertet. Du kan fortsette å kaste og komme tilbake via **Favoritter** ved siden av hjertet.
+- En favoritt henter frem farger, overflater, låser, lys, nivå og tusjinnstillinger på den åpne modellen. Modellen, strekkalibreringen og papirprofilen beholdes. Bruk **Angre** for å gå tilbake. Søppelbøtten etterfulgt av **Fjern** sletter den valgte favoritten.
+- Under **Filer → Eksporter JSON** kan du laste ned en kopi av rommet med den synlige strekjusteringen. Åpne samme modell og velg **Filer → Åpne JSON** på en annen enhet. Du kan angre en import. Modellfil, favorittliste og papirprofiler følger ikke med.
+- Hvis appen viser **Kun i denne fanen**, trykk **Last ned kopi** før du lukker siden. Frigjør plass eller tillat lokal lagring og velg **Prøv å lagre**. Du kan også åpne kopien senere. Sletting av nettleserdata kan fjerne favoritter og lokale modeller.
+- Angreloggen gjelder den åpne økten. Ved endringer fra en annen fane nullstilles loggen for å unngå at eldre angresteg overskriver nyere arbeid.
+
 ## Redigering
+
+**Ny farge** foreslår også nærliggende tusjfarger på blant annet vasen, blomstene og bilderammen. Enkelte små detaljer, som nesa, holder samme farge ved kast. Velg en prøve eller åpne fargevelgeren for å endre en slik detalj selv.
 
 Klikk i tegningen, velg **Kun dette objektet** eller **Alle** i kategorien. En manuell kategoriendring erstatter også individuelle valg for egenskapen. Låser gjelder terningkast. Bruk hengelåsen øverst for hele objektet. Dra i tittelen for å flytte vinduet eller lukk med ×. Angre henter tidligere innstillinger i denne økten, opptil 40 endringer. Modeller inngår ikke i angreloggen.
 
@@ -98,12 +110,13 @@ Kontroller med `npm run check` og `python scripts/review.py --glb ../Sovekrok_te
 
 1. Velg en stemning. Prøv **Dagslys** på kaninens hode eller **Skumring** på dyna.
 2. Trykk på en flate og åpne **Teknikk**. **Enkel**, **Klassisk** og **Avansert** bruker inntil henholdsvis to, tre og fire tusjer per materialflate. Hvitt papir kommer i tillegg. Velg **Tusjguide**. Du kan også gå rett inn fra sidepanelet.
-3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Det lilla omrisset markerer feltet du skal arbeide med. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
+3. Velg en ny flate i bildet eller listen. Dyna har egne oppskrifter for stoff og kant. Det lilla omrisset markerer feltet du skal arbeide med. Ligger feltet utenfor bildet, flyttes utsnittet automatisk ved valg. Zoomnivået beholdes. Prosenten gjelder den synlige delen av den valgte flaten i hele illustrasjonen, uavhengig av zoom.
 4. Spar markerte høylys. Følg pilene fra lys grunnfarge mot skygge. Bruk omrisset til å finne feltet og rådet ved tusjkoden til å se hvor strøkene skal overlappe. Blender 0 er fargeløs og kan flytte blekk. Bruk det hvite papiret til høylys.
-5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av.
-6. Juster **Tusjgrense** fra 3 til 72 for hele bildet. En lav grense gjør at flere flater deler tusj, og noen trinn kan gå sammen. Åpne **Finn fram** for å se hele tusjlisten. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
+5. **Alle tusjer** viser en forenklet fargefordeling i hele motivet. **3D** viser lys og materialer. **Trinn** viser arbeidsfeltet igjen. **Til atelieret** eller Esc går tilbake. Guiden bruker illustrasjonsmodus midlertidig hvis du hadde slått den av. Går du tilbake til guiden uten å endre rom eller papirprofil, fortsetter du på samme trinn i samme visning.
+6. Juster **Tusjgrense** fra 3 til 72 for hele bildet. I atelieret heter innstillingen **Maks tusjer i guiden**. Ved 3–11 tusjer forsøker guiden å bevare en fremtredende farge uten å miste for mye kontrast. Flere flater deler tusj, og noen trinn kan gå sammen. Prøv seks eller flere hvis en viktig detaljfarge mangler. Åpne **Finn fram** for å se hele tusjlisten. Begrensningen og objektvalgene lagres lokalt. Bruk Angre for å gå tilbake.
 7. Velg **Tusjlag** (**Lag** på smal skjerm). Trykk direkte i motivet for å finne trinnet for akkurat det stedet. Bruk **Til trinn** og pilene for å bygge opp den valgte flaten. Resten av motivet forblir ferdig. **Overlapp** viser med lilla omriss hvor to tusjer legges over hverandre. Knappen vises bare hvis trinnet inneholder slike områder. **Ferdig** viser hele resultatet.
-8. **Last ned arbeidsark** gir en lokal HTML-fil med det ferdige motivet, en øvelse for valgt flate, tusjliste med avkryssing og rekkefølge for hver flate. Åpne filen i en nettleser og skriv ut med Ctrl+P eller Cmd+P. Skriv ut side 2 for bare øvelsen. Arket inneholder et bilde av motivet og navn fra modellen. GLB-filen følger ikke med. Last ned på nytt etter endringer.
+8. Velg for eksempel **Dyne • Fluffy · Bomull** og trykk **Last ned én øvelse**. Åpne HTML-filen i nettleseren og skriv ut på A4. Den viser originaltegningen i svart med plass til fargelegging, utsnitt med lilla markeringer og tusjkoder for flaten. Zoom og strekstyrke på skjermen påvirker ikke den store tegningen.
+9. **Last ned arbeidsark** gir en lokal HTML-fil med det ferdige motivet, en øvelse for valgt flate, tusjliste med avkryssing og rekkefølge for hver flate. Åpne filen i en nettleser og skriv ut med Ctrl+P eller Cmd+P. Arket inneholder et bilde av motivet og navn fra modellen. GLB-filen følger ikke med. Last ned på nytt etter endringer.
 
 ### Prøv på dyna
 
@@ -125,6 +138,8 @@ Den store koden er den nye, og «Eldre kode» svarer til eldre hetter. Kildene e
 Farger uten egne prøver er digitale anslag fra produsentens fargefelt. Prøv tusjene på samme papir som illustrasjonen. Tusjlag simulerer hvordan transparente farger demper lys, med forenklede valg for tørking og overlapp. Med papirprofil bruker guiden også dine egne målte fargefelt. Den simulerer resten av overgangen og beregner ikke tørketid i sekunder. Svært mørkt lys og få tilgjengelige tusjer kan gi store fargeavvik. Små detaljer kan forsvinne i forenklingen. En feiljustert originalstrek kan ligge utenfor feltet i modellen.
 
 ## Fargeprøver på eget papir
+
+Hvis et nytt bilde ikke kan åpnes med **Bytt bilde**, kan du fortsette med det forrige bildet og punktene du hadde merket.
 
 **Fargeprøver** åpner uten GLB og finnes også i tusjguiden. Du kan begynne med én tusj. Appen bruker de vanlige fargeverdiene for resten av settet. «Kalibrer strek» er fortsatt en egen innstilling for plassering av originaltegningen.
 

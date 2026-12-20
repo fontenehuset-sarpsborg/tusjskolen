@@ -1,0 +1,45 @@
+.favoriteButtons{display:flex;align-items:center;justify-content:space-between;margin:5px 0 -6px;gap:4px}
+.favoriteButtons button{display:flex;align-items:center;justify-content:center;min-height:36px;gap:5px;border-radius:8px;padding:3px;color:#edd2e2;font-size:12px}
+.favoriteButtons button[aria-disabled=true]{color:#f8b8d7;cursor:default}
+.favoriteButtons b{font-size:11px;background:#46374a;padding:2px 5px;border-radius:5px}
+.favoriteWarning{grid-column:1/-1;color:#ffcac2;font-size:12px;margin:7px 0;line-height:1.5}
+.favoriteButtons button:hover:not([aria-disabled=true]),.favoriteDialog button:hover{background:#413747}
+.favoriteDialog{width:min(366px,calc(100vw - 24px));max-height:calc(100dvh - 20px);margin:auto;padding:0;border:1px solid #57515e;border-radius:17px;background:#252531;color:#f4edf4;box-shadow:0 20px 70px #07071699;overscroll-behavior:contain}
+.favoriteDialog::backdrop{background:#0c0a16a8}
+.favoriteDialog>div{padding:0 16px 16px}
+.favoriteDialog header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#252531;padding:10px 0 4px;font-size:17px}
+.favoriteDialog button{display:grid;place-items:center;border-radius:10px;min-height:40px;color:#efcee2}
+.sidebar .favoriteDialog button{min-width:40px}
+.favoriteDialog p{margin:2px 0 6px;font-size:13px;color:#ded7e1;line-height:1.5}
+.favoriteItem{display:flex;align-items:center;gap:6px;background:#30303d;border:1px solid #464652;border-radius:12px;margin-top:10px;padding-right:5px}
+.favoriteItem .favoriteOpen{flex:1;display:grid;gap:3px;justify-items:start;padding:10px;text-align:left;color:#fff4f9;font-size:14px}
+.favoriteItem small{font-size:11px;color:#d7d1dd}
+.favoriteOpen span{display:flex;gap:4px;margin-top:3px;width:min(150px,100%)}
+.favoriteOpen i{flex:1;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff24}
+.favoriteOpen strong small{color:#f8b8d7}
+.favoriteRemove{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 6px 8px 10px;font-size:13px}
+.favoriteRemove strong{grid-column:1/-1}
+.favoriteRemove button{font-size:13px}
+.favoriteRemove button:first-of-type{background:#80384f}
+.favoriteRemove button:last-child{background:#484455}
+@media (max-width:1100px) and (min-width:761px){
+ .favoriteButtons button{font-size:11px;gap:4px}
+}
+@media(max-height:500px) and (min-width:480px){
+ .favoriteButtons button{font-size:11px;gap:3px;padding:1px}
+ .favoriteButtons button:last-child svg{display:none}
+}
+@media(max-width:690px) and (max-height:500px){
+ .favoriteButtons button:first-child span{display:none}
+ .favoriteButtons button:first-child{min-width:38px}
+ .favoriteButtons button:last-child svg{display:block}
+}
+@media(max-width:760px) and (orientation:portrait) and (max-height:660px){
+ .sidebar .dicePanel:has(.favoriteButtons){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px}
+ .sidebar .favoriteButtons{margin:0}
+ .sidebar .favoriteButtons button{min-width:42px;min-height:44px;border:1px solid #565061}
+ .favoriteButtons span{display:none}
+ .sidebar .diceRow .diceSettings{min-width:53px;padding:0 6px}
+ .sidebar .diceRow .diceSettings svg{display:none}
+ .dicePanel .rollResult,.dicePanel .rollSummary,.dicePanel .rollNotice{grid-column:1/-1}
+}

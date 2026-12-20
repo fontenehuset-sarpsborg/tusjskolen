@@ -28,3 +28,31 @@ test('the budget applies to all surfaces together, without changing shape or ste
   assert.deepEqual(ordered, [light, mid, dark]);
   assert.equal(reversed[0], reversed[1]);
 });
+
+function sceneWithAccent(code, count = 400) {
+  const chip = code => sample(honolulu.find(p => p.code === code));
+  const neutrals = Array.from({length:40}, () => ['YGY11','WG27','E415'].map(chip));
+  return [...neutrals, [{ ...chip(code), count }]];
+}
+
+test('a large colour survives many small neutral details on a three-pen budget', () => {
+  for (const code of ['B111','R210','G310','Y29','V010']) {
+    const result = match(sceneWithAccent(code), 3);
+    assert.equal(result.at(-1)[0].code, code);
+    assert.equal(result[0][0].code, 'YGY11');
+    assert.equal(result[0][2].code, 'E415');
+    assert.equal(new Set(result.flat()).size, 3);
+  }
+  // A tiny accent must not displace one of the three exact neutral inks.
+  const tiny = match(sceneWithAccent('B111', 10), 3);
+  assert.deepEqual(tiny[0].map(p => p.code), ['YGY11','WG27','E415']);
+});
+
+test('a small palette follows the measured swatch, even when it changes pen code', () => {
+  const accent = honolulu.find(p => p.code === 'B111');
+  const other = honolulu.find(p => p.code === 'R210');
+  const chart = honolulu.map(p => p === accent ? {...p, hex:other.hex} :
+    p === other ? {...p, hex:accent.hex} : p);
+  const result = match(sceneWithAccent(accent.code), 3, chart);
+  assert.equal(result.at(-1)[0].code, other.code);
+});

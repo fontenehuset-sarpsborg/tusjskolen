@@ -1,7 +1,7 @@
-import { normalizeInk } from '../engine/markers/ink';
-import { preset } from '../engine/lighting/presets';
+import { normalizeInk } from '../engine/markers/ink.ts';
+import { preset } from '../engine/lighting/presets.ts';
 import type { SceneSettings } from '../scene/types';
-import { defaultScene } from '../scene/defaults';
+import { defaultScene } from '../scene/defaults.ts';
 export const STORAGE_KEY = 'tusjskolen-v01';
 function parseScene(raw: string | null): SceneSettings {
   try {
@@ -55,19 +55,16 @@ function rebase(base: unknown, local: unknown, latest: unknown): unknown {
 }
 
 export function saveScene(scene: SceneSettings, base: SceneSettings): SceneSettings {
-  try {
-    // A storage event may still be queued when this tab starts writing.
-    const previous = localStorage.getItem(STORAGE_KEY);
-    const next = previous === JSON.stringify(base)
-      ? scene : rebase(base, scene, parseScene(previous)) as SceneSettings;
-    const raw = JSON.stringify(next);
-    if (raw !== previous) localStorage.setItem(STORAGE_KEY, raw);
-    if (next === scene) return scene;
-    // The selected object stays local, even when the other tab changes focus.
-    const synced = { ...next, selected: scene.selected };
-    if (JSON.stringify(synced) !== JSON.stringify(scene)) return synced;
-  } catch {
-    /* Local storage may be disabled. */
-  }
+  // The caller keeps the last *successful* base on quota or permission errors.
+  // A storage event may still be queued when this tab starts writing.
+  const previous = localStorage.getItem(STORAGE_KEY);
+  const next = previous === JSON.stringify(base)
+    ? scene : rebase(base, scene, parseScene(previous)) as SceneSettings;
+  const raw = JSON.stringify(next);
+  if (raw !== previous) localStorage.setItem(STORAGE_KEY, raw);
+  if (next === scene) return scene;
+  // The selected object stays local, even when the other tab changes focus.
+  const synced = { ...next, selected: scene.selected };
+  if (JSON.stringify(synced) !== JSON.stringify(scene)) return synced;
   return scene;
 }

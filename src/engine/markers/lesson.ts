@@ -1,7 +1,11 @@
 import type { Recipe } from './markerEngine';
 import type { InkSettings } from './ink';
 
-export type Lesson = { overlap: number; text: string; codes: string[]; strip: string[]; measured?: string };
+export type Lesson = {
+  overlap: number; text: string; codes: string[]; strip: string[]; measured?: string;
+  /** This pen also covers the entire next zone before the final tint. */
+  undercoat?: boolean;
+};
 
 export const glossyFinish = /messing|metall|keramikk|glass|sølv|krom|gull|porselen/i;
 
@@ -17,7 +21,7 @@ function stroke(finish: string) {
 }
 
 export function explain(r: Recipe, j: number, s: InkSettings,
-  edge: {width:number; caution:boolean; returnStroke:boolean; glaze?:boolean}, repeat:boolean): Lesson {
+  edge: {width:number; caution:boolean; returnStroke:boolean; glaze?:boolean}, repeat:boolean, undercoat = false): Lesson {
   const pen = r.steps[j].pen, prev = r.steps[j-1]?.pen;
   if (!pen) return { overlap:0, codes:[], strip:[], text: r.steps.length === 1
     ? 'La hele feltet stå hvitt. Her er papiret lyst nok.'
@@ -26,9 +30,8 @@ export function explain(r: Recipe, j: number, s: InkSettings,
   let text = r.material === 'Bakgrunn' ? 'Bruk jevne strøk på begge sider av sprossen.' : stroke(r.finish);
   if (prev && edge.glaze) {
     codes.unshift(prev.code);
-    text = 'Legg ' + prev.code + ' tynt under hele skyggen. ' +
-      (s.wet ? 'Mens kanten er fuktig, legg ' : 'La laget tørke. Legg ') + pen.code +
-      ' lett over og løft spissen mot lyset.';
+    text = (s.wet ? 'Mens laget er fuktig, legg ' : 'La laget tørke. Legg ') + pen.code +
+      ' lett over ' + prev.code + ' fra forrige trinn. Løft spissen mot lyset.';
   } else if (prev && edge.width) {
     codes.unshift(prev.code);
     text += s.wet ? ' Møt den fuktige kanten av ' + prev.code + '.' : ' La ' + prev.code + ' tørke før du legger ' + pen.code + '.';
@@ -43,7 +46,8 @@ export function explain(r: Recipe, j: number, s: InkSettings,
     if (repeat) {
       while (codes.length < s.passes) codes.push(pen.code);
       text += ' Bruk opptil ' + s.passes + ' lette lag med ' + pen.code + ' i det mørkeste partiet.';
-    } else text += ' Legg ett lett lag med ' + pen.code + '.';
+    } else if (!undercoat) text += ' Legg ett lett lag med ' + pen.code + '.';
   }
-  return { overlap:0, codes, text, strip:[] };
+  if (undercoat) text += ' Legg ett tynt lag med ' + pen.code + ' i hele feltet, også der skyggen kommer i neste trinn.';
+  return { overlap:0, codes, text, strip:[], undercoat };
 }

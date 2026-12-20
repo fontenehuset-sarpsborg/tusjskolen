@@ -9,3 +9,4 @@ dist/
 *.glb
 *.blend
 *.tsbuildinfo
+__pycache__/

@@ -4,9 +4,10 @@ import { materialLibrary } from '../engine/materials/library';
 import type { ObjectSettings, SceneSettings } from '../scene/types';
 import { sampleColors } from '../state/dice';
 import { colorOptions, editGroup, editMesh, visibleColor } from '../state/edit';
+import { fixedDetailColor } from '../state/roomStyle';
 import { GuideButton } from './MarkerGuide';
 import type { BlenderMeshSelection } from './ThreeScene';
-import { useInspector } from './useInspector';
+import { panelBounds, useInspector } from './useInspector';
 import './objectInspector.css';
 
 const tabs = {
@@ -50,11 +51,8 @@ function useMovablePanel(open: boolean) {
   function move(e: PointerEvent<HTMLDivElement>) {
     const anchor = drag.current;
     if (!anchor || anchor.id !== e.pointerId || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    setPosition({
-      x: Math.max(position.x - r.left, Math.min(e.clientX - anchor.x, position.x + innerWidth - r.right)),
-      y: Math.max(position.y - r.top, Math.min(e.clientY - anchor.y, position.y + innerHeight - r.bottom)),
-    });
+    const clamp = panelBounds(ref.current);
+    setPosition(clamp({ x: e.clientX - anchor.x, y: e.clientY - anchor.y }));
   }
   return {
     ref,
@@ -87,6 +85,9 @@ export function ObjectInspector({
   const locked = mesh ? Boolean(edit?.locked) : locks.all;
   const inherited = Boolean(mesh?.category && (locks.all || locks[field]));
   const blocked = locked || inherited || (!mesh && locks[field]);
+  const fixedColor = field === 'color' && !!mesh && fixedDetailColor(mesh.name);
+  const rollStatus = blocked ? 'Låst ved kast' : fixedColor ? 'Fast ved kast · velg manuelt'
+    : notice || (mesh ? 'Kun dette objektet' : 'Hele kategorien');
   const name = mesh ? mesh.name : selected.name;
   const lockTitle = mesh ? 'Lås/fjern lås for dette Blender-objektet' : locked ? 'Lås opp objekt' : 'Lås objekt';
 
@@ -136,7 +137,7 @@ export function ObjectInspector({
         {(Object.keys(tabs) as Tab[]).map(t => <button key={t} className={tab === t ? 'active' : ''}
           aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
       </div>
-      <div className="inspectorBody">
+      <div className={mesh && tab === 'Farge' ? 'inspectorBody meshColors' : 'inspectorBody'}>
         <div className="propLabel">
           {tab === 'Farge' ? <div className="colorRow">
             <input aria-label="Velg farge" type="color" value={color} onChange={e => change({ color: e.target.value })}/>
@@ -178,11 +179,13 @@ export function ObjectInspector({
       </div>
     </div>
     <div className="inspectorFoot">
-      <button disabled={blocked} onClick={onRoll}><Dice5 size={17}/>{roll}</button>
-      <div role="status">
+      <button disabled={blocked || fixedColor} aria-describedby="objectRollStatus" onClick={onRoll}>
+        <Dice5 size={17}/>{roll}
+      </button>
+      <div id="objectRollStatus" role="status">
         {inherited ? <button className="inheritedLock" onClick={() => setGroup(true)}>
           <Lock size={13}/> Låst i {selected.name}
-        </button> : <span>{blocked ? 'Låst ved kast' : notice || (mesh ? 'Kun dette objektet' : 'Hele kategorien')}</span>}
+        </button> : <span>{rollStatus}</span>}
       </div>
     </div>
   </div>;

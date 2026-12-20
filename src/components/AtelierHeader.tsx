@@ -1,4 +1,6 @@
-import { ChevronDown, Download, FolderOpen, Images, PenLine, Redo2, Undo2, Upload } from 'lucide-react';
+import { readSceneFile } from '../state/sceneFile';
+import type { SceneSettings } from '../scene/types';
+import { ChevronDown, Download, FileJson, FolderOpen, Images, PenLine, Redo2, Undo2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Props {
@@ -7,9 +9,17 @@ interface Props {
   importModel:()=>void;
   openReference:()=>void;
   exportScene:()=>void;
+  importScene:(scene:SceneSettings)=>void;
+  notify:(text:string)=>void;
 }
 
-export function AtelierHeader({undo,redo,importModel,openReference,exportScene}:Props) {
+export function AtelierHeader({undo,redo,importModel,openReference,exportScene,importScene,notify}:Props) {
+  const sceneInput=useRef<HTMLInputElement>(null);
+  async function load(file:File) {
+    if (file.size>8_000_000) {notify('Filen er for stor. Velg en JSON-scene under 8 MB.');return;}
+    try {importScene(readSceneFile(await file.text()));}
+    catch {notify('Kunne ikke lese scenen. Velg en JSON-fil fra Tusjskolen. Rommet er uendret.');}
+  }
   const [open,setOpen]=useState(false);
   const files=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
@@ -51,12 +61,16 @@ export function AtelierHeader({undo,redo,importModel,openReference,exportScene}:
         <Redo2 size={18}/><span>Gjør om</span>
       </button>
       <div className="files" ref={files}>
+        <input hidden ref={sceneInput} type="file" accept=".json,application/json" onChange={e=>{
+          const file=e.target.files?.[0];e.target.value='';if(file) void load(file);
+        }}/>
         <button ref={trigger} aria-label="Filer" aria-expanded={open} aria-controls="fileChoices" onClick={()=>setOpen(!open)}>
           <FolderOpen size={17}/>Filer<ChevronDown size={13}/>
         </button>
         <div id="fileChoices" hidden={!open}>
           <button onClick={()=>select(importModel)}><Upload size={16}/>Åpne GLB</button>
           <button onClick={()=>select(openReference)}><Images size={16}/>V6-bilder</button>
+          <button onClick={()=>select(()=>sceneInput.current?.click())}><FileJson size={16}/>Åpne JSON</button>
           <button onClick={()=>select(exportScene)}><Download size={16}/>Eksporter JSON</button>
         </div>
       </div>

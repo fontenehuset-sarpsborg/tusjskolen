@@ -26,7 +26,7 @@ export function useMarkerGuide(s: SceneSettings, url: string | null, profile?: P
   const [index, setIndex] = useState(0);
   const [view, setView] = useState<View>('Trinn');
   const [mode, setMode] = useState<'full'|'progress'|'overlap'>('full');
-  const last = useRef<{ url:string | null; surface:Target } | null>(null);
+  const last = useRef<{ url:string | null; surface:Target; scene:SceneSettings; profile?:Profile } | null>(null);
   const [result, setResult] = useState<Result>();
   // Neither navigating the recipe nor reducing the palette needs another GPU read.
   const key = active ? JSON.stringify([url, s.lights, s.mood, s.light, s.artistic, s.shadows,
@@ -48,15 +48,19 @@ export function useMarkerGuide(s: SceneSettings, url: string | null, profile?: P
     last.current = null;
   }
   function open(item: Target | null) {
-    select(last.current?.url === url ? last.current.surface : item);
-    setView('Trinn');
-    setMode('full');
+    const previous=last.current?.url===url ? last.current : null;
+    // Same room and paper: leave step, layer view and drying mode untouched.
+    if (!previous || previous.scene!==s || previous.profile!==profile) {
+      select(previous?.surface ?? item);
+      setView('Trinn');
+      setMode('full');
+    }
     setActive(true);
   }
   function close() {
     if (recipe) {
       const {name, material, category} = recipe;
-      last.current = { url, surface:{name,material,category} };
+      last.current = { url, scene:s, profile, surface:{name,material,category} };
     }
     setActive(false);
     setResult(undefined);

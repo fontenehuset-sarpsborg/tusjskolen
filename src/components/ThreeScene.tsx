@@ -1,11 +1,11 @@
 import { createPortal } from 'react-dom';
 import { applyMaterials } from '../engine/materials/apply';
 import { rig } from '../engine/lighting/lighting';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import type { SceneSettings } from '../scene/types';
 import { loadModel } from '../scene/model';
-import { bindPan, boundedPan } from '../scene/pan';
+import { bindPan, boundedPan, revealStep } from '../scene/pan';
 import { describe, pick } from '../scene/pick';
 import { bedroomAnchors, cutaway, illustrationCamera, layout } from '../scene/view';
 import type { Guide } from '../engine/markers/useMarkerGuide';
@@ -58,6 +58,18 @@ export default function ThreeScene({
   useEffect(() => {
     if (guide.pending) refresh.current();
   }, [guide.pending]);
+  // Reframe only on a guide selection. Dragging or zooming manually must
+  // still let the user look away from the active area.
+  const {plan,recipe,step,view,layerMode,ink}=guide;
+  useLayoutEffect(()=>{
+    if (!plan || !recipe || view==='3D' || view==='Alle tusjer') return;
+    const zones=view==='Tusjlag' && layerMode==='overlap' && ink ? ink.joins : plan.zones;
+    const next=revealStep(plan,zones,recipe.id,step,pan.current,zoomRef.current);
+    if (next!==pan.current) {
+      pan.current=next;
+      refresh.current();
+    }
+  },[plan,recipe,step,view,layerMode,guide.target]);
   // UI drags and calibration only change DOM layers.
   useEffect(() => {
     refresh.current();

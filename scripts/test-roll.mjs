@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { anchors, colorsOnly, everything, toggleAnchor } from '../src/state/dice.ts';
 import { defaultScene } from '../src/scene/defaults.ts';
 import { editGroup, editMesh, rollScene, rollGroup, rollMesh, visibleColor } from '../src/state/edit.ts';
+import { separation, tone } from '../src/state/harmony.ts';
+import { fixedDetailColor } from '../src/state/roomStyle.ts';
 import { honolulu } from '../src/engine/markers/honolulu.ts';
 import { classifyBlenderObject } from '../src/scene/blenderMapping.ts';
 import { publishedModel } from './published-model.mjs';
@@ -267,4 +269,44 @@ test('individual dice follow the selected tab independently of whole-room settin
     assert.equal(next.lights,s.lights);
   }
   assert.equal(rollScene(s,names,{...colorsOnly,color:false}),s);
+});
+
+test('individual details vary near their locked anchors without recolouring neighbours', t => {
+  let seed=1234;
+  t.mock.method(Math,'random',()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296));
+  const details=['Vase','Urne','Lampeskaft','Blomst','Blomst.001','Blomst.002','Veskeklaff',
+    'Gulvteppe • blomst','Bilderamme','Bilderamme.001','Veskesløyfe','Veskesløyfe.001',
+    'Sløyfebånd','Sløyfebånd.001','Sløyfeknute på veske'];
+  const pinned=['Sløyfe','Hodepute','Gardin','Hodegavl'];
+  const surfaces=[...pinned,...details];
+  const base=toggleAnchor(rollScene(defaultScene,surfaces,everything),pinned);
+  for (const name of details) {
+    assert.equal(fixedDetailColor(name),false);
+    const anchor=tone(base.meshOverrides[name].color);
+    let current=base;
+    const seen=new Set();
+    for (let i=0;i<15;i++) {
+      const next=rollMesh(current,name,surfaces);
+      const color=next.meshOverrides[name].color;
+      assert.notEqual(color,current.meshOverrides[name].color,name);
+      assert.ok(chips.has(color),name);
+      assert.ok(separation(tone(color),anchor)<.15,name);
+      assert.deepEqual(next,editMesh(current,name,{color}),name);
+      seen.add(color);
+      current=next;
+    }
+    assert.ok(seen.size>=3,name);
+    const locked=editMesh(current,name,{locked:true});
+    assert.equal(rollMesh(locked,name,surfaces),locked);
+  }
+});
+
+test('fixed details keep manual colours on an individual throw', () => {
+  for (const name of ['Nese','Tøffeløye.002','Lukkede øyne','Skuff','Gulvteppe • blomst • søm',
+      'Gardinbånd.003','Jord','Madrass','Blomst.003','Tøffelsåle.001']) {
+    assert.equal(fixedDetailColor(name),true,name);
+    const s=editMesh(defaultScene,name,{color:'#336699'});
+    assert.equal(rollMesh(s,name,names),s,name);
+    assert.notEqual(rollMesh(s,name,names,'difficulty'),s,name);
+  }
 });

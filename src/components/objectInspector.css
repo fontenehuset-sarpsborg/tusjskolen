@@ -163,4 +163,10 @@
   .objectInspector .colorRow input { height: 33px; }
   .objectInspector .inspectorBody { padding-block-start: 2px; }
   .objectInspector .scope { margin-bottom: 3px; }
+  /* Put the picker beside the first row so a swatch is reachable before scrolling. */
+  .meshColors { display: grid; grid-template-columns: 65px minmax(0, 1fr); gap: 4px 8px; }
+  .meshColors .propLabel { grid-row: 1 / span 2; align-self: start; }
+  .objectInspector .meshColors .colorRow { flex-direction: column; gap: 3px; }
+  .objectInspector .meshColors .swatches { margin-top: 2px; }
+  .meshColors .objectPalette { display: flex; flex-direction: column-reverse; gap: 5px; margin-bottom: 3px; }
 }

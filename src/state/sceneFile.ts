@@ -1,0 +1,89 @@
+import { defaultScene } from '../scene/defaults.ts';
+import type { SceneSettings } from '../scene/types';
+import { normalizeInk } from '../engine/markers/ink.ts';
+
+type Line = SceneSettings['line'];
+
+// Older exports store one line adjustment. Keep it for the original V10 release.
+export function activeLine(scene:SceneSettings, key?:string):Line {
+  return !key || key==='V10' ? scene.line : scene.alignments?.[key] ?? defaultScene.line;
+}
+
+export function adjustLine(scene:SceneSettings, key:string|undefined, line:Line):SceneSettings {
+  if (!key || key==='V10') return {...scene,line};
+  return {...scene,alignments:{...scene.alignments,[key]:line}};
+}
+
+export function sceneFile(scene:SceneSettings, key?:string) {
+  // Export the visible adjustment only, never identifiers of private imports.
+  return JSON.stringify({...scene,alignments:undefined,line:activeLine(scene,key)},null,2);
+}
+
+export function restoreScene(current:SceneSettings, incoming:SceneSettings, key?:string) {
+  const next={...incoming,line:current.line,alignments:current.alignments};
+  return adjustLine(next,key,incoming.line);
+}
+
+function check(ok:unknown): asserts ok {
+  if (!ok) throw Error('Velg en gyldig scene eksportert fra Tusjskolen.');
+}
+const number = (n:unknown,min:number,max:number) =>
+  typeof n==='number' && n>=min && n<=max;
+const text = (v:unknown) => typeof v==='string' && v.length<=200 && !/[<>]/.test(v);
+const color = (v:unknown) => typeof v==='string' && /^#[0-9a-f]{6}$/i.test(v);
+const dictionary = (v:unknown) => !!v && typeof v==='object' && !Array.isArray(v);
+const level = (v:string) => ['Enkel','Klassisk','Avansert'].includes(v);
+const category = (id:string) => defaultScene.objects.some(o=>o.id===id);
+
+// A user-selected file must be valid *before* applying defaults. In particular,
+// an unrecognised file must never reset the room to its starting colours.
+export function readSceneFile(raw:string):SceneSettings {
+  const s:SceneSettings=JSON.parse(raw);
+  check(dictionary(s) && Array.isArray(s.objects) && s.objects.length===defaultScene.objects.length);
+  check(category(s.selected) && ['Morgen','Dagslys','Skumring','Natt','Julelys'].includes(s.mood));
+  check(typeof s.illustration==='boolean' && ['Av','Normal','Høy'].includes(s.shadows));
+  check(number(s.light,0,100) && number(s.artistic,0,100) && number(s.contact,0,100));
+  check(number(s.extraX,-100,100) && number(s.extraZ,-100,100));
+  check(Number.isInteger(s.markerLimit) && number(s.markerLimit,3,72));
+  check(s.line && number(s.line.opacity,0,100) && typeof s.line.dark==='boolean' &&
+    number(s.line.x,-25,25) && number(s.line.y,-25,25) && number(s.line.scale,60,140));
+  for (const id of Object.keys(defaultScene.lights) as (keyof SceneSettings['lights'])[]) {
+    const light=s.lights?.[id];
+    check(light && typeof light.enabled==='boolean' && number(light.kelvin,2000,11000) &&
+      number(light.power,0,200) && (light.elevation===undefined || number(light.elevation,5,65)));
+  }
+  for (const o of s.objects) {
+    check(o && category(o.id) && text(o.name) && color(o.color) && text(o.material) && level(o.difficulty));
+    check(o.locked && [o.locked.all,o.locked.color,o.locked.difficulty,o.locked.material].every(v=>typeof v==='boolean'));
+  }
+  check(new Set(s.objects.map(o=>o.id)).size===s.objects.length);
+  check(s.ink && [1,2,3].includes(s.ink.passes) && typeof s.ink.wet==='boolean' && number(s.ink.softness,0,100));
+  check(s.keepLighting===undefined || typeof s.keepLighting==='boolean');
+  check(s.detail===undefined || number(s.detail,0,100));
+  for (const [map,valid] of [[s.colorOverrides,color],[s.materialOverrides,text]] as const) {
+    if (map===undefined) continue;
+    check(dictionary(map));
+    for (const [id,v] of Object.entries(map)) check(category(id) && valid(v));
+  }
+  check(s.meshOverrides===undefined || dictionary(s.meshOverrides));
+  for (const m of Object.values(s.meshOverrides??{})) {
+    check(dictionary(m) && (m.color==null || color(m.color)) && (m.material==null || text(m.material)) &&
+      (m.locked===undefined || typeof m.locked==='boolean') && (m.difficulty===undefined || level(m.difficulty)));
+  }
+  check(s.paletteTitle===undefined || text(s.paletteTitle));
+  check(s.paletteHistory===undefined || (Array.isArray(s.paletteHistory) && s.paletteHistory.every(text)));
+  // Never copy arbitrary file metadata or calibration IDs into browser storage.
+  const {objects,selected,light,lights,contact,shadows,extraX,extraZ,illustration,line,
+    mood,artistic,markerLimit,ink,meshOverrides,colorOverrides,materialOverrides,
+    paletteTitle,paletteHistory,keepLighting,detail=defaultScene.detail}=s;
+  return {
+    ...defaultScene,lights,shadows,contact,extraX,extraZ,illustration,line,
+    objects:defaultScene.objects.map(o=>objects.find(item=>item.id===o.id)!),
+    meshOverrides:meshOverrides??{},colorOverrides:colorOverrides??{},selected,mood,light,
+    artistic,markerLimit,ink:normalizeInk(ink),detail,
+    ...(materialOverrides && {materialOverrides}),
+    ...(paletteTitle!==undefined && {paletteTitle}),
+    ...(paletteHistory && {paletteHistory}),
+    ...(keepLighting!==undefined && {keepLighting}),
+  };
+}

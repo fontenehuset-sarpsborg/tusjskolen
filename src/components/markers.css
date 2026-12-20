@@ -1,6 +1,11 @@
 .markerMap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .guideOpen,.guideSave{display:flex;gap:9px;align-items:center;background:#453347;color:#ffe1ee;border:1px solid #a77f9b;border-radius:9px;font-size:13px;font-weight:650;padding:10px 12px;width:100%}
+.guideOpen{white-space:nowrap}
 .guideOpen svg{flex:none}
+@media(min-width:761px) and (max-width:1100px){
+ .sidebar .guideOpen small{display:none}
+ .sidebar .guideOpen svg:last-child{margin-left:auto}
+}
 .guideOpen small{margin-left:auto;color:#f3cce1;font-size:12px;font-weight:500;white-space:nowrap}
 .guideOpen:hover,.guideSave:hover{background:#674b64}
 .markerGuide{font-size:13px;max-width:100%;min-width:0;color:#f4edf0}
@@ -38,6 +43,8 @@
 .penList div{padding:4px;font-size:12px}
 .penList span{margin-left:auto}
 .guideSave{justify-content:center}
+.guideSave+.guideSave{margin-top:7px;background:transparent;border-color:#65596d}
+.guideSave+.guideSave:hover{background:#453347}
 .markerGuide .profileButton{margin:8px 0 0}
 .app .v6Controls:has(.guideTools){padding:2px 0}
 .app .stageTop button.guideClose{border-color:#be96b1;color:#ffe2f2}

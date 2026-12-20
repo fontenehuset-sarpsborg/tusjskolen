@@ -111,20 +111,27 @@ test('renamed window and uniform export scale leave V7 head projection intact', 
   assert.ok(before.distanceTo(projected())<1e-5);
 });
 
-import { saveLocalModel, forgetLocalModel } from '../src/scene/modelStore.ts';
+import { localCopy, readLocalModel, saveLocalModel, forgetLocalModel } from '../src/scene/modelStore.ts';
 
-test('late IndexedDB opens cannot undo a newer save or deletion', async () => {
+test('late IndexedDB opens cannot undo a newer save or deletion', async t => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
   const pending = [];
   let active;
   const db = {
     close() {},
-    transaction() {
+    transaction(store, mode) {
+      assert.equal(store, 'models');
+      assert.equal(mode, 'readwrite');
       const tx = {objectStore: () => ({
+        get() {
+          const request = {result:active};
+          queueMicrotask(() => request.onsuccess());
+          return request;
+        },
         put(value) {active = value; return {};},
         delete() {active = undefined; return {};},
       })};
-      queueMicrotask(() => tx.oncomplete());
+      queueMicrotask(() => queueMicrotask(() => tx.oncomplete()));
       return tx;
     },
   };
@@ -136,15 +143,30 @@ test('late IndexedDB opens cannot undo a newer save or deletion', async () => {
     },
   }});
   try {
+    const a = localCopy(new Blob(['A'])), b = localCopy(new Blob(['B']));
     for (const action of [saveLocalModel, forgetLocalModel]) {
-      const first = saveLocalModel('A');
-      const last = action('B');
+      const first = saveLocalModel(a);
+      const last = action === saveLocalModel ? action(b) : action(b.revision);
       pending.pop()();
       await last;
       pending.shift()();
       await assert.rejects(first, {name:'AbortError'});
-      assert.equal(active, action === saveLocalModel ? 'B' : undefined);
+      assert.equal(active, action === saveLocalModel ? b : undefined);
     }
+    await t.test('an older tab cannot delete a newer import of the same file', async () => {
+      active = a.blob; // Legacy databases stored the file without a revision.
+      const open = promise => { pending.shift()(); return promise; };
+      const old = await open(readLocalModel());
+      assert.equal(old.blob, a.blob);
+      assert.equal((await open(readLocalModel())).revision, old.revision);
+      const latest = localCopy(a.blob);
+      await open(saveLocalModel(latest));
+      assert.notEqual(latest.revision, old.revision);
+      assert.equal(await open(forgetLocalModel(old.revision)), false);
+      assert.equal(active, latest);
+      assert.equal(await open(forgetLocalModel(latest.revision)), true);
+      assert.equal(await open(readLocalModel()), null);
+    });
   } finally {
     if (original) Object.defineProperty(globalThis,'indexedDB',original);
     else delete globalThis.indexedDB;

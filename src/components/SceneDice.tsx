@@ -4,6 +4,7 @@ import type { SceneSettings } from '../scene/types';
 import type { BlenderMeshSelection } from './ThreeScene';
 import { allLocked, visibleColor } from '../state/edit';
 import { anchors, colorsOnly, diceKey, everything, loadPlan, toggleAnchor, type RollPlan } from '../state/dice';
+import { Favorites } from './Favorites';
 import { colorName, tone } from '../state/harmony';
 
 const options = [
@@ -74,6 +75,7 @@ export function SceneDice({scene,meshes,disabled,roll,change}:Props) {
         <SlidersHorizontal size={15}/>Valg
       </button>
     </div>
+    {ready && <Favorites scene={scene} title={title} colors={samples.map(s=>s.hex)} change={change}/>}
     {active.length>1 && !open && <div className="rollSummary">{summary}</div>}
     <dialog ref={dialog} className="rollOptions" id="roll-options" aria-labelledby="roll-heading"
       onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close();}}>
@@ -99,7 +101,7 @@ export function SceneDice({scene,meshes,disabled,roll,change}:Props) {
     </dialog>
     {notice && <div role="status" className="rollNotice">{notice}</div>}
     {ready && <div className="rollResult">
-      <div className="holdHeading"><span><Lock size={12}/>Behold ved kast</span>
+      <div className="holdHeading"><span><Lock size={12}/>Lås ved kast</span>
         <b>{title}</b>
       </div>
       <div className="anchorRow">

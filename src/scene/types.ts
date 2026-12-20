@@ -43,6 +43,8 @@ export interface SceneSettings {
   extraX: number;
   extraZ: number;
   line: { opacity: number; x: number; y: number; scale: number; dark: boolean };
+  /** Per-model adjustments. The original line field belongs to V10. */
+  alignments?: Record<string, SceneSettings["line"]>;
   /** Overrides for exact Blender mesh names, independent of shared glTF material. */
   meshOverrides?: Record<string, MeshOverride>;
   /** Explicit category edits; unedited regions keep the original Blender PBR color. */

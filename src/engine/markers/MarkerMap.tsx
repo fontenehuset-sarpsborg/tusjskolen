@@ -4,7 +4,8 @@ import type { Guide } from './useMarkerGuide';
 import { throughStep, type InkPreview } from './ink';
 import type { MarkerPlan } from './markerEngine';
 
-function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number, step: number, all: boolean, overlap?: InkPreview) {
+function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number, step: number,
+  all: boolean, undercoat: boolean, overlap?: InkPreview) {
   const { width, height, ids, recipes } = plan;
   const zones = overlap ? overlap.joins : plan.zones;
   const colors: number[][] = [];
@@ -15,12 +16,12 @@ function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number
   // Draw the outline outwards so small highlights retain their true colour.
   const mask = new Uint8Array(ids.length);
   if (!all) {
+    const active = (p: number) => ids[p] === selected && (zones[p] === step || (undercoat && zones[p] === step+1));
     const thickness = ctx.canvas.clientWidth < 500 ? 5 : 3;
     for (let i = 0; i < ids.length; i++) {
-      if (ids[i] !== selected || zones[i] !== step) continue;
+      if (!active(i)) continue;
       mask[i] = 2;
-      if (ids[i-1] === selected && ids[i+1] === selected && ids[i-width] === selected && ids[i+width] === selected
-        && zones[i-1] === step && zones[i+1] === step && zones[i-width] === step && zones[i+width] === step) continue;
+      if (active(i-1) && active(i+1) && active(i-width) && active(i+width)) continue;
       for (let y = -thickness; y <= thickness; y++) {
         const dx = Math.round(Math.sqrt(thickness ** 2 - y ** 2));
         for (let x = -dx; x <= dx; x++) mask[i+y*width+x] ||= 1;
@@ -37,7 +38,7 @@ function paint(ctx: CanvasRenderingContext2D, plan: MarkerPlan, selected: number
       dst[p+3] = 255;
       continue;
     }
-    let rgb = colors[id][plan.zones[i]], alpha = 255;
+    let rgb = colors[id][mask[i] === 2 ? step : plan.zones[i]], alpha = 255;
     if (!all && mask[i] !== 2) {
       if (mask[i] === 1) {
         rgb = 0x92237a;
@@ -69,7 +70,8 @@ export function MarkerMap({ guide }: { guide: Guide }) {
       ctx.putImageData(pixels, 0, 0);
       return;
     }
-    const draw = () => paint(ctx, plan, recipe.id, step, view === 'Alle tusjer',
+    const undercoat = view === 'Trinn' && !!ink?.lessons.get(recipe.id)?.[step].undercoat;
+    const draw = () => paint(ctx, plan, recipe.id, step, view === 'Alle tusjer', undercoat,
       view === 'Tusjlag' && ink ? ink : undefined);
     draw();
     let small = ctx.canvas.clientWidth < 500;

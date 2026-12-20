@@ -15,6 +15,14 @@
 - I siste skygge sammenlignes direkte farge med et fast alternativ med mellomtone under skyggefargen. Det kreves minst 36 % lavere kvadrert RGB-avvik og en tydelig feil i utgangspunktet. Svart, store sprang og skarpe refleksjoner er unntatt. Ingen nye koder legges til. lesson.ts lager råd og rekkefølge fra de samme valgene. Forhåndsvisning, markering av overlapp og fargeprøver bruker samme beregning. Lagvalg og trinn krever ingen ny GPU-avlesning.
 - sheet.ts lager et selvstendig arbeidsark i nettleseren. Det inneholder ferdig visning, utsnitt med trinn for valgt flate, fargeprøver, tusjliste og lokale objektnavn, uten aktiv kode. Ingen modellfil legges inn.
 
+## Lagring og gjenåpning
+
+- `useStoredScene.ts` beholder sist vellykkede lagring som grunnlag for sammenslåing mellom faner. Ved skrivefeil kan brukeren sikre alle endringer med JSON eller prøve igjen. `sceneFile.ts` kontrollerer filen før den kan bli et angresteg.
+- `favorites.ts` bruker én separat localStorage-nøkkel per favoritt. Favoritter brukes på aktiv modell. Strekjusteringer tilhører modellversjonen eller den lokale importen og følger derfor ikke med i favoritten.
+- `modelStore.ts` gir også tidligere lagrede GLB-kopier en versjonsnøkkel. Lesing og kontroll før sletting skjer i én IndexedDB-transaksjon. Faner oppdaterer status med BroadcastChannel og når vinduet får fokus.
+- `revealStep` i `pan.ts` finner en piksel nær tyngdepunktet av riktig felt hvis det er utenfor utsnittet. Panoreringen skjer ved valg og endrer ikke zoom eller strekjustering.
+- Ved 3–11 tusjer kan `match.ts` erstatte én tusj med en representativ farge fra en stor flate. Den nye paletten må beholde minst 80 % av det opprinnelige lyshetsspennet. `sheet.ts` kan også skrive ut valgt øvelse og originalkonturen på ett ark.
+
 ## Fotomåling og papirprofiler
 
 - `engine/calibration/chart.ts` beskriver posisjonene på A4-arket. Den samme geometrien brukes ved utskrift og avlesning. Fire kryss bestemmer en projektiv transformasjon fra trykt ark til fotografi. To mørke endemerker og én av fire mørke ruter gir sidetallet. Uleselig merke krever manuell kontroll og bekreftelse.

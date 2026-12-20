@@ -17,7 +17,8 @@ function distance(x: Lab, y: Lab) {
 function target({ r, g, b, count }: Sample, inks:Lab[]) {
   const color = lab(r, g, b);
   // A large wall matters more than a flower but should not monopolize the set.
-  return { L: color.L, weight: Math.sqrt(count), costs: inks.map(ink => distance(color, ink)) };
+  return { L: color.L, chroma: color.chroma, count,
+    weight: Math.sqrt(count), costs: inks.map(ink => distance(color, ink)) };
 }
 
 type Zone = ReturnType<typeof target>;
@@ -42,6 +43,42 @@ function palette(zones: Zone[], limit: number, inks:Lab[]): number[] {
     for (let j = 0; j < zones.length; j++) best[j] = Math.min(best[j], zones[j].costs[winner]);
   }
   return selected;
+}
+
+// With very few pens, small neutral details can collectively crowd out even
+// the largest coloured surface. Protect one representative ink for that area.
+function keepMainColour(rows: Zone[][], selected: number[], inks: Lab[]) {
+  const zones = rows.flat();
+  let focus: Zone[] = [];
+  let area = .05 * zones.reduce((sum, z) => sum + z.count, 0);
+  for (const row of rows) {
+    // Ignore greys and cap chroma so a vivid tiny accent cannot take the slot.
+    const size = row.reduce((sum, z) => sum +
+      (z.chroma > .025 ? z.count * Math.min(1, z.chroma / .05) : 0), 0);
+    if (size > area) { focus = row; area = size; }
+  }
+  if (!focus.length) return;
+  const costs = inks.map((ink, i) => focus.reduce((sum, z) =>
+    sum + z.count * (z.costs[i] + 2 * Math.max(0, z.chroma - ink.chroma) ** 2), 0));
+  const key = costs.indexOf(Math.min(...costs));
+  const nearest = (z: Zone, indices: number[]) => Math.min(...indices.map(i => z.costs[i]));
+  if (selected.includes(key) || !focus.some(z => z.costs[key] < nearest(z, selected))) return;
+
+  // Swap out the least useful pen by pixel coverage, keeping light and shade
+  // distinguishable. The budget and calibration still apply to the whole room.
+  function range(indices: number[]) {
+    const values = indices.map(i => inks[i].L);
+    return Math.max(...values) - Math.min(...values);
+  }
+  const minRange = .8 * range(selected);
+  let replace = -1, loss = Infinity;
+  for (const index of selected) {
+    const trial = selected.map(i => i === index ? key : i);
+    if (range(trial) < minRange) continue;
+    const total = zones.reduce((sum, z) => sum + z.count * nearest(z, trial), 0);
+    if (total < loss) { replace = index; loss = total; }
+  }
+  if (replace >= 0) selected[selected.indexOf(replace)] = key;
 }
 
 // Choose the entire light-to-dark run together. Penalize loss of contrast
@@ -77,5 +114,6 @@ export function match(rows: Sample[][], limit: number, chart:readonly Pen[] = ho
   const inks = chart.map(swatch);
   const zones = rows.map(row => row.map(s=>target(s,inks)));
   const choices = palette(zones.flat(), Math.max(3, Math.floor(limit) || 3), inks);
+  if (choices.length < 12) keepMainColour(zones, choices, inks);
   return zones.map(row => ramp(row, choices, inks, chart));
 }

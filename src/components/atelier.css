@@ -114,3 +114,14 @@
  .diceRow .fullButton,.anchorRow i{transition:transform .15s,background-color .18s}
  .anchorRow button:hover i{transform:translateY(-1px)}
 }
+
+/* Keep recovery actions reachable even if the sidebar is scrolled. */
+.saveWarning{display:flex;flex:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:5px 9px;background:#5a3a30;color:#fff4da;font-size:13px}
+.saveWarning button{min-height:34px;background:#fff0d0;color:#442a27;padding:4px 9px;border-radius:8px;font-weight:600}
+.sceneNotice{position:fixed;z-index:42;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);display:flex;align-items:center;padding:6px 6px 6px 13px;background:#332d3c;border:1px solid #806575;box-shadow:0 4px 22px #0005;border-radius:12px;color:#ffedf6;font-size:13px}
+.sceneNotice button{flex:none;font-size:20px;width:36px;height:34px}
+#fileChoices{max-height:calc(100dvh - 72px);overflow:auto}
+.app:has(.threeRoot):has(.saveWarning) .workspace{flex:1;min-height:0}
+@media(max-height:500px){.app:has(.saveWarning) .modelPaper{max-width:calc((100dvh - 202px)*1.055)}}
+.sceneError{position:absolute;top:10%;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:95%;padding:10px;background:#312734;color:#fff0f5;border-radius:12px;font-size:13px;text-align:center}
+.sceneError button{min-height:36px;padding:6px 10px;background:#edb6d2;color:#2f1e2a;border-radius:8px;font-weight:600}

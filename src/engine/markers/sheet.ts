@@ -22,7 +22,7 @@ function finish(recipe: Recipe) {
 
 // Use the unrestricted, full-frame simulation. The on-screen guide may currently
 // be zoomed, showing only some of its layers, or displaying the raw 3D scene.
-function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPreview, selected: Recipe) {
+function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPreview, selected: Recipe, exercise = false) {
   const { width, height, ids, zones } = plan;
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -42,7 +42,7 @@ function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPr
     ctx.drawImage(stroke, (width-w)/2 + width*line.x/100 - x, (height-h)/2 + height*line.y/100 - y, w, h);
   };
   drawStroke();
-  const overview = canvas.toDataURL();
+  const overview = exercise ? '' : canvas.toDataURL();
 
   // Keep every step at the same scale. Capture the selected material slot,
   // not the entire Blender mesh (e.g. the binding and fabric have distinct IDs).
@@ -69,12 +69,13 @@ function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPr
   const crop = ctx.createImageData(w, h);
   const data = crop.data;
   const regions = selected.steps.map((_, step) => {
+    const undercoat = ink.lessons.get(selected.id)?.[step].undercoat;
     for (let j = 0; j < w*h; j++) {
       const p = (Math.floor(j / w) + y0) * width + x0 + j % w;
       // Reuse each other surface's muted, calibrated context on subsequent passes.
       const i = j * 4;
       if (ids[p] === selected.id) {
-        const active = zones[p] === step;
+        const active = zones[p] === step || (undercoat && zones[p] === step+1);
         data[i] = active ? 151 : 255;
         data[i+1] = active ? 42 : 255;
         data[i+2] = active ? 117 : 255;
@@ -94,16 +95,9 @@ function illustrations(plan: MarkerPlan, line: SceneSettings['line'], ink: InkPr
   return { overview, regions };
 }
 
-function study(recipe: Recipe, ink: InkPreview, regions: string[]) {
-  const { wet, passes, softness } = ink.settings;
+function exerciseSteps(recipe: Recipe, ink: InkPreview, regions: string[]) {
   const lessons = ink.lessons.get(recipe.id)!;
-  const paperOnly = !recipe.steps.some(s => s.pen);
-  const settings = passes === 1 ? 'Ett lag' :
-    `Inntil ${passes} lag · ${wet ? 'Vått i vått' : 'Tørt mellom lagene'} · Mykhet ${softness} %`;
-  const location = regions.length ? 'Det lilla feltet viser hvor du skal jobbe.' : 'Se feltet i tusjguiden.';
-  const practice = paperOnly ? 'Prøv deg frem på en papirbit. La midten stå hvit og trekk strøk fra kanten og utover.' :
-    'Prøv strøkene på samme papir som motivet. La blekket tørke før du sammenligner prøven med stripen.';
-  const steps = lessons.map(({ strip, text: tip, codes, measured }, i) => {
+  return lessons.map(({ strip, text: tip, codes, measured }, i) => {
     const { label, pen } = recipe.steps[i];
     const samples = strip.map(c => `<span style="background:${hex(c)}"></span>`).join('');
     const order = codes.length > 1 ? `<b class="order">${text(codes.join(' → '))}</b>` : '';
@@ -114,13 +108,23 @@ function study(recipe: Recipe, ink: InkPreview, regions: string[]) {
       <p>${text(tip)}${measured ? " · Egen lagprøve " + hex(measured) : ""}</p></div>
     </li>`;
   }).join('');
+}
+
+function study(recipe: Recipe, ink: InkPreview, regions: string[]) {
+  const { wet, passes, softness } = ink.settings;
+  const paperOnly = !recipe.steps.some(s => s.pen);
+  const settings = passes === 1 ? 'Ett lag' :
+    `Inntil ${passes} lag · ${wet ? 'Vått i vått' : 'Tørt mellom lagene'} · Mykhet ${softness} %`;
+  const location = regions.length ? 'Det lilla feltet viser hvor du skal jobbe.' : 'Se feltet i tusjguiden.';
+  const practice = paperOnly ? 'Prøv deg frem på en papirbit. La midten stå hvit og trekk strøk fra kanten og utover.' :
+    'Prøv strøkene på samme papir som motivet. La blekket tørke før du sammenligner prøven med stripen.';
   return `<article>
     <header>Tusjskolen<span>Øvelse i tusjlag</span></header>
     <h2>${text(recipe.name)} · ${text(finish(recipe) || 'Original')}</h2>
     <p><b>${text(recipe.difficulty)}</b> · ${paperOnly ? 'Hvitt papir' : text(settings)}</p>
     <p>${location} ${paperOnly ? 'Spar hele feltet når du fargelegger rundt det.' :
       'Stripene viser simulerte fargeprøver. Følg pilene når strøkene overlapper.'}</p>
-    <ol class="${lessons.length <= 3 ? 'shortLesson' : ''}">${steps}</ol>
+    <ol class="${recipe.steps.length <= 3 ? 'shortLesson' : ''}">${exerciseSteps(recipe, ink, regions)}</ol>
     <div class="practice"><h3>Prøv selv</h3>
     <p>${practice}</p></div>
   </article>`;
@@ -183,6 +187,20 @@ tr,li{break-inside:avoid}
   .shortLesson img{height:46mm}
   .shortLesson li:only-child{display:block}
   .shortLesson li:only-child img{height:105mm;margin-bottom:1em}
+}
+.outline{display:block;width:100%;object-fit:contain}
+.exercise .strip:empty{display:none}
+@media print{
+  .exercise header{margin-bottom:.65em}
+  .exercise h1{font-size:16pt;margin-bottom:.2em}
+  .exercise ol{margin:0}
+  .exercise ol li{grid-template-columns:20% 1fr;gap:.8em;padding:1.6mm 0}
+  .exercise ol img{height:23mm}
+  .exercise li>div{display:flex;flex-wrap:wrap;align-items:center;gap:.45em 1em}
+  .exercise li p{width:100%}
+  .exercise h3,.exercise .strip,.exercise .order{margin:0}
+  .exercise .strip{width:24mm;height:4mm}
+  .exercise .outline{height:min(174mm,calc(238mm - var(--steps)*27mm));margin-bottom:2mm}
 }`;
 
 export function saveSheet(
@@ -199,12 +217,7 @@ export function saveSheet(
     return `<tr><td><b>${text(recipe.name)}</b><small>${text([finish(recipe), recipe.difficulty].filter(Boolean).join(' · '))}</small></td>
       <td><div class="steps">${steps}</div></td></tr>`;
   }).join('');
-  const html = `<!doctype html>
-<html lang="nb"><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tusjskolen · Kaninens soverom</title><style>${styles}</style>
-<header>Tusjskolen<span>Ohuhu Honolulu 72</span></header>
+  saveHtml('Tusjskolen-Honolulu-72.html', `<header>Tusjskolen<span>Ohuhu Honolulu 72</span></header>
 <h1>Kaninens soverom</h1>
 <section class="${plan.pens.length <= 32 ? 'shortList' : ''}">${overview ? `<img alt="Simulerte tusjlag i hele motivet" src="${overview}">` : ''}<div>
 <h3>${text(mood)} · ${recipes.length} flater</h3>
@@ -220,10 +233,55 @@ ${plan.profile ? '<p>Papirprofil · <b>'+text(plan.profile.name)+'</b> · '+plan
 ${study(selected, ink, regions)}
 <article><h2>Oppskrifter · ${text(mood)}</h2>
 <table><thead><tr><th>Flate og materiale</th><th>Trinn i rekkefølge · nye koder</th></tr></thead>
-<tbody>${rows}</tbody></table></article></html>`;
+<tbody>${rows}</tbody></table></article>`);
+}
+
+function saveHtml(name: string, content: string) {
+  const html = `<!doctype html>
+<html lang="nb"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tusjskolen · Kaninens soverom</title><style>${styles}</style>
+${content}</html>`;
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-  link.download = 'Tusjskolen-Honolulu-72.html';
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+// Keep the full, uncropped original separate from the calibrated step thumbnails.
+// The worksheet must still work when line visibility in the atelier is set to 0.
+export function saveExercise(
+  plan: MarkerPlan, mood: string, line: SceneSettings['line'], ink: InkPreview, selected: Recipe,
+): boolean {
+  const source = document.querySelector<HTMLImageElement>('.inkFrame img');
+  if (!source?.complete || !source.naturalWidth) return false;
+  const paper = document.createElement('canvas');
+  paper.width = source.naturalWidth;
+  paper.height = source.naturalHeight;
+  const ctx = paper.getContext('2d');
+  if (!ctx) return false;
+  ctx.drawImage(source, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillRect(0, 0, paper.width, paper.height);
+  const { regions } = illustrations(plan, { ...line, opacity:100, dark:true }, ink, selected, true);
+  if (!regions.length) return false;
+  const outline = paper.toDataURL();
+  if (!outline.startsWith('data:image/png')) return false;
+  saveHtml('Tusjskolen-ovelse.html', exercisePage(selected, mood, ink, outline, regions));
+  return true;
+}
+
+export function exercisePage(selected: Recipe, mood: string, ink: InkPreview, outline: string, regions: string[]) {
+  const paperOnly = !selected.steps.some(s => s.pen);
+  const hint = paperOnly ? 'La det lilla feltet stå hvitt når du fargelegger rundt det.' :
+    'Følg de lilla feltene i rekkefølge. Prøv fargene på samme papir først. Fargene er anslag.';
+  return `<main class="exercise" style="--steps:${selected.steps.length}">
+    <header>Tusjskolen · Øv på én flate<span>Ohuhu Honolulu 72</span></header>
+    <h1>${text(selected.name)} · ${text(finish(selected) || 'Original')}</h1>
+    <p><b>${text(mood)} · ${text(selected.difficulty)}</b> · ${hint}</p>
+    <img class="outline" alt="Kaninens soverom, original strek til fargelegging" src="${outline}">
+    <ol>${exerciseSteps(selected, ink, regions)}</ol>
+  </main>`;
 }

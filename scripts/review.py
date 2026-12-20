@@ -9,6 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
+from review_mobile import check_panel_rotation
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--glb', type=Path)
@@ -52,6 +53,10 @@ def calibration(page, button):
     tap(.4)
     expect(button('Lagre prøve')).to_be_disabled()
     tap(.8)
+    dialog.locator('input[accept="image/*"]').set_input_files(
+        dict(name='unreadable.png',buffer=b'not an image',mimeType='image/png'))
+    expect(dialog.locator('.calPhoto [role=alert]')).to_contain_text('målepunkter er beholdt')
+    expect(photo).to_be_visible()
     button('Lagre prøve').click()
     saved = lambda: page.evaluate("JSON.parse(localStorage.getItem('tusjskolen-paper-v1'))")
     assert saved()['profiles'][0]['samples'] == {'BGY15':'#8494ac'}
@@ -67,6 +72,54 @@ def calibration(page, button):
     expect(dialog).to_have_count(0)
     expect(button('Fargeprøver')).to_be_focused()
     print('PASS local paper reference, blank rejection, ink sample, export and undo')
+
+
+def recovery(page, button, settings):
+    initial = settings()
+    button('Behold denne').click()
+    expect(button('Lagret som favoritt')).to_be_visible()
+    page.evaluate("""() => {
+      const old = Storage.prototype.setItem;
+      window.endQuotaTest = () => { Storage.prototype.setItem = old; };
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'tusjskolen-v01') throw new DOMException('Full', 'QuotaExceededError');
+        return old.call(this, key, value);
+      };
+    }""")
+    button('Nye farger').click()
+    warning = page.locator('.saveWarning')
+    expect(warning).to_be_visible()
+    with page.expect_download() as copy:
+        button('Last ned kopi').click()
+    data = copy.value.path().read_bytes()
+    new = json.loads(data)
+    assert new != initial and settings() == initial
+    page.evaluate('window.endQuotaTest()')
+    button('Prøv å lagre').click()
+    expect(warning).to_have_count(0)
+    assert settings() == new
+    button('Favoritter').click()
+    page.locator('.favoriteOpen').click()
+    assert settings() == initial
+    button('Angre').click()
+    assert settings() == new
+    button('Gjør om').click()
+    assert settings() == initial
+    def restore(raw):
+        button('Filer').click()
+        with page.expect_file_chooser() as choose:
+            button('Åpne JSON').click()
+        choose.value.set_files(dict(name='room.json',mimeType='application/json',buffer=raw))
+    restore(b'{"objects":[]}')
+    expect(page.locator('.sceneNotice')).to_contain_text('Kunne ikke lese scenen')
+    assert settings() == initial
+    restore(data)
+    expect(page.locator('.sceneNotice')).to_contain_text('Rommet er åpnet')
+    assert settings() == new
+    button('Lukk melding').click()
+    button('Angre').click()
+    assert settings() == initial
+    print('PASS quota warning, retry, favorite, undo and validated JSON recovery')
 
 
 def review(page):
@@ -195,6 +248,7 @@ def review(page):
     button('Skjul valg').click()
     print('PASS keyboard undo, inspector focus and Escape')
     calibration(page,button)
+    recovery(page,button,settings)
     assert not errors, errors
     if not args.glb:
         print('SKIP private bedroom checks (pass --glb)')
@@ -321,6 +375,11 @@ def review(page):
     assert 'data:image/png' in html and 'Hode' in html and '<script' not in html
     assert 'Øvelse i tusjlag' in html and ' → '.join(initial_codes[1:3]) in html
     assert all('>'+code+'<' in html for code in initial_codes)
+    with page.expect_download() as exercise:
+        button('Last ned én øvelse').click()
+    one = exercise.value.path().read_text()
+    assert 'class="outline"' in one and 'data:image/png' in one and 'Dyne' in one
+    assert '<table' not in one and '<script' not in one
     # Keep the V10 slots separate at the same two screen points as the atelier.
     guide_pick(520/726,520/688,'Skuff · List')
     guide_pick(545/726,548/688,'Skuff · Trykk rosa')
@@ -333,6 +392,24 @@ def review(page):
     page.mouse.move(box['x']+.15*box['width'],box['y']+.15*box['height'],steps=6)
     page.mouse.up()
     guide_pick(.60,.76,'Skuff · List')
+    page.get_by_label('Velg flate', exact=True).select_option(label='Vase · Keramikk')
+    page.wait_for_function('''() => {
+        const map = document.querySelector('.markerMap');
+        const rect = map.getBoundingClientRect(), parent = map.parentElement.getBoundingClientRect();
+        const data = map.getContext('2d').getImageData(0,0,map.width,map.height).data;
+        for(let i=0;i<data.length;i+=4) {
+            if(data[i]!==146 || data[i+1]!==35 || data[i+2]!==122 || data[i+3]!==255) continue;
+            const x=rect.left+(i/4%map.width+.5)*rect.width/map.width;
+            const y=rect.top+(Math.floor(i/4/map.width)+.5)*rect.height/map.height;
+            if(x>parent.left && x<parent.right && y>parent.top && y<parent.bottom) return true;
+        }
+        return false;
+    }''')
+    expect(current).to_have_text('Vase · Keramikk')
+    shot('Vase-zoom')
+    # Return to the drawer for the existing selection-across-lighting check.
+    page.get_by_label('Velg flate', exact=True).select_option(label='Skuff · List')
+    expect(current).to_have_text('Skuff · List')
     assert loc('.markerMap').evaluate('e=>e.getBoundingClientRect().width') > 2*box['width']
     page.get_by_title('Tilpass').click()
     button('Til atelieret').click()
@@ -467,6 +544,7 @@ def review(page):
     page.get_by_title('Lukk').click()
     print('PASS previous model and settings survive broken import and reload')
 
+    check_panel_rotation(page)
     for width,height in [(320,568),(568,320)]:
         page.set_viewport_size(dict(width=width,height=height))
         button('Valg for terningen').click()

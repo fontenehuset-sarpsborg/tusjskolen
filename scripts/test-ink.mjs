@@ -4,6 +4,7 @@ import { defaultScene } from '../src/scene/defaults.ts';
 import { analyse, planFor } from '../src/engine/markers/markerEngine.ts';
 import { normalizeInk, renderInk, throughStep } from '../src/engine/markers/ink.ts';
 import { honolulu } from '../src/engine/markers/honolulu.ts';
+import { exercisePage } from '../src/engine/markers/sheet.ts';
 
 const wet = { passes: 2, wet: true, softness: 80 };
 
@@ -159,6 +160,20 @@ test('a thin base is suggested and masked only if it improves a compatible shado
   assert.deepEqual([...ink.joins], [0,0,1,1]);
   assert.equal(ink.lessons.get(1)[1].overlap, 2);
   assert.deepEqual(ink.lessons.get(1)[1].codes, ['BGY24', 'B115']);
+  // The preview already shows the thin undercoat before the shadow tint.
+  // A second instruction to lay it down would make this a three-pass lesson.
+  for (const mode of [true, false]) {
+    const [start, finish] = renderInk(plan, { ...wet, wet:mode }).lessons.get(1);
+    assert.equal(start.undercoat, true);
+    assert.equal(finish.undercoat, false);
+    assert.match(start.text, /ett tynt lag med BGY24/);
+    assert.doesNotMatch(finish.text, /Legg BGY24/);
+    assert.match(finish.text, /B115.*BGY24 fra forrige trinn/);
+  }
+  const baseLesson = renderInk({ ...plan, tones:[144,105,85,85] }, wet).lessons.get(1)[0];
+  assert.equal(baseLesson.undercoat, true);
+  assert.deepEqual(baseLesson.codes, ['BGY24']);
+  assert.doesNotMatch(baseLesson.text, /opptil|Forsterk/);
   const base = throughStep(plan, ink, r, 0);
   assert.equal(base[4*2], 0x73);
   assert.ok(ink.rgba[4*2] < base[4*2]);
@@ -169,6 +184,27 @@ test('a thin base is suggested and masked only if it improves a compatible shado
   const direct = renderInk(plan, wet);
   assert.deepEqual([...direct.joins], [0,0,0,0]);
   assert.deepEqual(direct.lessons.get(1)[1].codes, ['B115']);
+  assert.equal(direct.lessons.get(1)[0].undercoat, false);
+});
+
+test('single exercise includes only the chosen slot, with an outline, marked steps and safe names', () => {
+  const plan = chart({ edge: () => [255, 255, 255] });
+  const ink = renderInk(plan, wet);
+  const cloth = plan.recipes.find(r => r.id === 1);
+  const trim = plan.recipes.find(r => r.id === 2);
+  const html = exercisePage({ ...cloth, name:'<script>Dyne & pute</script>' },
+    'Dagslys', ink, 'outline.png', cloth.steps.map((_, i) => 'step'+i+'.png'));
+  assert.match(html, /&lt;script&gt;Dyne &amp; pute/);
+  assert.doesNotMatch(html, /<script|<table|Kant/);
+  assert.match(html, /src="outline.png"/);
+  assert.equal(html.split('<li>').length - 1, cloth.steps.length);
+  cloth.steps.forEach(({ pen }, i) => {
+    assert.ok(html.includes('src="step'+i+'.png"'));
+    assert.ok(html.includes('>'+pen.code+'</b>') && html.includes('eldre '+pen.old));
+  });
+  const white = exercisePage(trim, 'Natt', ink, 'outline.png', ['paper.png']);
+  assert.match(white, /La det lilla feltet stå hvitt/);
+  assert.doesNotMatch(white, /eldre /);
 });
 
 test('hidden wetness and softness settings cannot change a single pass near white', () => {

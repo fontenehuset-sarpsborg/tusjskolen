@@ -196,3 +196,21 @@ Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekr
 **Kontroll.** Nettlesertesten i `scripts/review.py` oppdaget den lyse bakgrunnen før retting. Sammenlign et nytt rom ved 320 × 568, 390 × 844, 568 × 320, 844 × 390, 844 × 1120, 900 × 1440 og 1440 × 900. I Chromium forsvant den lyse margen i alle sju oppsett, og tegning og strek beholdt samme størrelse og plassering. Kontroller også 87 % zoom i Tusjlag, zoom inn og flytt motivet helt til et hjørne. Tusjkart og de fire bildene i testens arbeidsark var identiske med førversjonen.
 
 **Neste kontroll.** Prøv ytterstreken ved flere zoomnivåer i Safari på en fysisk mobil, særlig med manuelt justert strek.
+
+## 20. desember 2026 · fra favoritt til papir, basert på 902a749
+
+**Utgangspunkt.** Etter gjennomgangen med åtte testagenter prioriterte vi lagring, mobilvinduet, favoritter, fargeforslag og første papirøvelse. Vi brukte den godkjente V10-modellen og originalstreken i alle visuelle kontroller.
+
+**Lagring.** Med full nettleserkvote forsvant neste kast ved omlasting. Gjenta ved å fylle lagringsplassen i en isolert testprofil. «Last ned kopi» skal gi den synlige scenen. Frigjør plass, trykk «Prøv å lagre» og last på nytt. Den nye paletten og stemningen kom tilbake. Åpne den nedlastede JSON-filen, angre og prøv en fil med manglende eller dupliserte kategorier. Ugyldig import skal la rommet stå. En egen test lagret en låst dyne i nattlys som favoritt. Gjenåpning, angre og gjør om gjenopprettet farger og låser.
+
+**To faner og kalibrering.** Importer en lokal kopi i A og deretter i B. Ved fjerning i A ble den nyere kopien i B tidligere slettet. Den ble nå bevart, også etter omlasting. Flytt streken i en lokal modell 5 % til høyre og last siden på nytt. Standard V10 beholdt riktig strek, og «Åpne lokal modell» hentet tilbake den justerte plasseringen. En skadet bildefil ved «Bytt bilde» beholder også den forrige papirprøven og målepunktene.
+
+**Mobil.** Etter at objektvinduet ble flyttet 237 piksler opp ved 390 × 844 og skjermen rotert, var «Ny farge» helt utenfor skjermen. Etter retting kunne vi nå både fargeknappen og «Lukk» i begge retninger. Ved 320 × 568 var første prøverad synlig uten rulling. Ved å blokkere henholdsvis 3D-modulen og originalstreken i Chromium fikk vi også kontrollert at feilmeldinger og ny innlasting virker.
+
+**Farger.** I 20 rom med 112 deler prøvde vi fem enkeltkast per del. Før fikk 51 deler aldri en ny farge. Nå endret de 76 justerbare delene seg i alle 7 600 forsøk, uten endring på nabodeler. De øvrige 36 beholdt fargen i 3 600 forsøk, med forklaring og manuell redigering. For 12 rom i dagslys med startverdi 1234 ga tusjgrensene 3, 6, 12 og 18 henholdsvis 1, 10, 12 og 12 ulike sett før retting. Nå fikk vi 12 ulike sett på hvert nivå. Ved 12 og 18 var tusjvalgene identiske med før. Resultatet gjelder dette utvalget.
+
+**Tusjguide.** Velg alle flatene i listen ved 201 % zoom. Antallet første trinn helt utenfor utsnittet gikk fra 72 til 0 av 100. Ved direkte retur fra atelieret var trinn og visning bevart. Underlaget får én instruksjon med markering av hele feltet. I standardrommet med grensene 18 og 3 kontrollerte vi til sammen 429 trinn. Seks utskriftsprøver av «Last ned én øvelse» ga én A4-side hver. Konturen beholdt den opprinnelige alfakanalen på 2048 × 1941 piksler. Det komplette arbeidsarket er fortsatt tilgjengelig.
+
+**Gjenta kontrollene.** Kjør `npm run check` og `python scripts/review.py --glb published-models/Sovekrok_v10.glb --shots ../kontroll`. Tester for lagringssvikt, JSON, favoritter, rotasjon, omriss ved zoom og utskriftsgrunnlag inngår. Kontroller deretter `bash scripts/verify-pages.sh` og bruk `--live` i nettlesertesten.
+
+**Neste kontroll.** Prøv fysisk telefon og utskrift med ekte tusjer. Undersøk mørke partier i Natt med tre tusjer og avvik i pastellfarger. Skuffefronten og blomsten deler fortsatt objekt når man fargelegger i atelieret. Vurder eget valg for hver materialflate.

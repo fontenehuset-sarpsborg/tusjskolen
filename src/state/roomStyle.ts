@@ -1,6 +1,6 @@
 import type { SceneObjectId } from '../scene/types';
 import type { Palette } from './palettes.ts';
-import { ink, pick, separation, type Tone } from './harmony.ts';
+import { accents, cushions, drapes, frames, ink, pick, separation, tone, type Ink, type Tone } from './harmony.ts';
 
 function finish(code: string, ...materials: string[]) {
   return { color:ink(code).hex, material:pick(materials) };
@@ -61,24 +61,46 @@ const original = {color:null,material:null};
 // A category is an editing scope, not a single physical substance. Preserve
 // authored embroidery, multi-colour print slots and small fittings. Match only
 // names in the loaded model, never manufacture overrides for absent meshes.
-export function detail(name:string, p:Palette) {
+// null keeps the glTF slots. undefined lets the palette choose a colour.
+function fixedStyle(name:string) {
   if (/^(Lukkede øyne|Nese|Tøffeløye|Skuff$|Hank|Listfeste|Knagg(?:\.|$)|Hengsel|Dørskilt|Dørvrider|Gulvteppe .*søm)/i.test(name))
-    return original;
-  if (/^(Blomst\.003|Jord)$/i.test(name))
-    return name==='Jord' ? finish('E415','Jord') : finish('Y111','Matt maling');
-  if (/^(Gardinbånd\.00[23]|Gulrotstilk)/i.test(name)) return finish('G113','Blader');
-  if (/^(Gardinbånd|Båndfold)/i.test(name)) return finish('Y213','Bomull');
-  if (/^(Sløyfe|Veskesløyfe|Hårsløyfe|Bildesløyfe|Bildehjerte)/i.test(name))
-    return finish(p.ribbon,'Bomull');
-  if (/^Blomst(?:\.|$)/i.test(name)) return finish(p.ribbon,'Matt maling');
-  if (/^Gulvteppe .*blomst/i.test(name)) return finish(p.ribbon,'Ull');
-  if (/^(Urne|Vase|Lampeskaft)/i.test(name)) return finish(p.pillow,'Keramikk');
-  if (/^(Madrass|Tøffelsåle)/i.test(name)) return finish('E22','Bomull');
+    return null;
+  if (/^(Trekkule|Pæreholder|Skjerm|Bryter|Vegglysperle|Snor)/i.test(name)) return null;
+  if (/^Jord$/i.test(name)) return {code:'E415',material:'Jord'};
+  if (/^Blomst\.003$/i.test(name)) return {code:'Y111',material:'Matt maling'};
+  if (/^(Gardinbånd\.00[23]|Gulrotstilk)/i.test(name)) return {code:'G113',material:'Blader'};
+  if (/^(Gardinbånd|Båndfold)/i.test(name)) return {code:'Y213',material:'Bomull'};
+  if (/^(Madrass|Tøffelsåle)/i.test(name)) return {code:'E22',material:'Bomull'};
+  if (/^Rammebakside/i.test(name)) return {code:'E22',material:'Malt tre'};
+}
+
+export function fixedDetailColor(name:string) {
+  return fixedStyle(name)!==undefined;
+}
+
+// When a detail echoes a different part of the room, that part is an anchor
+// on single throws. Vary the detail around it, never around the last result,
+// so repeated clicks cannot drift away from the room's palette.
+function nearby(code:string, pool:readonly Ink[], previous?:string) {
+  if (!previous) return code;
+  const anchor=ink(code), current=tone(previous);
+  const options=pool.filter(p=>separation(p,current)>=.045);
+  options.sort((a,b)=>separation(a,anchor)-separation(b,anchor));
+  return options.length ? pick(options.slice(0,3)).code : code;
+}
+
+export function detail(name:string, p:Palette, previous?:string) {
+  const fixed=fixedStyle(name);
+  if (fixed!==undefined) return fixed ? finish(fixed.code,fixed.material) : original;
+  if (/^(Veskesløyfe|Sløyfebånd|Sløyfeknute på veske|Hårsløyfe)/i.test(name))
+    return finish(nearby(p.ribbon,accents,previous),'Bomull');
+  if (/^(Sløyfe|Bildesløyfe|Bildehjerte)/i.test(name)) return finish(p.ribbon,'Bomull');
+  if (/^Blomst(?:\.|$)/i.test(name)) return finish(nearby(p.ribbon,accents,previous),'Matt maling');
+  if (/^Gulvteppe .*blomst/i.test(name)) return finish(nearby(p.ribbon,accents,previous),'Ull');
+  if (/^(Urne|Vase|Lampeskaft)/i.test(name)) return finish(nearby(p.pillow,cushions,previous),'Keramikk');
   if (/^(Gardinlist|Dørblad)/i.test(name)) return finish(p.wood,'Bjørk');
-  if (/^Rammebakside/i.test(name)) return finish('E22','Malt tre');
-  if (/^Bilderamme/i.test(name)) return finish(p.frame,'Malt tre');
-  if (/^Veskeklaff/i.test(name)) return finish(p.drape,'Lin');
+  if (/^Bilderamme/i.test(name)) return finish(nearby(p.frame,frames,previous),'Malt tre');
+  if (/^Veskeklaff/i.test(name)) return finish(nearby(p.drape,drapes,previous),'Lin');
   if (/^(Lampefot|Veggfeste|Lampearm)/i.test(name)) return finish(p.wood,'Malt tre');
-  if (/^(Trekkule|Pæreholder|Skjerm|Bryter|Vegglysperle|Snor)/i.test(name)) return original;
   return undefined;
 }

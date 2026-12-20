@@ -60,3 +60,33 @@ export function bindPan(
   }, options);
   return () => controller.abort();
 }
+
+// Normalized image coordinates, the same projection used by guide.pick.
+// A step can consist of disconnected islands. Centre on a real pixel nearest
+// their centroid if the entire step is out of reach, never on an empty gap.
+export function revealStep(
+  plan: {width:number; height:number; ids:Uint32Array}, zones:Uint8Array,
+  id:number, step:number, pan:Pan, zoom:number,
+):Pan {
+  if (zoom<=1) return pan;
+  const {ids,width,height}=plan;
+  const scale=zoom*1.08;
+  let total=0,sumX=0,sumY=0;
+  for (let i=0;i<ids.length;i++) {
+    if (ids[i]!==id || zones[i]!==step) continue;
+    const x=((i%width+.5)/width-.5)*scale;
+    const y=((Math.floor(i/width)+.5)/height-.5)*scale;
+    if (Math.abs(x+pan.x)<.46 && Math.abs(y+pan.y)<.46) return pan;
+    sumX+=x;sumY+=y;total++;
+  }
+  if (!total) return pan;
+  let best=Infinity,px=0,py=0;
+  for (let i=0;i<ids.length;i++) {
+    if (ids[i]!==id || zones[i]!==step) continue;
+    const x=((i%width+.5)/width-.5)*scale;
+    const y=((Math.floor(i/width)+.5)/height-.5)*scale;
+    const distance=(x-sumX/total)**2+(y-sumY/total)**2;
+    if (distance<best) {best=distance;px=x;py=y;}
+  }
+  return boundedPan(-px,-py,zoom);
+}
